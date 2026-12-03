@@ -3048,17 +3048,17 @@ Private Function BorderOf(ByVal spec As String) As String
     BorderOf = "[" & out & "]" & IIf(Len(bad) > 0, "bad{" & bad & "}", "")
 End Function
 
-Private Function CustomTabs(ByVal rg As Object) As Long
+Private Function CustomTabCount(ByVal rg As Object) As Long
     Dim t As Object
     For Each t In rg.ParagraphFormat.TabStops
-        If t.CustomTab Then CustomTabs = CustomTabs + 1
+        If t.CustomTab Then CustomTabCount = CustomTabCount + 1
     Next
 End Function
 
-Private Function StopsText(ByVal rg As Object) As String
+Private Function CustomStopsText(ByVal rg As Object) As String
     Dim t As Object
     For Each t In rg.ParagraphFormat.TabStops
-        If t.CustomTab Then StopsText = StopsText & " " & Round(t.Position, 2) & "/" & t.Alignment & "/" & t.Leader
+        If t.CustomTab Then CustomStopsText = CustomStopsText & " " & Round(t.Position, 2) & "/" & t.Alignment & "/" & t.Leader
     Next
 End Function
 
@@ -3093,11 +3093,11 @@ Public Function TW_Forms() As String
     Set rg = d.Paragraphs(1).Range
     n = SKW_SetTabStops(rg, "0.5; 3.25 Center; 6.5 Right Dots")
     ' Word lists its own default stops after the custom ones: only the custom stops are counted.
-    s = s & "put:" & n & "=" & CustomTabs(rg) & StopsText(rg)
+    s = s & "put:" & n & "=" & CustomTabCount(rg) & CustomStopsText(rg)
     n = SKW_SetTabStops(rg, "1")
-    s = s & " old:" & n & "=" & CustomTabs(rg) & StopsText(rg)
+    s = s & " old:" & n & "=" & CustomTabCount(rg) & CustomStopsText(rg)
     n = SKW_SetTabStops(rg, "")
-    s = s & " blank:" & n & "=" & CustomTabs(rg)
+    s = s & " blank:" & n & "=" & CustomTabCount(rg)
     d.Close SaveChanges:=0
     TW_Forms = s
     Exit Function
