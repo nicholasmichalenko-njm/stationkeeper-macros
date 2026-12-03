@@ -893,7 +893,7 @@ try {
         Check '1.30.0: the choice words are read in any letter case and in their older forms, by their tab; a word not known is ?, a bare outline number is not guessed, and other columns are left as they are' ($fo -match 'Type=Paragraph; Type=List; Type=List; Type=\?; Outline level=Level 3; Outline level=Body Text; Outline level=\?; Superscript or subscript=Subscript; Theme font=Body; Theme font=Headings; Vertical alignment=Center; Valign=Top; Orientation=Landscape; Caption position=Below; Separator=Hyphen; Separator=Em dash; Separator=Colon; Level=Avoid; Level=\?; Font=Arial; Level=2; Type=; ##') $fo
         Check '1.30.0: two cells are the same when they mean the same, by tab; what goes into Other Word settings is unchanged (nothing new is written)' ($fo -match '## same:True,False,True,False,True old:Paragraph,Level 3,both ##') $fo
         Check '1.30.0: a separator word gives its mark, and a mark written as itself (a non-breaking hyphen) or any other value stays as written' ($fo -match '## sep:-,\.,:,8212,8211,8209,\[\],slash ##') $fo
-        Check '1.30.0: tab stops in the agreed form are put on a paragraph with their kinds and leaders; inches alone as before; a blank cell leaves them as they are' ($fo -match ' put:3=3 36/0/0 234/1/0 468/2/1 old:1=1 72/0 blank:0=1$') $fo
+        Check '1.30.0: tab stops in the agreed form are put on a paragraph with their kinds and leaders; inches alone as before; a blank cell leaves them as they are' ($fo -match ' put:3=3 36/0/0 234/1/0 468/2/1 old:1=1 72/0/0 blank:0=1$') $fo
         [string]$forms = Join-Path $work 'Forms'
         Remove-Item $forms -Recurse -Force -ErrorAction SilentlyContinue
         New-Item -ItemType Directory -Force $forms | Out-Null

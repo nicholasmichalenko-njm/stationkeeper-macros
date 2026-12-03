@@ -3048,8 +3048,22 @@ Private Function BorderOf(ByVal spec As String) As String
     BorderOf = "[" & out & "]" & IIf(Len(bad) > 0, "bad{" & bad & "}", "")
 End Function
 
+Private Function CustomTabs(ByVal rg As Object) As Long
+    Dim t As Object
+    For Each t In rg.ParagraphFormat.TabStops
+        If t.CustomTab Then CustomTabs = CustomTabs + 1
+    Next
+End Function
+
+Private Function StopsText(ByVal rg As Object) As String
+    Dim t As Object
+    For Each t In rg.ParagraphFormat.TabStops
+        If t.CustomTab Then StopsText = StopsText & " " & Round(t.Position, 2) & "/" & t.Alignment & "/" & t.Leader
+    Next
+End Function
+
 Public Function TW_Forms() As String
-    Dim s As String, v As Variant, d As Object, rg As Object, t As Object, n As Long, stage As String
+    Dim s As String, v As Variant, d As Object, rg As Object, n As Long, stage As String
     On Error GoTo Bad
     stage = "tabs"
     s = "tabs:" & TabsOf("0.5; 3.25 Center; 6.5 Right Dots") & " " & TabsOf("Clear 0.5; 1 Decimal Dashes; 2 Bar Line") & " " & _
@@ -3078,14 +3092,12 @@ Public Function TW_Forms() As String
     d.Content.Text = "One" & vbTab & "two" & vbTab & "three"
     Set rg = d.Paragraphs(1).Range
     n = SKW_SetTabStops(rg, "0.5; 3.25 Center; 6.5 Right Dots")
-    s = s & "put:" & n & "=" & rg.ParagraphFormat.TabStops.Count
-    For Each t In rg.ParagraphFormat.TabStops
-        s = s & " " & Round(t.Position, 2) & "/" & t.Alignment & "/" & t.Leader
-    Next
+    ' Word lists its own default stops after the custom ones: only the custom stops are counted.
+    s = s & "put:" & n & "=" & CustomTabs(rg) & StopsText(rg)
     n = SKW_SetTabStops(rg, "1")
-    s = s & " old:" & n & "=" & rg.ParagraphFormat.TabStops.Count & " " & Round(rg.ParagraphFormat.TabStops(1).Position, 2) & "/" & rg.ParagraphFormat.TabStops(1).Alignment
+    s = s & " old:" & n & "=" & CustomTabs(rg) & StopsText(rg)
     n = SKW_SetTabStops(rg, "")
-    s = s & " blank:" & n & "=" & rg.ParagraphFormat.TabStops.Count
+    s = s & " blank:" & n & "=" & CustomTabs(rg)
     d.Close SaveChanges:=0
     TW_Forms = s
     Exit Function
