@@ -135,6 +135,80 @@ Private Sub CheckList(ByVal tabName As String, ByVal v As Variant, ByVal firstRo
     If nBlank = 0 And nDup = 0 And nBad = 0 Then Found tabName, "Fine", nRows & " row(s), each with its " & keyName & IIf(sc > 0, " and a Status the tools know", "") & ".", ""
 End Sub
 
+' 1.30.0: the cells in the forms agreed 2026-12-03 (shared shapes point 4): Tab stops, the four borders and the choice
+' columns. Each one that cannot be read is named with its row and why; a part not understood is never guessed at.
+' The older forms are read as well, so a workbook the app or the macros wrote before is not a problem.
+Private Sub CheckForms(ByVal tabName As String, ByVal v As Variant, ByVal firstRow As Long)
+    Dim cols As String, col As Variant, c As Long, r As Long, cell As String, bad As String, why As String, said As String
+    Dim n As Long, rowNo As Long, toDo As String, kindOf As String
+    Select Case LCase$(tabName)
+        Case "styles": cols = "Tab stops|Border above|Border below|Border left|Border right|Type|Outline level|Superscript or subscript|Theme font"
+        Case "table looks": cols = "Tab stops|Vertical alignment|Valign"
+        Case "page setups": cols = "Orientation|Orient"
+        Case "table types": cols = "Caption position"
+        Case "captions", "page numbering": cols = "Separator"
+        Case "phrases": cols = "Level"
+        Case Else: Exit Sub
+    End Select
+    For Each col In Split(cols, "|")
+        c = ColOf(v, CStr(col))
+        If c > 0 Then
+            n = 0: said = ""
+            If LCase$(col) = "tab stops" Then
+                kindOf = "tabs"
+            ElseIf LCase$(Left$(col, 7)) = "border " Then
+                kindOf = "border"
+            Else
+                kindOf = "choice"
+            End If
+            For r = LBound(v, 1) + 1 To UBound(v, 1)
+                cell = CellText(v(r, c))
+                If Len(cell) > 0 Then
+                    why = ""
+                    Select Case kindOf
+                        Case "tabs"
+                            Call SKW_TabStopsRead(cell, bad)
+                            why = bad
+                        Case "border"
+                            Call SKW_BorderRead(cell, bad)
+                            why = bad
+                        Case Else
+                            If SKW_ChoiceWord(tabName, CStr(col), cell) = "?" Then why = "not one of the words this column takes"
+                    End Select
+                    If Len(why) > 0 Then
+                        n = n + 1
+                        rowNo = firstRow + r - LBound(v, 1)
+                        If n <= 6 Then said = said & IIf(Len(said) > 0, "; ", "") & "row " & rowNo & " says " & cell & " (" & why & ")"
+                    End If
+                End If
+            Next
+            If n > 0 Then
+                Select Case kindOf
+                    Case "tabs": toDo = "Write each stop as its position in inches, then the kind, then the leader, stops separated by semicolons: 0.5; 3.25 Center; 6.5 Right Dots. A stop the style clears from its base: Clear 0.5."
+                    Case "border": toDo = "Write the width in points, the color, then the line and the distance from the text if you need them, separated by commas: 0.5, 1F3864 or 0.5, 1F3864, Double, 4. None takes the line away."
+                    Case Else: toDo = "Use one of: " & SKW_ChoiceWordsOf(tabName, CStr(col)) & ". Letter case does not matter."
+                End Select
+                Found tabName, "Problem", n & " cell(s) in " & col & " cannot be read: " & said & IIf(n > 6, " and more", "") & ".", toDo
+            End If
+        End If
+    Next
+End Sub
+
+' The words a choice column takes, for the report, as "a, b, c".
+Private Function SKW_ChoiceWordsOf(ByVal tabName As String, ByVal col As String) As String
+    Select Case LCase$(col)
+        Case "type": SKW_ChoiceWordsOf = "Paragraph, Character, Table, List"
+        Case "outline level": SKW_ChoiceWordsOf = "Body Text, Level 1 to Level 9"
+        Case "superscript or subscript": SKW_ChoiceWordsOf = "Superscript, Subscript"
+        Case "theme font": SKW_ChoiceWordsOf = "Body, Headings"
+        Case "vertical alignment", "valign": SKW_ChoiceWordsOf = "Top, Center, Bottom"
+        Case "orientation", "orient": SKW_ChoiceWordsOf = "Portrait, Landscape"
+        Case "caption position": SKW_ChoiceWordsOf = "Above, Below"
+        Case "separator": SKW_ChoiceWordsOf = "Hyphen, Period, Colon, Em dash, En dash"
+        Case "level": SKW_ChoiceWordsOf = "Banned, Avoid"
+    End Select
+End Function
+
 Public Function SKW_CheckWorkbook(ByVal path As String) As String
     Dim xl As Object, wb As Object, ws As Object, v As Variant, nm As String, low As String, kind As String, owner As String, hasReadMe As Boolean, hasAbout As Boolean
     Dim readMeFirst As Boolean, nOwn As Long, nOld As Long, fromName As String, merged As Variant, f As String, folder As String, nBeside As Long, msg As String, ed As String
@@ -201,6 +275,7 @@ Public Function SKW_CheckWorkbook(ByVal path As String) As String
                 Else
                     CheckList nm, v, firstRow, "Name", ""
                 End If
+                CheckForms nm, v, firstRow
             End If
         Else
             nOwn = nOwn + 1

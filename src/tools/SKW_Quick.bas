@@ -124,7 +124,8 @@ Private Function CapRows() As Collection
             d("label") = WbVal(r, "label")
             d("part") = LCase$(WbVal(r, "part"))
             d("level") = CLng(Val(WbVal(r, "chapter level")))
-            d("sep") = WbVal(r, "separator")
+            ' 1.30.0: Hyphen, Period, Colon, Em dash or En dash (agreed 2026-12-03), or the mark itself as before.
+            d("sep") = SKW_SepText(WbVal(r, "separator"))
             If Len(d("sep")) = 0 Then d("sep") = "-"
             d("id") = WbVal(r, "identifier")
             If Len(d("id")) = 0 Then d("id") = d("label")

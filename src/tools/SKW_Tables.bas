@@ -764,20 +764,37 @@ Private Sub ApplyRole(ByVal d As Object, ByVal rg As Object, ByVal st As Object,
     If what = "all" Then IndentAndTabs rg, st
 End Sub
 
-' Left indent and left tab stops, in inches. Several tab stops are separated by ;. A blank value leaves them as they are.
+' Left indent, in inches, and tab stops. A blank value leaves them as they are.
 Private Sub IndentAndTabs(ByVal rg As Object, ByVal st As Object)
-    Dim t As Variant, s As String
+    Dim s As String
     On Error Resume Next
     s = Trim$(st("left indent"))
     If Len(s) > 0 And IsNumeric(s) Then rg.ParagraphFormat.LeftIndent = CSng(s) * 72
-    s = Trim$(st("tab stops"))
-    If Len(s) > 0 Then
-        rg.ParagraphFormat.TabStops.ClearAll
-        For Each t In Split(s, ";")
-            If IsNumeric(Trim$(t)) Then rg.ParagraphFormat.TabStops.Add CSng(Trim$(t)) * 72, 0, 0
-        Next
-    End If
+    SKW_SetTabStops rg, st("tab stops")
 End Sub
+
+' 1.30.0: a Tab stops cell put on a range: inches, then the kind, then the leader, stops separated by ;
+' (0.5; 3.25 Center; 6.5 Right Dots), as agreed 2026-12-03; the inches alone (0.5; 1.25) read as before. The range's
+' tab stops are cleared first, as before; a stop cleared from a style's base means nothing here and is passed over. A
+' part not understood is passed over too (Check This Workbook names it). A blank cell leaves the stops as they are.
+' Returns how many stops were set.
+Public Function SKW_SetTabStops(ByVal rg As Object, ByVal spec As Variant) As Long
+    Dim stops As String, bad As String, t As Variant, p() As String
+    If IsError(spec) Or IsNull(spec) Or IsEmpty(spec) Then Exit Function
+    If Len(Trim$(CStr(spec))) = 0 Then Exit Function
+    stops = SKW_TabStopsRead(spec, bad)
+    On Error Resume Next
+    rg.ParagraphFormat.TabStops.ClearAll
+    If Len(stops) = 0 Then Exit Function
+    For Each t In Split(stops, ";")
+        p = Split(t, ",")
+        If UBound(p) = 2 Then
+            rg.ParagraphFormat.TabStops.Add Val(p(0)), CLng(p(1)), CLng(p(2))
+            If Err.Number = 0 Then SKW_SetTabStops = SKW_SetTabStops + 1
+            Err.Clear
+        End If
+    Next
+End Function
 
 ' Captions outside tables (figure captions): every paragraph in a style named on the Figure caption row
 ' gets that row's alignment, left indent and tab stops. Returns how many.

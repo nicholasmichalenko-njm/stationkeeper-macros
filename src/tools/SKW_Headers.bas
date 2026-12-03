@@ -517,7 +517,7 @@ Public Function SKW_ChapterDefault() As String
                     If lvl > 0 Then
                         sep = "-"
                         If r.Exists("separator") Then
-                            If Len(Trim$(r("separator"))) > 0 Then sep = Trim$(r("separator"))
+                            If Len(Trim$(r("separator"))) > 0 Then sep = SKW_SepText(r("separator"))   ' 1.30.0: the words agreed 2026-12-03
                         End If
                     End If
                 End If

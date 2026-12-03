@@ -1,4 +1,4 @@
-STATIONKEEPER MACROS 1.29.0
+STATIONKEEPER MACROS 1.30.0
 A menu and a bookshelf for the macros in a Word template. It never edits your code.
 
 1. TRY IT ON A COPY OF YOUR TEMPLATE FIRST.
@@ -80,6 +80,16 @@ STATIONKEEPER TOOLS (checks and fixes for Word documents)
    - 1.5.0 adds checks and fixes for acronyms at first use, the footer and marking (CUI),
      text that does not fit, titles that moved, pictures, colors, proofing language, links
      and table style. Fill in DeckFooterText, DeckMarking and DeckTableStyle on Settings.
+
+TAB STOPS, BORDERS AND CHOICE WORDS IN THE AGREED FORMS (1.30.0)
+   The tools read the forms agreed with Stationkeeper on 2026-12-03, and the older
+   forms too. Tab stops: inches, then the kind, then the leader, stops separated by
+   semicolons (0.5; 3.25 Center; 6.5 Right Dots; Clear 0.5). A border: width, color,
+   then the line and the distance if needed (0.5, 1F3864, Double, 4). The words of
+   nine choice columns, such as Type (Paragraph), Outline level (Level 1) and
+   Separator (Hyphen, Em dash), in any letter case. A caption separator written as
+   a word now puts its mark in the caption. Check This Workbook names any such cell
+   it cannot read, with its row and why. Nothing is written in the new forms yet.
 
 AN EFFORT'S CHANGE TO A TEAM TABLE TYPE'S LOOK (1.29.0)
    When an effort's workbook changes part of a look the Global Standards gave a

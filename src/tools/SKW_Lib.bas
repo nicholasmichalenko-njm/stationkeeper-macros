@@ -1736,8 +1736,352 @@ End Function
 Public Function SKW_SameChoice(ByVal tabName As String, ByVal col As String, ByVal a As Variant, ByVal b As Variant) As Boolean
     Dim ma As String
     ma = SKW_ChoiceMeaning(col, a)
-    If Len(ma) = 0 Then Exit Function
+    If Len(ma) = 0 Then
+        ' 1.30.0: the choice columns agreed 2026-12-03 (Type, Outline level and the rest), by their tab.
+        ma = SKW_ChoiceWord(tabName, col, a)
+        If Len(ma) = 0 Or ma = "?" Or Not SKW_IsChoiceColumn(tabName, col) Then Exit Function
+        SKW_SameChoice = (ma = SKW_ChoiceWord(tabName, col, b))
+        Exit Function
+    End If
     SKW_SameChoice = (ma = SKW_ChoiceMeaning(col, b))
+End Function
+
+' ---------------------------------------------------------------------
+' 1.30.0: the forms agreed 2026-12-03 (shared shapes point 4; the column lists page, "Agreed 2026-12-03"; Nicholas,
+' about 10:16 MT, "As proposed (Recommended)" to each): a Tab stops cell, a border cell, and the words of nine choice
+' columns. They are read here with the older forms. Nothing is written in them yet: the app's FS3 writes them first,
+' then Capture. A part that is not understood is never guessed at: the reader says why, and Check This Workbook names
+' its tab, row and column.
+' ---------------------------------------------------------------------
+' True when a column of a tab is one of the choice columns agreed 2026-12-03 (with its older name).
+Public Function SKW_IsChoiceColumn(ByVal tabName As String, ByVal col As String) As Boolean
+    Select Case LCase$(Trim$(tabName)) & "|" & LCase$(Trim$(col))
+        Case "styles|type", "styles|outline level", "styles|superscript or subscript", "styles|theme font", _
+             "table looks|vertical alignment", "table looks|valign", "page setups|orientation", "page setups|orient", _
+             "table types|caption position", "captions|separator", "page numbering|separator", "phrases|level"
+            SKW_IsChoiceColumn = True
+    End Select
+End Function
+
+' A cell of an agreed choice column as its agreed word (Paragraph, Level 3, Top, Em dash, Avoid ...), whichever form it
+' is written in and in any letter case. "" for a blank cell, "?" for a word that is not one of the column's, and the
+' value as it is for a column that is not one of them.
+Public Function SKW_ChoiceWord(ByVal tabName As String, ByVal col As String, ByVal v As Variant) As String
+    Dim t As String, k As String, n As Long
+    If IsError(v) Or IsNull(v) Or IsEmpty(v) Then t = "" Else t = Trim$(CStr(v))
+    If Not SKW_IsChoiceColumn(tabName, col) Then SKW_ChoiceWord = t: Exit Function
+    If Len(t) = 0 Then Exit Function
+    Do While InStr(t, "  ") > 0: t = Replace(t, "  ", " "): Loop
+    k = LCase$(t)
+    SKW_ChoiceWord = "?"
+    Select Case LCase$(Trim$(col))
+        Case "type"
+            Select Case k
+                Case "paragraph": SKW_ChoiceWord = "Paragraph"
+                Case "character": SKW_ChoiceWord = "Character"
+                Case "table": SKW_ChoiceWord = "Table"
+                Case "list", "numbering": SKW_ChoiceWord = "List"      ' numbering: Word's own name for a list style
+            End Select
+        Case "outline level"
+            ' A bare number is not read: Word's XML counts from 0 and its windows from 1, so it would be a guess.
+            If k = "body text" Or k = "bodytext" Then
+                SKW_ChoiceWord = "Body Text"
+            ElseIf k Like "level #" Or k Like "level#" Then
+                n = CLng(Right$(k, 1))
+                If n >= 1 And n <= 9 Then SKW_ChoiceWord = "Level " & n
+            End If
+        Case "superscript or subscript"
+            Select Case k
+                Case "superscript": SKW_ChoiceWord = "Superscript"
+                Case "subscript": SKW_ChoiceWord = "Subscript"
+            End Select
+        Case "theme font"
+            Select Case k
+                Case "body", "+body": SKW_ChoiceWord = "Body"
+                Case "headings", "+headings": SKW_ChoiceWord = "Headings"
+            End Select
+        Case "vertical alignment", "valign"
+            Select Case k
+                Case "top": SKW_ChoiceWord = "Top"
+                Case "center", "centre", "centered", "middle": SKW_ChoiceWord = "Center"
+                Case "bottom": SKW_ChoiceWord = "Bottom"
+            End Select
+        Case "orientation", "orient"
+            Select Case k
+                Case "portrait": SKW_ChoiceWord = "Portrait"
+                Case "landscape": SKW_ChoiceWord = "Landscape"
+            End Select
+        Case "caption position"
+            Select Case k
+                Case "above": SKW_ChoiceWord = "Above"
+                Case "below": SKW_ChoiceWord = "Below"
+            End Select
+        Case "separator"
+            ' The older form is the mark itself, as the app and the macros wrote it before.
+            Select Case k
+                Case "hyphen", "-", Chr$(30), ChrW$(8209): SKW_ChoiceWord = "Hyphen"
+                Case "period", ".": SKW_ChoiceWord = "Period"
+                Case "colon", ":": SKW_ChoiceWord = "Colon"
+                Case "em dash", "emdash", ChrW$(8212): SKW_ChoiceWord = "Em dash"
+                Case "en dash", "endash", ChrW$(8211): SKW_ChoiceWord = "En dash"
+            End Select
+        Case "level"
+            Select Case k
+                Case "banned": SKW_ChoiceWord = "Banned"
+                Case "avoid": SKW_ChoiceWord = "Avoid"
+            End Select
+    End Select
+End Function
+
+' A caption's or a page number's separator as the mark it puts in the document: "Hyphen" gives "-", "Em dash" gives
+' the em dash. A mark written as itself (the older form) is given back as it is, so a non-breaking hyphen stays one.
+' A blank cell gives "". Anything else is given back as it is, as before 1.30.0.
+Public Function SKW_SepText(ByVal v As Variant) As String
+    Dim t As String
+    If IsError(v) Or IsNull(v) Or IsEmpty(v) Then Exit Function
+    t = Trim$(CStr(v))
+    Do While InStr(t, "  ") > 0: t = Replace(t, "  ", " "): Loop
+    Select Case LCase$(t)
+        Case "hyphen": SKW_SepText = "-"
+        Case "period": SKW_SepText = "."
+        Case "colon": SKW_SepText = ":"
+        Case "em dash", "emdash": SKW_SepText = ChrW$(8212)
+        Case "en dash", "endash": SKW_SepText = ChrW$(8211)
+        Case Else: SKW_SepText = Trim$(CStr(v))
+    End Select
+End Function
+
+' A number as the cell writes it: digits and one point, nothing else (no sign, no comma). Gives -1 when it is not.
+Private Function SKW_PlainNumber(ByVal s As String) As Double
+    Dim i As Long, ch As String, dots As Long, digits As Long
+    SKW_PlainNumber = -1
+    s = Trim$(s)
+    If Len(s) = 0 Then Exit Function
+    For i = 1 To Len(s)
+        ch = Mid$(s, i, 1)
+        If ch = "." Then
+            dots = dots + 1
+        ElseIf ch >= "0" And ch <= "9" Then
+            digits = digits + 1
+        Else
+            Exit Function
+        End If
+    Next
+    If dots > 1 Or digits = 0 Then Exit Function
+    SKW_PlainNumber = Val(s)          ' Val always reads a point as the decimal mark
+End Function
+
+Private Function SKW_PtText(ByVal v As Double) As String
+    Dim s As String
+    s = Trim$(Str$(Round(v, 2)))
+    If Left$(s, 1) = "." Then s = "0" & s
+    SKW_PtText = s
+End Function
+
+' Text with its spaces trimmed and every run of spaces made one.
+Private Function SKW_OneSpace(ByVal s As String) As String
+    s = Trim$(s)
+    Do While InStr(s, "  ") > 0: s = Replace(s, "  ", " "): Loop
+    SKW_OneSpace = s
+End Function
+
+' A Tab stops cell (Styles and Table looks), read. Returns the stops in points, in the order written, each as
+' "pt,kind,leader" with Word's numbers (kind: 0 Left, 1 Center, 2 Right, 3 Decimal, 4 Bar; leader: 0 none, 1 Dots,
+' 2 Dashes, 3 Line, 4 Heavy, 5 Middle dot), or "pt,clear" for a stop the style clears from its base; joined by ";".
+' bad: each part not understood and why, joined by "; ". The agreed form: 0.5; 3.25 Center; 6.5 Right Dots; Clear 0.5
+' (inches, the kind, the leader). Also read: the inches alone of Table looks before 1.30.0 (0.5; 1.25), the app's
+' lower-case words (6.5 right dots), and the app's bracket form in points ([[468.0, "right", "dot"]]).
+Public Function SKW_TabStopsRead(ByVal spec As Variant, ByRef bad As String) As String
+    Dim s As String, out As String, part As Variant, w() As String, words As Collection, i As Long
+    Dim pos As Double, kind As Long, lead As Long, clr As Boolean, why As String, o As Object, st As Variant, one As String
+    bad = ""
+    On Error GoTo Odd
+    If IsError(spec) Or IsNull(spec) Or IsEmpty(spec) Then Exit Function
+    s = Trim$(CStr(spec))
+    If Len(s) = 0 Then Exit Function
+    If Left$(s, 1) = "[" Then
+        ' The app's older form: a list of [points, kind, leader] in Word's own XML words.
+        Set o = SKW_Json(s)
+        If o Is Nothing Then bad = """" & s & """ is not a list of tab stops": Exit Function
+        If TypeName(o) <> "Collection" Then bad = """" & s & """ is not a list of tab stops": Exit Function
+        For Each st In o
+            one = ""
+            If Not IsObject(st) Then
+                one = "a stop is not [position, kind, leader]"
+            ElseIf TypeName(st) <> "Collection" Then
+                one = "a stop is not [position, kind, leader]"
+            ElseIf st.Count < 1 Then
+                one = "a stop is empty"
+            Else
+                pos = SKW_PlainNumber(CStr(st(1)))
+                kind = 0: lead = 0: clr = False
+                If st.Count >= 2 Then
+                    Select Case LCase$(CStr(st(2)))
+                        Case "left", "start", "": kind = 0
+                        Case "center": kind = 1
+                        Case "right", "end": kind = 2
+                        Case "decimal": kind = 3
+                        Case "bar": kind = 4
+                        Case "clear": clr = True
+                        Case Else: one = """" & CStr(st(2)) & """ is not a kind of tab stop"
+                    End Select
+                End If
+                If st.Count >= 3 And Len(one) = 0 Then
+                    Select Case LCase$(CStr(st(3)))
+                        Case "none", "": lead = 0
+                        Case "dot": lead = 1
+                        Case "hyphen": lead = 2
+                        Case "underscore": lead = 3
+                        Case "heavy": lead = 4
+                        Case "middledot": lead = 5
+                        Case Else: one = """" & CStr(st(3)) & """ is not a leader"
+                    End Select
+                End If
+                If Len(one) = 0 And (pos <= 0 Or pos > 22 * 72) Then one = """" & CStr(st(1)) & """ is not a position in points from 0 to 1584"
+            End If
+            If Len(one) > 0 Then
+                bad = bad & IIf(Len(bad) > 0, "; ", "") & one
+            ElseIf clr Then
+                out = out & IIf(Len(out) > 0, ";", "") & SKW_PtText(pos) & ",clear"
+            Else
+                out = out & IIf(Len(out) > 0, ";", "") & SKW_PtText(pos) & "," & kind & "," & lead
+            End If
+        Next
+        SKW_TabStopsRead = out
+        Exit Function
+    End If
+    ' The agreed form, and the app's lower-case words. A comma separates stops too, as the app reads it.
+    For Each part In Split(Replace(s, ",", ";"), ";")
+        If Len(Trim$(part)) > 0 Then
+            Set words = New Collection
+            w = Split(Trim$(Replace(Replace(part, """", " "), "in.", " ")), " ")
+            For i = LBound(w) To UBound(w)
+                Select Case LCase$(w(i))
+                    Case "", "in", "inch", "inches"
+                    Case Else: words.Add w(i)
+                End Select
+            Next
+            why = "": clr = False: kind = 0: lead = 0
+            i = 1
+            If words.Count > 0 Then
+                If LCase$(words(1)) = "clear" Then clr = True: i = 2
+            End If
+            If words.Count < i Then
+                why = "no position in inches"
+            Else
+                pos = SKW_PlainNumber(words(i))
+                If pos <= 0 Then
+                    why = """" & words(i) & """ is not a position in inches"
+                ElseIf pos > 22 Then
+                    why = words(i) & " inches is past the widest page Word allows (22 inches)"
+                End If
+            End If
+            If Len(why) = 0 Then
+                For i = i + 1 To words.Count
+                    Select Case LCase$(words(i))
+                        Case "left": kind = 0
+                        Case "center": kind = 1
+                        Case "right": kind = 2
+                        Case "decimal": kind = 3
+                        Case "bar": kind = 4
+                        Case "dots": lead = 1
+                        Case "dashes": lead = 2
+                        Case "line": lead = 3
+                        Case "none": lead = 0
+                        Case Else
+                            why = """" & words(i) & """ is not a kind (Left, Center, Right, Decimal, Bar) or a leader (Dots, Dashes, Line)"
+                            Exit For
+                    End Select
+                Next
+                If Len(why) = 0 And clr And words.Count > 2 Then why = "a cleared stop is only Clear and its position"
+            End If
+            If Len(why) > 0 Then
+                bad = bad & IIf(Len(bad) > 0, "; ", "") & """" & Trim$(part) & """: " & why
+            ElseIf clr Then
+                out = out & IIf(Len(out) > 0, ";", "") & SKW_PtText(pos * 72) & ",clear"
+            Else
+                out = out & IIf(Len(out) > 0, ";", "") & SKW_PtText(pos * 72) & "," & kind & "," & lead
+            End If
+        End If
+    Next
+    SKW_TabStopsRead = out
+    Exit Function
+Odd:
+    SKW_TabStopsRead = ""
+    bad = """" & s & """ could not be read as tab stops"
+End Function
+
+' A border cell (Border above, Border below, Border left, Border right), read. Returns "width|color|kind|distance":
+' the width in points, the color as six hex digits or Automatic, the line kind as its agreed word, and the distance from
+' the text in points ("" when Word's own is meant). "none" for a line taken away; "" for a blank cell. bad: why the cell
+' is not understood. The agreed form: 0.5, 1F3864, Double, 4 (the last two may be left off: Single, Word's distance).
+' Also read: the app's older form, width then color with a space (1 1F3864), and the bracket form [0.5, "8EA9DB"].
+Public Function SKW_BorderRead(ByVal spec As Variant, ByRef bad As String) As String
+    Dim s As String, a() As String, o As Object, n As Long, i As Long, wid As Double, col As String, kind As String, dist As String, d As Double
+    bad = ""
+    On Error GoTo Odd
+    If IsError(spec) Or IsNull(spec) Or IsEmpty(spec) Then Exit Function
+    s = Trim$(CStr(spec))
+    If Len(s) = 0 Then Exit Function
+    If LCase$(s) = "none" Then SKW_BorderRead = "none": Exit Function
+    If Left$(s, 1) = "[" Then
+        Set o = SKW_Json(s)
+        If o Is Nothing Then bad = "it is not width, color": Exit Function
+        If TypeName(o) <> "Collection" Then bad = "it is not width, color": Exit Function
+        n = o.Count
+        If n < 2 Or n > 4 Then bad = "it is not width, color": Exit Function
+        ReDim a(0 To n - 1)
+        For i = 1 To n
+            a(i - 1) = Trim$(CStr(o(i)))
+        Next
+    ElseIf InStr(s, ",") > 0 Then
+        a = Split(s, ",")
+    Else
+        a = Split(SKW_OneSpace(s), " ")
+    End If
+    n = UBound(a) - LBound(a) + 1
+    If n < 2 Then bad = "it needs a width and a color, as 0.5, 1F3864": Exit Function
+    If n > 4 Then bad = "it has more than four parts (width, color, line, distance)": Exit Function
+    For i = LBound(a) To UBound(a)
+        a(i) = Trim$(a(i))
+    Next
+    wid = SKW_PlainNumber(Replace(LCase$(a(0)), "pt", ""))
+    Select Case wid
+        Case 0.25, 0.5, 0.75, 1, 1.5, 2.25, 3, 4.5, 6
+        Case Else
+            bad = """" & a(0) & """ is not one of Word's line widths (0.25, 0.5, 0.75, 1, 1.5, 2.25, 3, 4.5, 6)": Exit Function
+    End Select
+    col = UCase$(Replace(a(1), "#", ""))
+    If LCase$(col) = "automatic" Or LCase$(col) = "auto" Then
+        col = "Automatic"
+    ElseIf Not (Len(col) = 6 And col Like "[0-9A-F][0-9A-F][0-9A-F][0-9A-F][0-9A-F][0-9A-F]") Then
+        bad = """" & a(1) & """ is not a color (six hex digits, or Automatic)": Exit Function
+    End If
+    kind = "Single"
+    If n >= 3 Then
+        Select Case LCase$(SKW_OneSpace(a(2)))
+            Case "single", "solid": kind = "Single"
+            Case "double": kind = "Double"
+            Case "dotted", "dot": kind = "Dotted"
+            Case "dashed", "dash": kind = "Dashed"
+            Case "dash dot": kind = "Dash dot"
+            Case "dash dot dot": kind = "Dash dot dot"
+            Case "triple": kind = "Triple"
+            Case "thick": kind = "Thick"
+            Case Else
+                bad = """" & a(2) & """ is not a line (Single, Double, Dotted, Dashed, Dash dot, Dash dot dot, Triple, Thick)": Exit Function
+        End Select
+    End If
+    If n >= 4 Then
+        d = SKW_PlainNumber(Replace(LCase$(a(3)), "pt", ""))
+        If d < 0 Or d > 31 Then bad = """" & a(3) & """ is not a distance from the text in points (0 to 31)": Exit Function
+        dist = SKW_PtText(d)
+    End If
+    SKW_BorderRead = SKW_PtText(wid) & "|" & col & "|" & kind & "|" & dist
+    Exit Function
+Odd:
+    SKW_BorderRead = ""
+    bad = "it could not be read as a border"
 End Function
 
 ' Gives a row its older column names beside the new ones. A value already under the older name is kept.

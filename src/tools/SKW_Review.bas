@@ -35,6 +35,10 @@ Public Function SKW_BannedPhrases() As Collection
                 Set d = CreateObject("Scripting.Dictionary")
                 d("phrase") = r("phrase"): d("replacement") = "": d("match case") = "No": d("whole word") = "Yes"
                 d("rule id") = IIf(r.Exists("level"), r("level"), "Banned")
+                ' 1.30.0: Banned or Avoid in any letter case is read as the agreed word; anything else stays as written.
+                If r.Exists("level") Then
+                    If SKW_ChoiceWord("Phrases", "Level", r("level")) <> "?" And Len(r("level")) > 0 Then d("rule id") = SKW_ChoiceWord("Phrases", "Level", r("level"))
+                End If
                 d("reason") = IIf(r.Exists("why"), r("why"), "")
                 If r.Exists("use instead") Then
                     If Len(r("use instead")) > 0 Then d("reason") = d("reason") & IIf(Len(d("reason")) > 0, ". ", "") & "Use instead: " & r("use instead")

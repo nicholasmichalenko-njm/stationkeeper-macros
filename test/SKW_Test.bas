@@ -3032,3 +3032,96 @@ Bad:
     SKW_SetStandardsPath prev
     SKW_SetEffortStdPath prevE
 End Function
+
+' ---------------------------------------------------------------------
+' 1.30.0: the forms agreed 2026-12-03 (shared shapes point 4), read with the older forms; nothing new is written.
+' ---------------------------------------------------------------------
+Private Function TabsOf(ByVal spec As String) As String
+    Dim bad As String, out As String
+    out = SKW_TabStopsRead(spec, bad)
+    TabsOf = "[" & out & "]" & IIf(Len(bad) > 0, "bad{" & bad & "}", "")
+End Function
+
+Private Function BorderOf(ByVal spec As String) As String
+    Dim bad As String, out As String
+    out = SKW_BorderRead(spec, bad)
+    BorderOf = "[" & out & "]" & IIf(Len(bad) > 0, "bad{" & bad & "}", "")
+End Function
+
+Public Function TW_Forms() As String
+    Dim s As String, v As Variant, d As Object, rg As Object, t As Object, n As Long, stage As String
+    On Error GoTo Bad
+    stage = "tabs"
+    s = "tabs:" & TabsOf("0.5; 3.25 Center; 6.5 Right Dots") & " " & TabsOf("Clear 0.5; 1 Decimal Dashes; 2 Bar Line") & " " & _
+        TabsOf("6.5 RIGHT dots") & " old:" & TabsOf("0.5; 1.25") & " " & TabsOf("1") & " " & TabsOf("6.5 right dots; 0.5") & " " & _
+        TabsOf("[[468.0, ""right"", ""dot""], [36, ""left"", ""none""], [72, ""clear"", ""none""]]") & " blank:" & TabsOf("") & " ## "
+    s = s & "badtabs:" & TabsOf("6.5 Rigth") & " " & TabsOf("30 Left") & " " & TabsOf("x; 1") & " " & TabsOf("Clear 0.5 Right") & " ## "
+    stage = "borders"
+    s = s & "borders:" & BorderOf("0.5, 1F3864") & " " & BorderOf("0.5, 1f3864, Double, 4") & " " & BorderOf("0.5, Automatic, dash dot dot") & _
+        " old:" & BorderOf("1 1F3864") & " " & BorderOf("[0.5, ""8EA9DB""]") & " " & BorderOf("None") & " " & BorderOf("none") & " blank:" & BorderOf("") & " ## "
+    s = s & "badborders:" & BorderOf("0.6, 1F3864") & " " & BorderOf("0.5, blue") & " " & BorderOf("0.5, 1F3864, Wavy") & " " & BorderOf("0.5") & " " & BorderOf("0.5, 1F3864, Single, 40") & " ## "
+    stage = "words"
+    For Each v In Array("Styles|Type|paragraph", "Styles|Type|LIST", "Styles|Type|numbering", "Styles|Type|Paragrph", "Styles|Outline level|level 3", _
+            "Styles|Outline level|Body text", "Styles|Outline level|3", "Styles|Superscript or subscript|subscript", "Styles|Theme font|+Body", _
+            "Styles|Theme font|headings", "Table looks|Vertical alignment|middle", "Table looks|Valign|top", "Page setups|Orientation|landscape", _
+            "Table types|Caption position|below", "Captions|Separator|-", "Captions|Separator|em dash", "Page numbering|Separator|:", _
+            "Phrases|Level|avoid", "Phrases|Level|Sometimes", "Styles|Font|Arial", "List numbering|Level|2", "Styles|Type|")
+        s = s & Split(v, "|")(1) & "=" & SKW_ChoiceWord(Split(v, "|")(0), Split(v, "|")(1), Split(v, "|")(2)) & "; "
+    Next
+    s = s & "## same:" & SKW_SameChoice("Styles", "Type", "paragraph", "Paragraph") & "," & SKW_SameChoice("Styles", "Type", "paragraph", "Character") & "," & _
+        SKW_SameChoice("Captions", "Separator", "-", "Hyphen") & "," & SKW_SameChoice("List numbering", "Level", "1", "1") & "," & SKW_SameChoice("Styles", "Alignment", "both", "Justified")
+    s = s & " old:" & SKW_ChoiceOld("Type", "Paragraph") & "," & SKW_ChoiceOld("Outline level", "Level 3") & "," & SKW_ChoiceOld("Alignment", "Justified")
+    s = s & " ## sep:" & SKW_SepText("Hyphen") & "," & SKW_SepText("period") & "," & SKW_SepText("Colon") & "," & AscW(SKW_SepText("Em dash")) & "," & _
+        AscW(SKW_SepText("En dash")) & "," & AscW(SKW_SepText(ChrW$(8209))) & ",[" & SKW_SepText("") & "]," & SKW_SepText("slash") & " ## "
+    stage = "put"
+    Set d = Documents.Add(Visible:=False)
+    d.Content.Text = "One" & vbTab & "two" & vbTab & "three"
+    Set rg = d.Paragraphs(1).Range
+    n = SKW_SetTabStops(rg, "0.5; 3.25 Center; 6.5 Right Dots")
+    s = s & "put:" & n & "=" & rg.ParagraphFormat.TabStops.Count
+    For Each t In rg.ParagraphFormat.TabStops
+        s = s & " " & Round(t.Position, 2) & "/" & t.Alignment & "/" & t.Leader
+    Next
+    n = SKW_SetTabStops(rg, "1")
+    s = s & " old:" & n & "=" & rg.ParagraphFormat.TabStops.Count & " " & Round(rg.ParagraphFormat.TabStops(1).Position, 2) & "/" & rg.ParagraphFormat.TabStops(1).Alignment
+    n = SKW_SetTabStops(rg, "")
+    s = s & " blank:" & n & "=" & rg.ParagraphFormat.TabStops.Count
+    d.Close SaveChanges:=0
+    TW_Forms = s
+    Exit Function
+Bad:
+    TW_Forms = s & " ## ERROR at " & stage & ": " & Err.Number & " " & Err.Description
+    On Error Resume Next
+    If Not d Is Nothing Then d.Close SaveChanges:=0
+End Function
+
+' arg: a folder holding a copy of "Forms 1.30.0.xlsx". The workbook is chosen as the Global Standards for the phrase
+' levels and the caption separator, then checked by Check This Workbook.
+Public Function TW_FormsBook(ByVal folder As String) As String
+    Dim s As String, stage As String, prev As String, p As String, r As Object, stamp As Date, sd As String
+    SKW_Quiet = True
+    On Error GoTo Bad
+    prev = SKW_StandardsPath()
+    p = folder & "\Forms 1.30.0.xlsx"
+    stage = "choose"
+    SKW_SetStandardsPath p
+    stage = "phrases"
+    s = "levels=["
+    For Each r In SKW_BannedPhrases()
+        s = s & r("phrase") & ":" & r("rule id") & ";"
+    Next
+    stage = "chapter"
+    sd = SKW_ChapterDefault()
+    s = s & "] chapter=" & Split(sd, "|")(0) & "|" & AscW(Split(sd, "|")(1))
+    SKW_SetStandardsPath prev
+    stage = "check"
+    stamp = FileDateTime(p)
+    s = s & " ## check: " & SKW_CheckWorkbook(p) & " same=" & (FileDateTime(p) = stamp) & " ## " & ReportText()
+    CloseReport
+    TW_FormsBook = s
+    Exit Function
+Bad:
+    TW_FormsBook = s & " ## ERROR at " & stage & ": " & Err.Number & " " & Err.Description
+    On Error Resume Next
+    SKW_SetStandardsPath prev
+End Function
