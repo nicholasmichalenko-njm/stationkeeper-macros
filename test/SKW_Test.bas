@@ -3137,3 +3137,123 @@ Bad:
     On Error Resume Next
     SKW_SetStandardsPath prev
 End Function
+
+' 1.31.0: Capture Styles writes the forms agreed 2026-12-03, as Stationkeeper 4.109.0 writes them. arg: a folder, and
+' a copy of "Global Standards (capture).xlsx" (a workbook with few columns), joined with |. A new Global Standards
+' workbook is made in the folder (every column, the new drop-downs), three fictional styles are captured into it, and
+' each cell is read back by the macros' own readers. The document's style XML and the cells are left in the folder,
+' so the same style can be read by Stationkeeper's code and compared (G7).
+Public Function TW_CaptureForms(ByVal arg As String) As String
+    Dim a() As String, d As Object, s As String, prev As String, prevE As String, st As Object, r As Object, stage As String
+    Dim book As String, nm As Variant, c As Variant, cells As String, k As Variant, v As String
+    SKW_Quiet = True
+    On Error GoTo Bad
+    stage = "setup"
+    a = Split(arg, "|")
+    prev = SKW_StandardsPath(): prevE = SKW_EffortStdPath()
+    SKW_SetEffortStdPath ""
+    book = a(0) & "\Forms Capture.xlsx"
+    If Len(Dir$(book)) > 0 Then Kill book
+    s = "new: " & SKW_NewWorkbook(book, "Global Standards", "Heron")
+    s = s & " ## lists: " & TabDetail(book, "Styles", "Type", "Outline level") & " | " & TabDetail(book, "Styles", "Superscript or subscript", "Theme font") & _
+        " | " & TabDetail(book, "Table looks", "Vertical alignment", "Tab stops") & " | " & TabDetail(book, "Table types", "Caption position", "Alignment") & _
+        " | " & TabDetail(book, "Captions", "Separator", "Label") & " | " & TabDetail(book, "Page numbering", "Separator", "Starts at") & _
+        " | " & TabDetail(book, "Phrases", "Level", "Phrase") & " | " & TabDetail(book, "List numbering", "Level", "List") & " | " & TabDetail(book, "Page setups", "Orientation", "Name")
+    SKW_SetStandardsPath book
+    ' A new workbook has no rows, and Capture asks for a workbook that holds some: one row is written first.
+    Dim seed As New Collection, sr As Object, nA As Long, nC As Long, nS As Long
+    Set sr = CreateObject("Scripting.Dictionary")
+    sr("Name") = "ZZ Seed": sr("Status") = "Approved": sr("Font") = "Arial"
+    seed.Add sr
+    s = s & " ## seed: [" & SKW_BookWriteTo(book, "Styles", "Name", seed, False, nA, nC, nS) & "] added=" & nA
+    stage = "styles"
+    Set d = Documents.Add(Template:=ThisDocument.FullName)
+    d.TrackRevisions = False
+    d.Content.Delete
+    d.Content.InsertAfter "Tabs" & vbTab & "two" & vbTab & "three" & vbCr & "Heavy" & vbTab & "one"
+    Set st = d.Styles.Add("ZZ Tabs", 1)
+    st.BaseStyle = d.Styles(-1).NameLocal
+    st.ParagraphFormat.TabStops.ClearAll
+    st.ParagraphFormat.TabStops.Add Position:=36, Alignment:=0, Leader:=0
+    st.ParagraphFormat.TabStops.Add Position:=234, Alignment:=1, Leader:=0
+    st.ParagraphFormat.TabStops.Add Position:=468, Alignment:=2, Leader:=1
+    With st.ParagraphFormat.Borders(-1)
+        .LineStyle = 1: .LineWidth = 8: .Color = RGB(31, 56, 100)
+    End With
+    With st.ParagraphFormat.Borders(-3)
+        .LineStyle = 7: .LineWidth = 4: .Color = RGB(31, 56, 100)
+    End With
+    st.ParagraphFormat.Borders.DistanceFromBottom = 4
+    st.ParagraphFormat.Shading.BackgroundPatternColor = RGB(217, 226, 243)
+    st.Font.StrikeThrough = True
+    st.Font.Spacing = 1
+    st.Font.Kerning = 14
+    st.NoProofing = True
+    st.ParagraphFormat.OutlineLevel = 2
+    st.ParagraphFormat.Hyphenation = False
+    st.NoSpaceBetweenParagraphsOfSameStyle = True
+    st.QuickStyle = True
+    st.Priority = 7
+    d.Paragraphs(1).Style = st
+    Set st = d.Styles.Add("ZZ Heavy", 1)
+    st.BaseStyle = d.Styles(-1).NameLocal
+    st.ParagraphFormat.TabStops.Add Position:=72, Alignment:=2, Leader:=4
+    d.Paragraphs(2).Style = st
+    Set st = d.Styles.Add("ZZ Sup", 2)
+    st.Font.Superscript = True
+    st.Font.Spacing = 0.5
+    stage = "check"
+    s = s & " ## check: " & SKW_CaptureStylesCheck("ZZ Tabs|ZZ Heavy|ZZ Sup") & " ## " & ReportText()
+    CloseReport
+    d.Activate
+    stage = "write"
+    s = s & " ## write: " & SKW_CaptureStylesWrite("ZZ Tabs|ZZ Heavy|ZZ Sup")
+    For Each nm In Array("ZZ Tabs", "ZZ Heavy", "ZZ Sup")
+        Set r = CapRowOf("Styles", "name", CStr(nm))
+        s = s & " ## " & nm & ":"
+        For Each c In Array("Type", "Tab stops", "Border above", "Border below", "Border left", "Border right", "Shading (hex, or none)", "Strikethrough", _
+                "Character spacing (pt)", "Kerning from (pt)", "Do not check spelling", "Superscript or subscript", "Outline level", "No hyphenation", _
+                "No space between paragraphs of the same style", "Show in the Styles gallery", "Order in the gallery", "Theme font", "Linked style")
+            v = CapVal(r, LCase$(CStr(c)))
+            If v <> "(none)" And Len(v) > 0 Then
+                s = s & " " & c & "=" & v & ";"
+                cells = cells & nm & "|" & c & "|" & v & vbLf
+            End If
+        Next
+    Next
+    stage = "read back"
+    Set r = CapRowOf("Styles", "name", "ZZ Tabs")
+    s = s & " ## read: tabs=" & TabsOf(CapVal(r, "tab stops")) & " above=" & BorderOf(CapVal(r, "border above")) & " below=" & BorderOf(CapVal(r, "border below")) & _
+        " heavy=" & TabsOf(CapVal(CapRowOf("Styles", "name", "ZZ Heavy"), "tab stops")) & " same=" & SKW_SameChoice("Styles", "Type", CapVal(r, "type"), "paragraph")
+    s = s & " held=" & SKW_ChoiceHeld("Styles", "Type", "Paragraph") & "," & SKW_ChoiceHeld("Styles", "Type", "List") & "," & SKW_ChoiceHeld("Styles", "Outline level", "Level 2") & _
+        "," & SKW_ChoiceHeld("Table types", "Caption position", "Above")
+    stage = "files"
+    PutUtf8 a(0) & "\forms-styles.xml", d.Range(0, 0).WordOpenXML
+    PutUtf8 a(0) & "\forms-cells.txt", cells
+    stage = "old workbook"
+    SKW_SetStandardsPath a(1)
+    s = s & " ## old: " & SKW_CaptureStylesWrite("ZZ Tabs")
+    Set r = CapRowOf("Styles", "name", "ZZ Tabs")
+    s = s & " ## oldrow: type=" & CapVal(r, "type") & " other=" & CapVal(r, "other word settings")
+    SKW_SetStandardsPath prev
+    SKW_SetEffortStdPath prevE
+    d.Close SaveChanges:=0
+    TW_CaptureForms = s
+    Exit Function
+Bad:
+    TW_CaptureForms = s & " ## ERROR at " & stage & ": " & Err.Number & " " & Err.Description
+    On Error Resume Next
+    SKW_SetStandardsPath prev
+    SKW_SetEffortStdPath prevE
+    d.Close SaveChanges:=0
+End Function
+
+Private Sub PutUtf8(ByVal p As String, ByVal text As String)
+    Dim st As Object
+    Set st = CreateObject("ADODB.Stream")
+    st.Type = 2: st.Charset = "utf-8"
+    st.Open
+    st.WriteText text
+    st.SaveToFile p, 2
+    st.Close
+End Sub

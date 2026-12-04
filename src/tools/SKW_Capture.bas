@@ -12,6 +12,11 @@ Attribute VB_Name = "SKW_Capture"
 '   - rows are only added or changed, never removed: the app reads a missing row as taken out
 '   - only columns the workbook already has are filled; a style's other values go in Other Word settings
 '   - nothing is written while Excel has the workbook open, and a dated copy is kept before every write
+' 1.31.0: Capture Styles writes the forms agreed 2026-12-03 (shared shapes point 4; the column lists page, "Agreed
+' 2026-12-03"), as Stationkeeper 4.109.0 writes them: Type in Word's words; Tab stops in inches with the kind and the
+' leader; the four borders as width, color, then the line and the distance; Shading; and the 16 values a style sets
+' itself (Strikethrough to Order in the gallery). Theme font and Linked style are left blank, as the app leaves them
+' for a style it learns from a file. A workbook's Format line is left to the app (Nicholas, 2026-12-03).
 ' Each tool reports first and writes only on a yes.
 ' =====================================================================
 Option Explicit
@@ -164,6 +169,8 @@ Public Function SKW_BookWriteTo(ByVal p As String, ByVal sheet As String, ByVal 
                         If hdr.Exists(h) Then
                             ' 1.26.0: a choice in an older word and the same choice in Word's words are the same: left as it is.
                             If CellText(ws.Cells(at, hdr(h)).Value) <> CellText(row(k)) And Not SKW_SameChoice(sheet, h, ws.Cells(at, hdr(h)).Value, row(k)) Then
+                                ' 1.31.0: a Tab stops cell is text, so one stop in inches (0.5) stays the stop, not a number.
+                                If h = "tab stops" Then ws.Cells(at, hdr(h)).NumberFormat = "@"
                                 ws.Cells(at, hdr(h)).Value = row(k)
                                 ' 1.25.0: Excel turns some text into something else as it lands (%1 becomes 0.01, a
                                 ' leading = becomes a formula). Such a cell is made a text cell and written again.
@@ -181,6 +188,9 @@ Public Function SKW_BookWriteTo(ByVal p As String, ByVal sheet As String, ByVal 
                             If keys.Exists(h) Then
                                 If Len(SKW_ChoiceMeaning(h, row(k))) > 0 Then
                                     If Len(SKW_ChoiceOld(h, row(k))) > 0 Then o(keys(h)) = SKW_ChoiceOld(h, row(k))
+                                ElseIf SKW_IsChoiceColumn(sheet, h) Then
+                                    ' 1.31.0: an agreed choice word, as the app holds it there (Type in lower case).
+                                    o(keys(h)) = SKW_ChoiceHeld(sheet, h, row(k))
                                 Else
                                     o(keys(h)) = row(k)
                                 End If
@@ -242,17 +252,283 @@ Private Sub Prop(ByVal row As Object, ByVal keys As Object, ByVal label As Strin
     keys(LCase$(label)) = key
 End Sub
 
+' ---------------------------------------------------------------------
+' 1.31.0: a style's own definition in the document's XML, read as Stationkeeper 4.109.0 reads it
+' (prodengine word_ops.effective and style_extras.read, stylecells for the cells).
+' ---------------------------------------------------------------------
+Private Function XText(ByVal s As String) As String
+    s = Replace(s, "&lt;", "<")
+    s = Replace(s, "&gt;", ">")
+    s = Replace(s, "&quot;", """")
+    s = Replace(s, "&apos;", "'")
+    XText = Replace(s, "&amp;", "&")
+End Function
+
+' The text from a to just before b, or "".
+Private Function Seg(ByVal s As String, ByVal a As String, ByVal b As String) As String
+    Dim p As Long, q As Long
+    p = InStr(1, s, a)
+    If p = 0 Then Exit Function
+    q = InStr(p, s, b)
+    If q = 0 Then Exit Function
+    Seg = Mid$(s, p, q - p)
+End Function
+
+' The start tag of the first element named tg (w:tab, w:top ...), or "".
+Private Function TagOf(ByVal s As String, ByVal tg As String, Optional ByVal from As Long = 1) As String
+    Dim p As Long, q As Long, nx As String
+    p = InStr(from, s, "<" & tg)
+    Do While p > 0
+        nx = Mid$(s, p + Len(tg) + 1, 1)
+        If nx = " " Or nx = "/" Or nx = ">" Then
+            q = InStr(p, s, ">")
+            If q > 0 Then TagOf = Mid$(s, p, q - p + 1)
+            Exit Function
+        End If
+        p = InStr(p + 1, s, "<" & tg)
+    Loop
+End Function
+
+' An attribute of a start tag (w:val ...), or "" when it has none.
+Private Function AttrOf(ByVal tg As String, ByVal nm As String) As String
+    Dim p As Long, q As Long
+    p = InStr(1, tg, " " & nm & "=""")
+    If p = 0 Then Exit Function
+    p = p + Len(nm) + 3
+    q = InStr(p, tg, """")
+    If q > p Then AttrOf = XText(Mid$(tg, p, q - p))
+End Function
+
+' On or off, as Word writes a switch: no w:val is on; 0, false and off are off.
+Private Function IsOn(ByVal tg As String) As Boolean
+    Dim v As String
+    v = LCase$(AttrOf(tg, "w:val"))
+    IsOn = Not (v = "0" Or v = "false" Or v = "off")
+End Function
+
+' Every style of the document's XML: "n:" & its name in lower case -> its XML, "i:" & its id -> its XML, and "pdef" ->
+' the document's default paragraph values.
+Private Function StyleXml(ByVal d As Object) As Object
+    Dim x As String, o As Object, p As Long, q As Long, c As String, nm As String, id As String
+    Set o = CreateObject("Scripting.Dictionary")
+    Set StyleXml = o
+    On Error Resume Next
+    x = d.Range(0, 0).WordOpenXML
+    If InStr(1, x, "<w:style ") = 0 Then x = d.Content.WordOpenXML
+    On Error GoTo 0
+    o("pdef") = Seg(Seg(x, "<w:pPrDefault>", "</w:pPrDefault>"), "<w:pPr>", "</w:pPr>")
+    p = InStr(1, x, "<w:style ")
+    Do While p > 0
+        q = InStr(p, x, "</w:style>")
+        If q = 0 Then Exit Do
+        c = Mid$(x, p, q - p)
+        nm = LCase$(AttrOf(TagOf(c, "w:name"), "w:val"))
+        id = AttrOf(Left$(c, InStr(1, c, ">")), "w:styleId")
+        If Len(nm) > 0 And Not o.Exists("n:" & nm) Then o("n:" & nm) = c
+        If Len(id) > 0 And Not o.Exists("i:" & id) Then o("i:" & id) = c
+        p = InStr(q, x, "<w:style ")
+    Loop
+End Function
+
+' A style's paragraph values: its own, then each style it is based on, then the document's defaults, as Word resolves them.
+Private Function ChainP(ByVal sx As Object, ByVal own As String) As Collection
+    Dim c As New Collection, cur As String, id As String, n As Long
+    cur = own
+    Do While Len(cur) > 0 And n < 20
+        c.Add Seg(cur, "<w:pPr>", "</w:pPr>")
+        id = AttrOf(TagOf(cur, "w:basedOn"), "w:val")
+        cur = ""
+        If Len(id) > 0 Then
+            If sx.Exists("i:" & id) Then cur = sx("i:" & id)
+        End If
+        n = n + 1
+    Loop
+    c.Add sx("pdef")
+    Set ChainP = c
+End Function
+
+' A number as Python's {:g} writes it (0.5, 1, 2.25).
+Private Function GNum(ByVal v As Double) As String
+    GNum = CellText(CDbl(v))
+End Function
+
+' A number as Python writes a float in JSON (468.0, 22.5).
+Private Function PyFloat(ByVal v As Double) As String
+    If v = Int(v) Then PyFloat = Trim$(Str$(v)) & ".0" Else PyFloat = CellText(CDbl(v))
+End Function
+
+' A number held as Stationkeeper holds it: a whole number as is, else to two places.
+Private Function NumOf(ByVal t As String, ByVal dv As Double) As Variant
+    If Len(t) = 0 Or Not IsNumeric(t) Then NumOf = Empty: Exit Function
+    NumOf = Round(Val(t) / dv, 2)
+End Function
+
+' The Tab stops cell: "0.5; 3.25 Center; 6.5 Right Dots". A leader the agreed words do not name (heavy, middle dot)
+' keeps the whole cell in the bracket form in points, which both tools read. Cleared stops are not listed, as the app
+' does not list them. "" when the style shows none.
+Private Function TabsCell(ByVal sx As Object, ByVal own As String) As String
+    Dim pp As Variant, tb As String, p As Long, tg As String, n As Long, i As Long, j As Long
+    Dim pos() As Double, kd() As String, ld() As String, t As Double, ts As String, odd As Boolean, s As String, w As String
+    For Each pp In ChainP(sx, own)
+        If InStr(1, pp, "<w:tabs>") > 0 Then tb = Seg(pp, "<w:tabs>", "</w:tabs>"): Exit For
+    Next
+    If Len(tb) = 0 Then Exit Function
+    ReDim pos(0 To 60): ReDim kd(0 To 60): ReDim ld(0 To 60)
+    p = 1
+    Do
+        tg = TagOf(tb, "w:tab", p)
+        If Len(tg) = 0 Then Exit Do
+        p = InStr(p, tb, tg) + Len(tg)
+        If AttrOf(tg, "w:val") <> "clear" And n <= 60 Then
+            pos(n) = Round(Val(AttrOf(tg, "w:pos")) / 20, 2)
+            kd(n) = AttrOf(tg, "w:val"): If Len(kd(n)) = 0 Then kd(n) = "left"
+            ld(n) = AttrOf(tg, "w:leader"): If Len(ld(n)) = 0 Then ld(n) = "none"
+            If ld(n) <> "none" And ld(n) <> "dot" And ld(n) <> "hyphen" And ld(n) <> "underscore" Then odd = True
+            n = n + 1
+        End If
+    Loop
+    If n = 0 Then Exit Function
+    For i = 1 To n - 1                       ' by position, as the app sorts them
+        For j = i To 1 Step -1
+            If pos(j) >= pos(j - 1) Then Exit For
+            t = pos(j): pos(j) = pos(j - 1): pos(j - 1) = t
+            ts = kd(j): kd(j) = kd(j - 1): kd(j - 1) = ts
+            ts = ld(j): ld(j) = ld(j - 1): ld(j - 1) = ts
+        Next
+    Next
+    For i = 0 To n - 1
+        If odd Then
+            s = s & IIf(i > 0, ", ", "") & "[" & PyFloat(pos(i)) & ", """ & kd(i) & """, """ & ld(i) & """]"
+        Else
+            w = GNum(Round(pos(i) / 72, 4))
+            Select Case kd(i)
+                Case "center": w = w & " Center"
+                Case "right", "end": w = w & " Right"
+                Case "decimal": w = w & " Decimal"
+                Case "bar": w = w & " Bar"
+                Case "left", "start"
+                Case Else: w = w & " " & UCase$(Left$(kd(i), 1)) & Mid$(kd(i), 2)
+            End Select
+            Select Case ld(i)
+                Case "dot": w = w & " Dots"
+                Case "hyphen": w = w & " Dashes"
+                Case "underscore": w = w & " Line"
+            End Select
+            s = s & IIf(i > 0, "; ", "") & w
+        End If
+    Next
+    If odd Then s = "[" & s & "]"
+    TabsCell = s
+End Function
+
+' A border cell (side: top, bottom, left, right): "0.5, 1F3864" or "0.5, 1F3864, Double, 4". "" for none.
+Private Function BorderCell(ByVal sx As Object, ByVal own As String, ByVal side As String) As String
+    Dim pp As Variant, tg As String, v As String, col As String, s As String, sp As String
+    For Each pp In ChainP(sx, own)
+        tg = TagOf(Seg(pp, "<w:pBdr>", "</w:pBdr>"), "w:" & side)
+        If Len(tg) > 0 Then Exit For
+    Next
+    If Len(tg) = 0 Then Exit Function
+    v = AttrOf(tg, "w:val")
+    If v = "nil" Or v = "none" Then Exit Function
+    If Len(AttrOf(tg, "w:sz")) > 0 Then s = GNum(Val(AttrOf(tg, "w:sz")) / 8) Else s = "0.5"
+    col = UCase$(AttrOf(tg, "w:color"))
+    If Len(col) = 0 Or col = "AUTO" Then col = "Automatic"
+    s = s & ", " & col
+    Select Case v
+        Case "double": s = s & ", Double"
+        Case "dotted": s = s & ", Dotted"
+        Case "dashed": s = s & ", Dashed"
+        Case "dotDash": s = s & ", Dash dot"
+        Case "dotDotDash": s = s & ", Dash dot dot"
+        Case "triple": s = s & ", Triple"
+        Case "thick": s = s & ", Thick"
+        Case Else: BorderCell = s: Exit Function
+    End Select
+    sp = AttrOf(tg, "w:space")
+    If Len(sp) > 0 And sp Like String$(Len(sp), "#") Then s = s & ", " & sp
+    BorderCell = s
+End Function
+
+' The paragraph's shading: its fill in hex, "" for none.
+Private Function ShadeCell(ByVal sx As Object, ByVal own As String) As String
+    Dim pp As Variant, tg As String, f As String
+    For Each pp In ChainP(sx, own)
+        tg = TagOf(pp, "w:shd")
+        If Len(tg) > 0 Then Exit For
+    Next
+    If Len(tg) = 0 Then Exit Function
+    f = UCase$(AttrOf(tg, "w:fill"))
+    If Len(f) > 0 And f <> "AUTO" Then ShadeCell = f
+End Function
+
+' The 16 values a style sets itself (style_extras.read; Theme font and Linked style are left out, as the app leaves them
+' for a style it learns from a file). Only what the style's own XML says; nothing through its base.
+Private Sub OwnValues(ByVal row As Object, ByVal keys As Object, ByVal own As String, ByVal isPara As Boolean)
+    Dim r As String, pp As String, tg As String, v As String, n As Long
+    r = Seg(own, "<w:rPr>", "</w:rPr>")
+    pp = Seg(own, "<w:pPr>", "</w:pPr>")
+    tg = TagOf(r, "w:strike"): If Len(tg) > 0 Then Prop row, keys, "Strikethrough", "strike", IsOn(tg)
+    tg = TagOf(r, "w:dstrike"): If Len(tg) > 0 Then Prop row, keys, "Double strikethrough", "dstrike", IsOn(tg)
+    tg = TagOf(r, "w:vertAlign")
+    If Len(tg) > 0 Then
+        v = AttrOf(tg, "w:val")
+        If v = "superscript" Then Prop row, keys, "Superscript or subscript", "vert_align", "Superscript"
+        If v = "subscript" Then Prop row, keys, "Superscript or subscript", "vert_align", "Subscript"
+    End If
+    v = AttrOf(TagOf(r, "w:spacing"), "w:val")
+    If Not IsEmpty(NumOf(v, 20)) Then Prop row, keys, "Character spacing (pt)", "char_spacing", NumOf(v, 20)
+    v = AttrOf(TagOf(r, "w:kern"), "w:val")
+    If Not IsEmpty(NumOf(v, 2)) Then Prop row, keys, "Kerning from (pt)", "kern", NumOf(v, 2)
+    tg = TagOf(r, "w:shd")
+    If Len(tg) > 0 Then
+        v = UCase$(AttrOf(tg, "w:fill"))
+        If Len(v) = 0 Or v = "AUTO" Then v = "none"
+        Prop row, keys, "Character shading (hex, or none)", "char_shading", v
+    End If
+    tg = TagOf(r, "w:noProof"): If Len(tg) > 0 Then Prop row, keys, "Do not check spelling", "no_proof", IsOn(tg)
+    If isPara Then
+        tg = TagOf(pp, "w:outlineLvl")
+        v = AttrOf(tg, "w:val")
+        If Len(v) > 0 And v Like String$(Len(v), "#") Then
+            n = CLng(v)
+            If n >= 9 Then
+                Prop row, keys, "Outline level", "outline_level", "Body Text"
+            Else
+                Prop row, keys, "Outline level", "outline_level", "Level " & (n + 1)
+            End If
+        End If
+        tg = TagOf(pp, "w:suppressAutoHyphens"): If Len(tg) > 0 Then Prop row, keys, "No hyphenation", "no_hyphen", IsOn(tg)
+        tg = TagOf(pp, "w:contextualSpacing"): If Len(tg) > 0 Then Prop row, keys, "No space between paragraphs of the same style", "contextual", IsOn(tg)
+    End If
+    tg = TagOf(own, "w:autoRedefine"): If Len(tg) > 0 Then Prop row, keys, "Automatically update", "auto_update", IsOn(tg)
+    tg = TagOf(own, "w:locked"): If Len(tg) > 0 Then Prop row, keys, "Locked", "locked", IsOn(tg)
+    tg = TagOf(own, "w:qFormat"): If Len(tg) > 0 Then Prop row, keys, "Show in the Styles gallery", "qformat", IsOn(tg)
+    tg = TagOf(own, "w:semiHidden"): If Len(tg) > 0 Then Prop row, keys, "Semi-hidden", "semi_hidden", IsOn(tg)
+    tg = TagOf(own, "w:unhideWhenUsed"): If Len(tg) > 0 Then Prop row, keys, "Unhide when used", "unhide", IsOn(tg)
+    v = AttrOf(TagOf(own, "w:uiPriority"), "w:val")
+    If Not IsEmpty(NumOf(v, 1)) Then Prop row, keys, "Order in the gallery", "priority", NumOf(v, 1)
+End Sub
+
 ' One style as a row for the Styles sheet: the column headers are the app's own (libstyle.py PROPS).
-Private Function StyleRow(ByVal d As Object, ByVal st As Object) As Object
-    Dim row As Object, keys As Object, pf As Object, f As Object, nm As String, isPara As Boolean
+' 1.31.0: sx is the document's style XML (StyleXml); the forms agreed 2026-12-03 are written from it.
+Private Function StyleRow(ByVal d As Object, ByVal st As Object, ByVal sx As Object) As Object
+    Dim row As Object, keys As Object, pf As Object, f As Object, nm As String, isPara As Boolean, own As String, v As Variant, sd As Variant
     Set row = CreateObject("Scripting.Dictionary")
     Set keys = CreateObject("Scripting.Dictionary")
     On Error Resume Next
     isPara = (st.Type = wdStyleTypeParagraph Or st.Type = 6)
+    If sx.Exists("n:" & LCase$(st.NameLocal)) Then own = sx("n:" & LCase$(st.NameLocal))
+    If Len(own) > 0 Then
+        Select Case AttrOf(Left$(own, InStr(1, own, ">")), "w:type")
+            Case "paragraph": isPara = True
+            Case "character": isPara = False
+        End Select
+    End If
     row("Name") = st.NameLocal
     row("Status") = "Draft"
     row("Notes") = "Captured from " & d.Name & " by Stationkeeper Macros, " & Format$(Now, "yyyy-mm-dd")
-    Prop row, keys, "Type", "type", IIf(isPara, "paragraph", "character")
+    Prop row, keys, "Type", "type", IIf(isPara, "Paragraph", "Character")
     nm = "": nm = st.BaseStyle
     Prop row, keys, "Based on", "based_on", nm
     If isPara Then
@@ -298,6 +574,18 @@ Private Function StyleRow(ByVal d As Object, ByVal st As Object) As Object
         If pf.KeepTogether Then Prop row, keys, "Keep lines together", "keep_lines", True
         If pf.PageBreakBefore Then Prop row, keys, "Page break before", "page_break_before", True
         Prop row, keys, "Widow control", "widow", CBool(pf.WidowControl)
+    End If
+    If Len(own) > 0 Then
+        ' 1.31.0: Tab stops, the borders and Shading as Word shows them (through the base); the agreed forms. Where the
+        ' workbook has no such column they are not written (Other Word settings holds the app's older forms, not these).
+        If isPara Then
+            v = TabsCell(sx, own): If Len(v) > 0 Then row("Tab stops") = v
+            For Each sd In Array("top|Border above", "bottom|Border below", "left|Border left", "right|Border right")
+                v = BorderCell(sx, own, Split(sd, "|")(0)): If Len(v) > 0 Then row(Split(sd, "|")(1)) = v
+            Next
+            v = ShadeCell(sx, own): If Len(v) > 0 Then row("Shading (hex, or none)") = v
+        End If
+        OwnValues row, keys, own, isPara
     End If
     Set row("*keys") = keys
     Set StyleRow = row
@@ -350,7 +638,7 @@ Private Function OnSheet(ByVal sheet As String, ByVal keyHeader As String) As Ob
 End Function
 
 Public Function SKW_CaptureStylesCheck(ByVal only As String) As String
-    Dim d As Object, msg As String, rows As New Collection, st As Object, have As Object, n As Long, row As Object, wasSaved As Boolean, there As Long
+    Dim d As Object, msg As String, rows As New Collection, st As Object, have As Object, n As Long, row As Object, wasSaved As Boolean, there As Long, sx As Object
     Set SKW_LastReport = Nothing
     SKW_Fixable = 0
     msg = SKW_Begin("Capture styles: reading", False)
@@ -363,8 +651,9 @@ Public Function SKW_CaptureStylesCheck(ByVal only As String) As String
         Exit Function
     End If
     Set have = OnSheet("Styles", "Name")
+    Set sx = StyleXml(d)
     For Each st In StylesToCapture(d, only)
-        Set row = StyleRow(d, st)
+        Set row = StyleRow(d, st, sx)
         If have.Exists(LCase$(st.NameLocal)) Then
             there = there + 1
             rows.Add SKW_Row(st.NameLocal, row("Type"), "Already there (" & have(LCase$(st.NameLocal))("status") & ")", "Left as it is")
@@ -378,20 +667,22 @@ Public Function SKW_CaptureStylesCheck(ByVal only As String) As String
     SKW_Fixable = n
     msg = n & " style(s) of this document are not on the Global Standards' Styles sheet; " & there & " already are."
     SKW_Report "Capture Styles", msg & " A captured style is added as a Draft row: the Stationkeeper app holds a Draft and it reaches no template until it is approved in the app. " & _
-        "A style already on the sheet is never changed. The values are the style's own as Word shows them. Changes nothing.", _
+        "A style already on the sheet is never changed. The values are as Word shows them; the ones a style can only set itself (Strikethrough to Order in the gallery) are its own. " & _
+        "Tab stops, borders and the choice words are written in the forms agreed with Stationkeeper. Changes nothing.", _
         Array("Style", "Type", "On the Styles sheet", "What capture does"), rows
     SKW_CaptureStylesCheck = msg
 End Function
 
 Public Function SKW_CaptureStylesWrite(ByVal only As String) As String
-    Dim d As Object, rows As New Collection, st As Object, have As Object, e As String, a As Long, c As Long, s As Long
+    Dim d As Object, rows As New Collection, st As Object, have As Object, e As String, a As Long, c As Long, s As Long, sx As Object
     Set SKW_LastReport = Nothing
     If Not SKW_IsAdmin() Then SKW_CaptureStylesWrite = SKW_NotAdminMsg(): Exit Function
     If Documents.Count = 0 Then SKW_CaptureStylesWrite = "Open a document first.": Exit Function
     Set d = ActiveDocument
     Set have = OnSheet("Styles", "Name")
+    Set sx = StyleXml(d)
     For Each st In StylesToCapture(d, only)
-        If Not have.Exists(LCase$(st.NameLocal)) Then rows.Add StyleRow(d, st)
+        If Not have.Exists(LCase$(st.NameLocal)) Then rows.Add StyleRow(d, st, sx)
     Next
     If rows.Count = 0 Then SKW_CaptureStylesWrite = "Every one of those styles is already on the Styles sheet. Nothing was written.": Exit Function
     e = SKW_BookWrite("Styles", "Name", rows, False, a, c, s)

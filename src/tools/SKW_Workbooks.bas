@@ -447,6 +447,17 @@ End Function
 ' The choices a column offers in its drop-down, as a,b,c; "" for none. Only words both tools read are offered.
 Private Function ChoicesFor(ByVal tabName As String, ByVal col As String) As String
     If InStr(1, SWITCHES, "|" & col & "|", vbTextCompare) > 0 Then ChoicesFor = "TRUE,FALSE": Exit Function
+    ' 1.31.0: the choice columns agreed 2026-12-03, by their tab (the words of the column lists page, "Agreed 2026-12-03").
+    Select Case LCase$(tabName) & "|" & LCase$(col)
+        Case "styles|type": ChoicesFor = "Paragraph,Character,Table,List": Exit Function
+        Case "styles|outline level": ChoicesFor = "Body Text,Level 1,Level 2,Level 3,Level 4,Level 5,Level 6,Level 7,Level 8,Level 9": Exit Function
+        Case "styles|superscript or subscript": ChoicesFor = "Superscript,Subscript": Exit Function
+        Case "styles|theme font": ChoicesFor = "Body,Headings": Exit Function
+        Case "table looks|vertical alignment": ChoicesFor = "Top,Center,Bottom": Exit Function
+        Case "table types|caption position": ChoicesFor = "Above,Below": Exit Function
+        Case "captions|separator", "page numbering|separator": ChoicesFor = "Hyphen,Period,Colon,Em dash,En dash": Exit Function
+        Case "phrases|level": ChoicesFor = "Banned,Avoid": Exit Function
+    End Select
     Select Case LCase$(col)
         Case "status": ChoicesFor = "Approved,Draft,Retired"
         Case "alignment"

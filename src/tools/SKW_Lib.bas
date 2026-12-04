@@ -1731,6 +1731,20 @@ Public Function SKW_ChoiceOld(ByVal col As String, ByVal v As Variant) As Varian
     End Select
 End Function
 
+' 1.31.0: an agreed choice word as the app holds it in Other Word settings, for a workbook with no column for it:
+' Type in lower case, List as numbering (standardsbook and stylecells, 4.109.0); the other agreed words as they are.
+Public Function SKW_ChoiceHeld(ByVal tabName As String, ByVal col As String, ByVal v As Variant) As Variant
+    SKW_ChoiceHeld = v
+    If LCase$(Trim$(tabName)) = "styles" And LCase$(Trim$(col)) = "type" Then
+        Select Case SKW_ChoiceWord(tabName, col, v)
+            Case "Paragraph": SKW_ChoiceHeld = "paragraph"
+            Case "Character": SKW_ChoiceHeld = "character"
+            Case "Table": SKW_ChoiceHeld = "table"
+            Case "List": SKW_ChoiceHeld = "numbering"
+        End Select
+    End If
+End Function
+
 ' True when two cells of a choice column mean the same thing. A column that is not a choice, or a word that is
 ' not known, is never the same here, so the caller compares the text as before.
 Public Function SKW_SameChoice(ByVal tabName As String, ByVal col As String, ByVal a As Variant, ByVal b As Variant) As Boolean

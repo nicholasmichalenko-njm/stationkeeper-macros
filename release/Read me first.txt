@@ -1,4 +1,4 @@
-STATIONKEEPER MACROS 1.30.0
+STATIONKEEPER MACROS 1.31.0
 A menu and a bookshelf for the macros in a Word template. It never edits your code.
 
 1. TRY IT ON A COPY OF YOUR TEMPLATE FIRST.
@@ -80,6 +80,15 @@ STATIONKEEPER TOOLS (checks and fixes for Word documents)
    - 1.5.0 adds checks and fixes for acronyms at first use, the footer and marking (CUI),
      text that does not fit, titles that moved, pictures, colors, proofing language, links
      and table style. Fill in DeckFooterText, DeckMarking and DeckTableStyle on Settings.
+
+CAPTURE STYLES WRITES THE AGREED FORMS (1.31.0)
+   Capture Styles now writes a style's tab stops, borders and shading, and the
+   values a style can only set itself (strikethrough to order in the gallery), in
+   the forms agreed with Stationkeeper, as Stationkeeper 4.109.0 writes them. Type
+   reads Paragraph or Character. Theme font and Linked style are left blank, as
+   Stationkeeper leaves them. New Workbook gives the agreed choice columns their
+   drop-downs (Type, Outline level, Separator and the rest). A style already on the
+   Styles sheet is still never changed.
 
 TAB STOPS, BORDERS AND CHOICE WORDS IN THE AGREED FORMS (1.30.0)
    The tools read the forms agreed with Stationkeeper on 2026-12-03, and the older
