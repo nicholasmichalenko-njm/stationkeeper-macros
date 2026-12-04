@@ -92,7 +92,7 @@ Public Function SKW_BookWriteTo(ByVal p As String, ByVal sheet As String, ByVal 
                                 ByRef added As Long, ByRef changed As Long, ByRef same As Long) As String
     Dim xl As Object, wb As Object, ws As Object, hdr As Object, c As Long, lastCol As Long, lastRow As Long, r As Long
     Dim have As Object, row As Object, k As Variant, key As String, at As Long, h As String, other As String, o As Object, keys As Object
-    Dim did As Boolean, ed As String, isNew As Boolean
+    Dim did As Boolean, ed As String, isNew As Boolean, setCol As Long
     added = 0: changed = 0: same = 0
     SKW_LastBookBackup = ""
     If Len(p) = 0 Then SKW_BookWriteTo = "No Global Standards workbook is chosen. Choose the Stationkeeper app's Global Standards.xlsx first. Nothing was written.": Exit Function
@@ -137,13 +137,20 @@ Public Function SKW_BookWriteTo(ByVal p As String, ByVal sheet As String, ByVal 
     End If
     lastRow = ws.Cells(ws.Rows.Count, hdr(LCase$(keyHeader))).End(-4162).Row
     If lastRow < 1 Then lastRow = 1
+    ' 1.32.0: on Styles a row is told apart by Name and Set together (his answer to U2, 2026-12-03); a blank Set is in
+    ' every style set. A row given with no Set is the name's blank-Set row.
+    If LCase$(Trim$(sheet)) = "styles" And hdr.Exists("set") Then setCol = hdr("set")
     Set have = CreateObject("Scripting.Dictionary")
     For r = 2 To lastRow
         key = LCase$(CellText(ws.Cells(r, hdr(LCase$(keyHeader))).Value))
+        If Len(key) > 0 And setCol > 0 Then key = key & "|" & LCase$(Trim$(CellText(ws.Cells(r, setCol).Value)))
         If Len(key) > 0 And Not have.Exists(key) Then have(key) = r
     Next
     For Each row In rows
         key = LCase$(Trim$(CStr(row(keyHeader))))
+        If Len(key) > 0 And setCol > 0 Then
+            If row.Exists("Set") Then key = key & "|" & LCase$(Trim$(CStr(row("Set")))) Else key = key & "|"
+        End If
         If Len(key) > 0 Then
             isNew = Not have.Exists(key)
             If isNew Or update Then
@@ -637,8 +644,16 @@ Private Function OnSheet(ByVal sheet As String, ByVal keyHeader As String) As Ob
     Set OnSheet = d
 End Function
 
+' 1.32.0: the style set in use, for Capture's words: "" with no set; else " for the style set X (the template T names it on
+' the Templates tab)".
+Private Function SetWords(ByVal setName As String, ByVal tpl As String) As String
+    If Len(setName) = 0 Then Exit Function
+    SetWords = " for the style set " & setName & " (the template " & tpl & " names it on the Templates tab)"
+End Function
+
 Public Function SKW_CaptureStylesCheck(ByVal only As String) As String
-    Dim d As Object, msg As String, rows As New Collection, st As Object, have As Object, n As Long, row As Object, wasSaved As Boolean, there As Long, sx As Object
+    Dim d As Object, msg As String, rows As New Collection, st As Object, have As Collection, n As Long, row As Object, wasSaved As Boolean, there As Long, sx As Object
+    Dim setName As String, tpl As String, hr As Object, hs As String
     Set SKW_LastReport = Nothing
     SKW_Fixable = 0
     msg = SKW_Begin("Capture styles: reading", False)
@@ -650,45 +665,64 @@ Public Function SKW_CaptureStylesCheck(ByVal only As String) As String
         SKW_CaptureStylesCheck = "No Global Standards workbook from the Stationkeeper app is chosen. Choose it first (the menu's Global Standards line). Nothing was read."
         Exit Function
     End If
-    Set have = OnSheet("Styles", "Name")
+    ' 1.32.0: a style is there when the style set in use has a row of it: its own row, or the name's row with a blank Set.
+    Set have = SKW_WbRows("Styles")
+    setName = SKW_StyleSetInUse(d, tpl)
     Set sx = StyleXml(d)
     For Each st In StylesToCapture(d, only)
         Set row = StyleRow(d, st, sx)
-        If have.Exists(LCase$(st.NameLocal)) Then
+        Set hr = SKW_StyleRowFor(have, st.NameLocal, setName)
+        If Not hr Is Nothing Then
             there = there + 1
-            rows.Add SKW_Row(st.NameLocal, row("Type"), "Already there (" & have(LCase$(st.NameLocal))("status") & ")", "Left as it is")
+            hs = "": If hr.Exists("set") Then hs = Trim$(hr("set"))
+            If Len(setName) = 0 Then
+                rows.Add SKW_Row(st.NameLocal, row("Type"), "Already there (" & hr("status") & ")", "Left as it is")
+            ElseIf Len(hs) = 0 Then
+                rows.Add SKW_Row(st.NameLocal, row("Type"), "Already there, in every set (" & hr("status") & ")", "Left as it is")
+            Else
+                rows.Add SKW_Row(st.NameLocal, row("Type"), "Already there for " & hs & " (" & hr("status") & ")", "Left as it is")
+            End If
         Else
             n = n + 1
-            rows.Add SKW_Row(st.NameLocal, row("Type"), "Not there", "Added as a Draft row: " & RowWords(row))
+            rows.Add SKW_Row(st.NameLocal, row("Type"), "Not there", "Added as a Draft row" & IIf(Len(setName) > 0, " for the set " & setName, "") & ": " & RowWords(row))
         End If
     Next
     If wasSaved And Not d.Saved Then d.Saved = True
     SKW_Finish
     SKW_Fixable = n
-    msg = n & " style(s) of this document are not on the Global Standards' Styles sheet; " & there & " already are."
+    msg = n & " style(s) of this document are not on the Global Standards' Styles sheet" & SetWords(setName, tpl) & "; " & there & " already are."
     SKW_Report "Capture Styles", msg & " A captured style is added as a Draft row: the Stationkeeper app holds a Draft and it reaches no template until it is approved in the app. " & _
         "A style already on the sheet is never changed. The values are as Word shows them; the ones a style can only set itself (Strikethrough to Order in the gallery) are its own. " & _
-        "Tab stops, borders and the choice words are written in the forms agreed with Stationkeeper. Changes nothing.", _
+        "Tab stops, borders and the choice words are written in the forms agreed with Stationkeeper. " & _
+        IIf(Len(setName) > 0, "A row is told apart by its Name and its Set: a style of this set's is there when the set has its own row of it or the name has a row with a blank Set (every set), and a captured row carries the Set " & setName & ". ", "") & _
+        "Changes nothing.", _
         Array("Style", "Type", "On the Styles sheet", "What capture does"), rows
     SKW_CaptureStylesCheck = msg
 End Function
 
 Public Function SKW_CaptureStylesWrite(ByVal only As String) As String
-    Dim d As Object, rows As New Collection, st As Object, have As Object, e As String, a As Long, c As Long, s As Long, sx As Object
+    Dim d As Object, rows As New Collection, st As Object, have As Collection, e As String, a As Long, c As Long, s As Long, sx As Object
+    Dim setName As String, tpl As String, row As Object
     Set SKW_LastReport = Nothing
     If Not SKW_IsAdmin() Then SKW_CaptureStylesWrite = SKW_NotAdminMsg(): Exit Function
     If Documents.Count = 0 Then SKW_CaptureStylesWrite = "Open a document first.": Exit Function
     Set d = ActiveDocument
-    Set have = OnSheet("Styles", "Name")
+    ' 1.32.0: by Name and Set: a style the set in use lacks is added as a row of that set.
+    Set have = SKW_WbRows("Styles")
+    setName = SKW_StyleSetInUse(d, tpl)
     Set sx = StyleXml(d)
     For Each st In StylesToCapture(d, only)
-        If Not have.Exists(LCase$(st.NameLocal)) Then rows.Add StyleRow(d, st, sx)
+        If SKW_StyleRowFor(have, st.NameLocal, setName) Is Nothing Then
+            Set row = StyleRow(d, st, sx)
+            If Len(setName) > 0 Then row("Set") = setName
+            rows.Add row
+        End If
     Next
-    If rows.Count = 0 Then SKW_CaptureStylesWrite = "Every one of those styles is already on the Styles sheet. Nothing was written.": Exit Function
+    If rows.Count = 0 Then SKW_CaptureStylesWrite = "Every one of those styles is already on the Styles sheet" & SetWords(setName, tpl) & ". Nothing was written.": Exit Function
     e = SKW_BookWrite("Styles", "Name", rows, False, a, c, s)
     Application.StatusBar = False
     If Len(e) > 0 Then SKW_CaptureStylesWrite = e: Exit Function
-    SKW_CaptureStylesWrite = a & " style(s) added to the Global Standards' Styles sheet as Draft rows. " & AfterWrite(a, c)
+    SKW_CaptureStylesWrite = a & " style(s) added to the Global Standards' Styles sheet as Draft rows" & SetWords(setName, tpl) & ". " & AfterWrite(a, c)
 End Function
 
 ' Adds the document's styles that the Global Standards' Styles sheet lacks, as Draft rows the Stationkeeper app holds until they are approved there. Reports first; writes only on a yes. A style already on the sheet is never changed. A dated copy of the workbook is kept first.

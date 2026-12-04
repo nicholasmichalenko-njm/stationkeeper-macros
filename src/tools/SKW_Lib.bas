@@ -26,6 +26,7 @@ Public SKW_Fixable As Long                ' what the last check found that its f
 Public SKW_Collect As Collection          ' not Nothing while a set runs: reports are gathered, not opened
 Public SKW_ProgressLine As String         ' what the progress window last said (kept while tests run, when no window shows)
 Public SKW_TestUser As String            ' tests: the person at the PC, in place of the Windows and Word user names
+Public SKW_TestTemplate As String        ' tests: the template the document in front is attached to, in place of its own
 Public Const SKW_ADMIN_SHEET As String = "Stationkeeper Admins"
 Public Const SKW_ADMIN_TOOLS As String = "|SKW_Capture.CaptureStyles|SKW_Capture.CaptureBannedPhrase|SKW_Capture.CaptureHeadingNumbering|"
 Public SKW_ProgressForce As Boolean       ' tests: show the window at once and even when quiet
@@ -1081,7 +1082,7 @@ End Function
 
 ' Lays an effort's workbook over the Global Standards, sheet by sheet. A row is matched by its Name (Setting on
 ' the Settings sheet, Label and Part on Captions; since 1.24.0 Phrase, Word, Heading, Text or From on the lists
-' whose rows have no Name, and Name with Used for on Fonts allowed). A cell the effort fills wins; a blank cell keeps the Global
+' whose rows have no Name, Name with Used for on Fonts allowed, and since 1.32.0 Name with Set on Styles). A cell the effort fills wins; a blank cell keeps the Global
 ' value; a row only the effort has is added. Rows set for one volume are not used: a document does not say
 ' which volume it is. Returns what happened, in words.
 Private Function SKW_Overlay(ByVal glob As Object, ByVal eff As Object) As String
@@ -1173,6 +1174,11 @@ Private Function SKW_RowKey(ByVal r As Object, Optional ByVal tabName As String 
     ' Fonts allowed: a row is told apart by Name and Used for together (agreed 2026-11-19).
     If LCase$(Trim$(tabName)) = "fonts allowed" And Len(SKW_RowKey) > 0 Then
         If r.Exists("used for") Then SKW_RowKey = SKW_RowKey & "|" & LCase$(Trim$(r("used for")))
+        Exit Function
+    End If
+    ' 1.32.0: Styles, by Name and Set together (his answer to U2, 2026-12-03); a blank Set is in every style set.
+    If LCase$(Trim$(tabName)) = "styles" And Len(SKW_RowKey) > 0 Then
+        If r.Exists("set") Then SKW_RowKey = SKW_RowKey & "|" & LCase$(Trim$(r("set")))
         Exit Function
     End If
     If Len(SKW_RowKey) = 0 And r.Exists("setting") Then SKW_RowKey = LCase$(Trim$(r("setting")))
@@ -2126,6 +2132,64 @@ Public Function SKW_Rows(ByVal sheet As String) As Collection
     Set s = SKW_Std()
     If s Is Nothing Then Set SKW_Rows = New Collection: Exit Function
     If s.Exists(LCase$(sheet)) Then Set SKW_Rows = s(LCase$(sheet)) Else Set SKW_Rows = New Collection
+End Function
+
+' ---------------------------------------------------------------------
+' 1.32.0: the Styles tab is keyed by Name and Set together (his answer to U2, 2026-12-03 about 22:20 MT, "Name and Set
+' (Recommended)"; the column lists page, rule 9). A blank Set means in every style set. Which row a name's style comes
+' from is read as Stationkeeper 4.110.0 reads it (stylerows.set_rows): the row with a blank Set is the standard's, else
+' the name's first row; every other row of that name is a set's own row, for that set only.
+' ---------------------------------------------------------------------
+' The style set the document in front uses: the Style set cell of the Templates tab's row named for the template the
+' document is attached to (decisions 157 and 158: a template names one style set). "" when no Approved row of that
+' name is on the tab, the row names no set, or there is no document. tpl: the template's name, as it was looked for.
+Public Function SKW_StyleSetInUse(ByVal d As Object, Optional ByRef tpl As String) As String
+    Dim r As Object, nm As String, stt As String
+    tpl = ""
+    On Error Resume Next
+    If Len(SKW_TestTemplate) > 0 Then
+        tpl = SKW_TestTemplate
+    ElseIf Not d Is Nothing Then
+        tpl = d.AttachedTemplate.Name
+    End If
+    On Error GoTo 0
+    If InStrRev(tpl, ".") > 1 Then tpl = Left$(tpl, InStrRev(tpl, ".") - 1)
+    tpl = Trim$(tpl)
+    If Len(tpl) = 0 Then Exit Function
+    For Each r In SKW_Rows("Templates")
+        nm = "": stt = ""
+        If r.Exists("name") Then nm = Trim$(r("name"))
+        If r.Exists("status") Then stt = LCase$(Trim$(r("status")))
+        If StrComp(nm, tpl, vbTextCompare) = 0 And (stt = "" Or stt = "approved") Then
+            If r.Exists("style set") Then SKW_StyleSetInUse = Trim$(r("style set"))
+            Exit Function
+        End If
+    Next
+End Function
+
+' The row of a style that a style set uses, from the Styles tab's rows: the set's own row; else the name's row with a
+' blank Set (in every set). With no set named: the blank-Set row, else the name's first row, as the app reads the
+' standard's row. Nothing when the set has none: a row that only other sets hold is not this set's.
+Public Function SKW_StyleRowFor(ByVal rows As Collection, ByVal styleName As String, ByVal setName As String) As Object
+    Dim r As Object, nm As String, st As String, first As Object, common As Object
+    styleName = Trim$(styleName): setName = Trim$(setName)
+    If Len(styleName) = 0 Then Exit Function
+    For Each r In rows
+        nm = "": st = ""
+        If r.Exists("name") Then nm = Trim$(r("name"))
+        If r.Exists("set") Then st = Trim$(r("set"))
+        If StrComp(nm, styleName, vbTextCompare) = 0 Then
+            If first Is Nothing Then Set first = r
+            If Len(st) = 0 Then
+                If common Is Nothing Then Set common = r
+            ElseIf Len(setName) > 0 And StrComp(st, setName, vbTextCompare) = 0 Then
+                Set SKW_StyleRowFor = r
+                Exit Function
+            End If
+        End If
+    Next
+    If Not common Is Nothing Then Set SKW_StyleRowFor = common: Exit Function
+    If Len(setName) = 0 Then Set SKW_StyleRowFor = first
 End Function
 
 ' A sheet's rows from the standards workbook alone, with no effort's rules laid over it.

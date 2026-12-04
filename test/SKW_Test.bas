@@ -3257,3 +3257,154 @@ Private Sub PutUtf8(ByVal p As String, ByVal text As String)
     st.SaveToFile p, 2
     st.Close
 End Sub
+' ---------------------------------------------------------------------
+' 1.32.0: the Styles tab by Name and Set together (open item B25; his answer to U2, 2026-12-03). arg: the work folder.
+' ---------------------------------------------------------------------
+Private Function NsRow(ByVal nm As String, ByVal setName As String, ByVal stt As String, ByVal font As String) As Object
+    Dim r As Object
+    Set r = CreateObject("Scripting.Dictionary")
+    r("Name") = nm: r("Status") = stt: r("Font") = font
+    If Len(setName) > 0 Then r("Set") = setName
+    Set NsRow = r
+End Function
+
+' The font of the row a style set uses, or (none).
+Private Function NsFont(ByVal rows As Collection, ByVal nm As String, ByVal setName As String) As String
+    Dim r As Object
+    Set r = SKW_StyleRowFor(rows, nm, setName)
+    If r Is Nothing Then NsFont = "(none)" Else NsFont = r("font")
+End Function
+
+' Every row of a name on the Styles tab, as set:status;set:status.
+Private Function NsList(ByVal nm As String) As String
+    Dim r As Object, s As String
+    For Each r In SKW_WbRows("Styles")
+        If StrComp(r("name"), nm, vbTextCompare) = 0 Then s = s & IIf(Len(s) > 0, ";", "") & r("set") & ":" & r("status")
+    Next
+    NsList = s
+End Function
+
+' Adds one row to a workbook's Styles tab by hand, as a person would in Excel.
+Private Sub NsAppend(ByVal p As String, ByVal nm As String, ByVal setName As String)
+    Dim xl As Object, wb As Object, ws As Object, c As Long, lastR As Long, nc As Long, sc As Long, stc As Long
+    Set xl = CreateObject("Excel.Application")
+    xl.Visible = False
+    xl.DisplayAlerts = False
+    Set wb = xl.Workbooks.Open(FileName:=p, UpdateLinks:=0, ReadOnly:=False, AddToMru:=False)
+    Set ws = wb.Worksheets("Styles")
+    For c = 1 To ws.UsedRange.Columns.Count
+        Select Case LCase$(CStr(ws.Cells(1, c).Value))
+            Case "name": nc = c
+            Case "set": sc = c
+            Case "status": stc = c
+        End Select
+    Next
+    lastR = ws.Cells(ws.Rows.Count, nc).End(-4162).Row + 1
+    ws.Cells(lastR, nc).Value = nm
+    ws.Cells(lastR, sc).Value = setName
+    ws.Cells(lastR, stc).Value = "Approved"
+    wb.Save
+    wb.Close False
+    xl.Quit
+End Sub
+
+Public Function TW_NameSet(ByVal arg As String) As String
+    Dim s As String, prev As String, prevE As String, stage As String, book As String, eb As String, rows As Collection, r As Object
+    Dim nA As Long, nC As Long, nS As Long, d As Object, st As Object, v As Variant, i As Long, w As Collection
+    SKW_Quiet = True
+    On Error GoTo Bad
+    stage = "setup"
+    prev = SKW_StandardsPath(): prevE = SKW_EffortStdPath()
+    SKW_SetEffortStdPath ""
+    SKW_TestTemplate = ""
+    book = arg & "\Name and Set.xlsx"
+    eb = arg & "\Heron Effort Standards (sets).xlsx"
+    If Len(Dir$(book)) > 0 Then Kill book
+    If Len(Dir$(eb)) > 0 Then Kill eb
+    s = "new: " & SKW_NewWorkbook(book, "Global Standards", "Heron")
+    stage = "write"
+    Set rows = New Collection
+    rows.Add NsRow("ZZ Body", "", "Approved", "Arial")
+    rows.Add NsRow("ZZ Body", "Page-limited RFP", "Approved", "Aptos")
+    rows.Add NsRow("ZZ Only", "RFP", "Draft", "Calibri")
+    s = s & " ## write: [" & SKW_BookWriteTo(book, "Styles", "Name", rows, False, nA, nC, nS) & "] added=" & nA & " same=" & nS
+    s = s & " ## again: [" & SKW_BookWriteTo(book, "Styles", "Name", rows, False, nA, nC, nS) & "] added=" & nA & " same=" & nS
+    Set rows = New Collection
+    Set r = CreateObject("Scripting.Dictionary")
+    r("Name") = "ZZ Heron Proposal": r("Status") = "Approved": r("Style set") = "Page-limited RFP"
+    rows.Add r
+    s = s & " ## template: [" & SKW_BookWriteTo(book, "Templates", "Name", rows, False, nA, nC, nS) & "] added=" & nA
+    SKW_SetStandardsPath book
+    stage = "read"
+    Set w = SKW_WbRows("Styles")
+    s = s & " ## rows=" & w.Count & " std=" & NsFont(w, "ZZ Body", "") & " pl=" & NsFont(w, "ZZ Body", "Page-limited RFP") & " rfp=" & NsFont(w, "ZZ Body", "RFP") & _
+        " case=" & NsFont(w, "zz body", "PAGE-LIMITED rfp") & " only=" & NsFont(w, "ZZ Only", "") & " onlypl=" & NsFont(w, "ZZ Only", "Page-limited RFP") & " onlyrfp=" & NsFont(w, "ZZ Only", "RFP")
+    stage = "set in use"
+    SKW_TestTemplate = "ZZ Heron Proposal.dotx"
+    s = s & " ## inuse=[" & SKW_StyleSetInUse(Nothing) & "]"
+    SKW_TestTemplate = "ZZ Other.dotx"
+    s = s & " other=[" & SKW_StyleSetInUse(Nothing) & "]"
+    SKW_TestTemplate = ""
+    s = s & " none=[" & SKW_StyleSetInUse(Nothing) & "]"
+    stage = "effort"
+    s = s & " ## effnew: " & Left$(SKW_NewWorkbook(eb, "Effort Standards", "Heron"), 20)
+    Set rows = New Collection
+    rows.Add NsRow("ZZ Body", "Page-limited RFP", "Approved", "Georgia")
+    s = s & " ## effwrite: [" & SKW_BookWriteTo(eb, "Styles", "Name", rows, False, nA, nC, nS) & "] added=" & nA
+    SKW_SetEffortStdPath eb
+    Set w = SKW_WbRows("Styles")
+    nA = 0
+    For Each r In w
+        If StrComp(r("name"), "ZZ Body", vbTextCompare) = 0 Then nA = nA + 1
+    Next
+    s = s & " ## overlay: body rows=" & nA & " std=" & NsFont(w, "ZZ Body", "") & " pl=" & NsFont(w, "ZZ Body", "Page-limited RFP")
+    SKW_SetEffortStdPath ""
+    stage = "check fine"
+    s = s & " ## fine: " & SKW_CheckWorkbook(book) & " ## " & ReportText()
+    CloseReport
+    stage = "check repeat"
+    NsAppend book, "ZZ Body", "Page-limited RFP"
+    s = s & " ## repeat: " & SKW_CheckWorkbook(book) & " ## " & ReportText()
+    CloseReport
+    SKW_SetStandardsPath book
+    stage = "capture"
+    Set d = Documents.Add(Template:=ThisDocument.FullName)
+    d.TrackRevisions = False
+    d.Content.Delete
+    d.Content.InsertAfter "One" & vbCr & "Two" & vbCr & "Three" & vbCr & "Four"
+    i = 0
+    For Each v In Array("ZZ Body", "ZZ Only", "ZZ New", "ZZ Plain")
+        i = i + 1
+        Set st = d.Styles.Add(CStr(v), 1)
+        st.BaseStyle = d.Styles(-1).NameLocal
+        d.Paragraphs(i).Style = st
+    Next
+    SKW_TestTemplate = "ZZ Heron Proposal.dotx"
+    s = s & " ## setcheck: " & SKW_CaptureStylesCheck("ZZ Body|ZZ Only|ZZ New") & " ## " & ReportText()
+    CloseReport
+    d.Activate
+    s = s & " ## setwrite: " & SKW_CaptureStylesWrite("ZZ Body|ZZ Only|ZZ New")
+    s = s & " ## after: only=[" & NsList("ZZ Only") & "] new=[" & NsList("ZZ New") & "] body=[" & NsList("ZZ Body") & "]"
+    d.Activate
+    s = s & " ## setagain: " & SKW_CaptureStylesWrite("ZZ Body|ZZ Only|ZZ New")
+    stage = "no set"
+    SKW_TestTemplate = "ZZ Other.dotx"
+    d.Activate
+    s = s & " ## noset: " & SKW_CaptureStylesCheck("ZZ Body|ZZ Only|ZZ New|ZZ Plain") & " ## " & ReportText()
+    CloseReport
+    d.Activate
+    s = s & " ## nosetwrite: " & SKW_CaptureStylesWrite("ZZ Body|ZZ Only|ZZ New|ZZ Plain") & " plain=[" & NsList("ZZ Plain") & "]"
+    d.Close False
+    SKW_TestTemplate = ""
+    SKW_SetStandardsPath prev
+    SKW_SetEffortStdPath prevE
+    TW_NameSet = s
+    Exit Function
+Bad:
+    TW_NameSet = s & " ## ERROR at " & stage & ": " & Err.Number & " " & Err.Description
+    On Error Resume Next
+    SKW_TestTemplate = ""
+    If Not d Is Nothing Then d.Close False
+    SKW_SetStandardsPath prev
+    SKW_SetEffortStdPath prevE
+End Function

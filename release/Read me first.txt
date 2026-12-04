@@ -1,4 +1,4 @@
-STATIONKEEPER MACROS 1.31.0
+STATIONKEEPER MACROS 1.32.0
 A menu and a bookshelf for the macros in a Word template. It never edits your code.
 
 1. TRY IT ON A COPY OF YOUR TEMPLATE FIRST.
@@ -80,6 +80,15 @@ STATIONKEEPER TOOLS (checks and fixes for Word documents)
    - 1.5.0 adds checks and fixes for acronyms at first use, the footer and marking (CUI),
      text that does not fit, titles that moved, pictures, colors, proofing language, links
      and table style. Fill in DeckFooterText, DeckMarking and DeckTableStyle on Settings.
+
+STYLES ARE TOLD APART BY NAME AND SET (1.32.0)
+   On the Styles sheet a row is now told apart by its Name and its Set together,
+   as Stationkeeper 4.110.0 reads it: a blank Set means every style set, and a
+   set may have its own row of a style. Check This Workbook no longer calls a
+   repeated Name a problem when its Set differs. The style set in use is the one
+   the Templates sheet names for the document's template; Capture Styles checks
+   against that set's row (or the row in every set) and adds a missing style as a
+   Draft row of that set. With no set named, Capture works as before.
 
 CAPTURE STYLES WRITES THE AGREED FORMS (1.31.0)
    Capture Styles now writes a style's tab stops, borders and shading, and the
