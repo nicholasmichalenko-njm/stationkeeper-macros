@@ -144,3 +144,298 @@ Public Function SKW_AcronymQuickCheck() As String
         Array("Acronym", "Uses", "First use in running text (page)", "Spelled out there", "On the team list", "Team meaning"), rows
     SKW_AcronymQuickCheck = nTerms & " acronym(s), " & nNotDef & " not spelled out at first use, " & nUnknown & " not on the team list (text only)."
 End Function
+
+' =====================================================================
+' 1.33.0 (M-FU): Apply First-Use Fixes. The Stationkeeper app decides, this applies.
+' The app's Our drafts > First use... (Stationkeeper 4.155.0) keeps each first-use finding's answer, Fix or
+' Leave as it is, and writes the ones answered Fix to <effort's folder>\Stationkeeper Data\first_use_fixes.json:
+'   {"format": 1, "written": "...", "volumes": {"<volume>": {"draft": "<file name>", "checked": "...",
+'     "fixes": [{"term", "definition", "kind": "before" | "again" | "once", "para", "where",
+'                "edits": [{"para", "context", "at", "find", "replace"}]}]}}}
+' Each edit says: in paragraph para (counted from 1 in the app's reading), the words context hold find at
+' character at (from 0); put replace in its place. The macro finds context in the document, checks find is
+' still there, and makes the change as a tracked change. Text that changed since the check is skipped and listed.
+' =====================================================================
+
+' Applies the spelled-out-at-first-use fixes the Stationkeeper app's First use review marked Fix, as tracked changes. Go through them one at a time (Apply, Skip, Apply the rest) or apply them all. Text that changed since the app's check is skipped and listed. One Ctrl+Z undoes it all.
+Public Sub ApplyFirstUseFixes()
+    Dim s As String
+    s = SKW_ApplyFirstUseFixes("")
+    If Left$(s, 3) = "NO|" Then
+        If SKW_IsQuiet() Then Exit Sub
+        If MsgBox(Mid$(s, 4) & vbCr & vbCr & "Run Acronym Quick Check (text only) now?", vbYesNo + vbQuestion, SKW_APP) = vbYes Then AcronymQuickCheck
+        Exit Sub
+    End If
+    SKW_Show s
+End Sub
+
+' The first_use_fixes.json for this document: in the Stationkeeper Data folder of the effort folder it sits in
+' (it or one up to eight folders above), else in the linked effort's.
+Public Function SKW_FirstUseFile(ByVal d As Object) As String
+    Dim fso As Object, f As String, i As Long, info As Object
+    Const NM As String = "\Stationkeeper Data\first_use_fixes.json"
+    On Error Resume Next
+    Set fso = CreateObject("Scripting.FileSystemObject")
+    f = d.Path
+    If Len(f) > 0 And LCase$(Left$(f, 4)) <> "http" Then
+        For i = 1 To 8
+            If Len(f) = 0 Then Exit For
+            If fso.FileExists(f & NM) Then SKW_FirstUseFile = f & NM: Exit Function
+            f = fso.GetParentFolderName(f)
+        Next
+    End If
+    Set info = SK_LinkInfo()
+    If Not info Is Nothing Then
+        If Len(info("dataDir")) > 0 Then
+            If fso.FileExists(info("dataDir") & "\first_use_fixes.json") Then SKW_FirstUseFile = info("dataDir") & "\first_use_fixes.json"
+        End If
+    End If
+End Function
+
+Private Function FuNum(ByVal o As Object, ByVal k As String) As Long
+    Dim v As String
+    v = SK_JGet(o, k)
+    If Len(v) > 0 And IsNumeric(v) Then FuNum = CLng(v)
+End Function
+
+Private Function FuList(ByVal o As Object, ByVal k As String) As Collection
+    Set FuList = New Collection
+    On Error Resume Next
+    If o.Exists(k) Then
+        If TypeName(o(k)) = "Collection" Then Set FuList = o(k)
+    End If
+End Function
+
+Private Function FuKind(ByVal k As String) As String
+    Select Case k
+        Case "before": FuKind = "Used before it is spelled out"
+        Case "again": FuKind = "Spelled out again"
+        Case "once": FuKind = "Never used again"
+        Case Else: FuKind = k
+    End Select
+End Function
+
+Private Function FuEsc(ByVal s As String) As String
+    FuEsc = Replace(s, "^", "^^")
+End Function
+
+' Where an edit's text is now: the range of find, or Nothing. why says what was found instead.
+Private Function FuLocate(ByVal d As Object, ByVal e As Object, ByRef why As String) As Object
+    Dim ctx As String, fnd As String, rep As String, at As Long, para As Long, hits As Collection, h As Object
+    Dim r As Object, best As Object, bestGap As Long, gap As Long, inner As Collection, s0 As Long, revised As Boolean
+    ctx = SK_JGet(e, "context"): fnd = SK_JGet(e, "find"): rep = SK_JGet(e, "replace")
+    at = FuNum(e, "at"): para = FuNum(e, "para")
+    why = "changed"
+    On Error GoTo Done
+    If Len(fnd) = 0 Then why = "nothing to find": Exit Function
+    If at < 0 Or at + Len(fnd) > Len(ctx) Then ctx = fnd: at = 0
+    If Len(ctx) > 250 Then          ' Word finds at most 255 characters: keep the words nearest find
+        s0 = at - 60: If s0 < 0 Then s0 = 0
+        If Len(fnd) + 120 <= 250 Then ctx = Mid$(ctx, s0 + 1, Len(fnd) + 120): at = at - s0 Else ctx = fnd: at = 0
+        If at + Len(fnd) > Len(ctx) Then ctx = fnd: at = 0
+    End If
+    If Len(ctx) > 250 Then why = "too long to find": Exit Function
+    Set hits = SKW_TextRanges(d.Content, FuEsc(ctx), False, True)
+    bestGap = -1
+    For Each h In hits
+        Set r = d.Range(h.Start + at, h.Start + at + Len(fnd))
+        If r.Text <> fnd Then
+            Set inner = SKW_TextRanges(h, FuEsc(fnd), False, True)
+            If inner.Count = 1 Then Set r = inner(1) Else Set r = Nothing
+        End If
+        If Not r Is Nothing Then
+            If r.Revisions.Count = 0 Then
+                gap = Abs(d.Range(0, r.Start).Paragraphs.Count - para)
+                If bestGap < 0 Or gap < bestGap Then Set best = r: bestGap = gap
+            Else
+                revised = True              ' a tracked change is on it already: this run's earlier one, or someone's
+            End If
+        End If
+    Next
+    If best Is Nothing And revised Then why = "already"
+    If best Is Nothing And Not revised Then
+        ' Already done: the words around it now hold the replacement.
+        If Len(rep) > 0 And Len(Left$(ctx, at) & rep & Mid$(ctx, at + Len(fnd) + 1)) <= 250 Then
+            If SKW_TextRanges(d.Content, FuEsc(Left$(ctx, at) & rep & Mid$(ctx, at + Len(fnd) + 1)), False, True, False, 1).Count > 0 Then why = "already"
+        End If
+    End If
+    Set FuLocate = best
+    Exit Function
+Done:
+    Set FuLocate = Nothing
+End Function
+
+' Makes find into replace with the least change, so the tracked change shows only what is new or gone.
+Private Sub FuApply(ByVal d As Object, ByVal r As Object, ByVal fnd As String, ByVal rep As String)
+    Dim p As Long, a As Long, b As Long
+    a = r.Start: b = r.End
+    p = InStr(1, rep, fnd, vbBinaryCompare)
+    If p > 0 And Len(fnd) > 0 Then                  ' "TERM" -> "Words (TERM)": add before and after
+        If p + Len(fnd) <= Len(rep) Then d.Range(b, b).InsertAfter Mid$(rep, p + Len(fnd))
+        If p > 1 Then d.Range(a, a).InsertBefore Left$(rep, p - 1)
+        Exit Sub
+    End If
+    If Len(rep) > 0 Then
+        If Left$(fnd, Len(rep)) = rep Then p = 1 Else p = InStrRev(fnd, rep, -1, vbBinaryCompare)
+    End If
+    If p > 0 Then                                   ' "Words (TERM)" -> "TERM", or -> "Words": take away the rest
+        If p + Len(rep) <= Len(fnd) Then d.Range(a + p - 1 + Len(rep), b).Delete
+        If p > 1 Then d.Range(a, a + p - 1).Delete
+        Exit Sub
+    End If
+    r.Text = rep
+End Sub
+
+' mode: "" asks; "all" applies every fix; "step:1,2,3,..." answers the step-through questions in turn (tests).
+' Returns the summary, or "NO|why" when there is nothing from the app to apply.
+Public Function SKW_ApplyFirstUseFixes(ByVal mode As String, Optional ByVal volume As String = "") As String
+    Dim d As Object, msg As String, p As String, data As Variant, vols As Object, vk As Variant, vol As Object, vname As String
+    Dim fx As Object, e As Object, fixes As Collection, edits As Collection, plan As New Collection, item As Variant
+    Dim r As Object, why As String, rows As New Collection, nApplied As Long, nSkipped As Long, nAlready As Long, nLeft As Long
+    Dim track As Boolean, ans As String, restAll As Boolean, steps As Variant, stepAt As Long, i As Long, ok As Boolean
+    Dim taken As New Collection, t As Variant, clash As Boolean, list As String, n As Long, firstOk As Boolean
+    Set SKW_LastReport = Nothing
+    If Documents.Count = 0 Then SKW_ApplyFirstUseFixes = "Open a document first.": Exit Function
+    Set d = ActiveDocument
+    p = SKW_FirstUseFile(d)
+    If Len(p) = 0 Then
+        SKW_ApplyFirstUseFixes = "NO|No first-use answers from the Stationkeeper app for this document's effort. In the app, open Acronyms > " & _
+            "Our drafts, check the drafts, then First use... and answer Fix or Leave as it is; the fixes come here. " & _
+            "(Looked in the Stationkeeper Data folder of the effort's folder this document is in, and of the linked effort.)"
+        Exit Function
+    End If
+    On Error GoTo Unreadable
+    Set data = SK_JsonParse(SK_ReadUtf8(p))
+    If SK_JGet(data, "format") <> "1" Then GoTo Unreadable
+    Set vols = data("volumes")
+    On Error GoTo 0
+    ' Which volume: the one named, else the one whose draft is this file, else the only one, else ask.
+    If Len(volume) > 0 Then
+        If vols.Exists(volume) Then vname = volume
+    Else
+        For Each vk In vols.Keys
+            If LCase$(SK_JGet(vols(vk), "draft")) = LCase$(d.Name) Then vname = vk: Exit For
+        Next
+        If Len(vname) = 0 And vols.Count = 1 Then vname = vols.Keys()(0)
+        If Len(vname) = 0 And vols.Count > 1 And Not SKW_IsQuiet() Then
+            For Each vk In vols.Keys
+                n = n + 1
+                list = list & n & "  " & vk & " (checked " & SK_JGet(vols(vk), "checked") & ", " & SK_JGet(vols(vk), "draft") & ")" & vbCr
+            Next
+            ans = InputBox("Which volume is this document?" & vbCr & vbCr & list & vbCr & "Type the number.", "Apply First-Use Fixes", "1")
+            If IsNumeric(ans) Then
+                If CLng(ans) >= 1 And CLng(ans) <= vols.Count Then vname = vols.Keys()(CLng(ans) - 1)
+            End If
+            If Len(vname) = 0 Then SKW_ApplyFirstUseFixes = "Nothing was changed.": Exit Function
+        End If
+    End If
+    If Len(vname) = 0 Then
+        SKW_ApplyFirstUseFixes = "NO|The Stationkeeper app's first-use answers name no volume for " & d.Name & ". In the app, check this draft on Our drafts and open First use..."
+        Exit Function
+    End If
+    Set vol = vols(vname)
+    Set fixes = FuList(vol, "fixes")
+    If fixes.Count = 0 Then
+        SKW_ApplyFirstUseFixes = "NO|No finding of " & vname & " is answered Fix in the Stationkeeper app (checked " & SK_JGet(vol, "checked") & ", " & _
+            SK_JGet(vol, "draft") & "). Answer them on Our drafts > First use..., then run this again."
+        Exit Function
+    End If
+    msg = SKW_Begin("Apply first-use fixes", True)
+    If Len(msg) > 0 Then SKW_ApplyFirstUseFixes = msg: Exit Function
+    ' Find every edit before changing anything: Word keeps the ranges in step as text is added or taken away.
+    For Each fx In fixes
+        Set edits = FuList(fx, "edits")
+        firstOk = True
+        i = 0
+        For Each e In edits
+            i = i + 1
+            Set r = Nothing
+            If firstOk Then Set r = FuLocate(d, e, why) Else why = "first"
+            If Not r Is Nothing Then
+                clash = False
+                For Each t In taken
+                    If r.Start < t(1) And t(0) < r.End Then clash = True
+                Next
+                If clash Then Set r = Nothing: why = "overlap"
+            End If
+            If r Is Nothing Then
+                If why = "already" Then
+                    nAlready = nAlready + 1
+                Else
+                    nSkipped = nSkipped + 1
+                    rows.Add SKW_Row(SK_JGet(fx, "term"), FuKind(SK_JGet(fx, "kind")), SK_JGet(e, "find"), SK_JGet(e, "replace"), _
+                        Choose(IIf(why = "first", 2, IIf(why = "overlap", 3, 1)), "Skipped: the text changed since the app's check", _
+                            "Skipped: its first use was skipped, so this would leave the acronym not spelled out", "Skipped: another fix changes the same words"))
+                End If
+                ' The kind "before" spells out at the first edit; with that gone the rest would leave the acronym undefined.
+                If i = 1 And SK_JGet(fx, "kind") = "before" And why <> "already" Then firstOk = False
+            Else
+                taken.Add Array(r.Start, r.End)
+                plan.Add Array(r, SK_JGet(e, "find"), SK_JGet(e, "replace"), fx)
+            End If
+        Next
+    Next
+    track = d.TrackRevisions
+    On Error GoTo Fail
+    d.TrackRevisions = True
+    If Left$(mode, 5) = "step:" Then steps = Split(Mid$(mode, 6), ",")
+    For Each item In plan
+        Set r = item(0)
+        Set fx = item(3)
+        ok = (mode = "all") Or restAll
+        If Not ok Then
+            If IsArray(steps) Then
+                If stepAt <= UBound(steps) Then ans = Trim$(steps(stepAt)) Else ans = ""
+                stepAt = stepAt + 1
+            Else
+                Application.ScreenUpdating = True
+                r.Select
+                ActiveWindow.ScrollIntoView r, True
+                ans = InputBox(FuKind(SK_JGet(fx, "kind")) & ": " & SK_JGet(fx, "term") & IIf(Len(SK_JGet(fx, "definition")) > 0, " (" & SK_JGet(fx, "definition") & ")", "") & vbCr & vbCr & _
+                    "Change """ & Left$(item(1), 120) & """" & vbCr & "to """ & Left$(item(2), 120) & """" & vbCr & vbCr & _
+                    "1  Apply" & vbCr & "2  Skip" & vbCr & "3  Apply this and the rest" & vbCr & vbCr & "Type the number. Cancel stops; what was applied stays.", _
+                    "Apply First-Use Fixes", "1")
+                Application.ScreenUpdating = False
+            End If
+            Select Case ans
+                Case "1": ok = True
+                Case "3": ok = True: restAll = True
+                Case "2"
+                    nLeft = nLeft + 1
+                    rows.Add SKW_Row(SK_JGet(fx, "term"), FuKind(SK_JGet(fx, "kind")), item(1), item(2), "Skipped by you")
+                Case Else
+                    Exit For
+            End Select
+        End If
+        If ok Then
+            FuApply d, r, item(1), item(2)
+            nApplied = nApplied + 1
+        End If
+    Next
+    n = plan.Count - nApplied - nLeft          ' not reached when stopped
+    d.TrackRevisions = track
+    SKW_Finish
+    If rows.Count > 0 Then
+        SKW_Report "Apply First-Use Fixes", "The first-use fixes the Stationkeeper app's First use review marked Fix for " & vname & _
+            " (checked " & SK_JGet(vol, "checked") & ", " & SK_JGet(vol, "draft") & ") that were not applied to " & d.Name & ", and why. " & _
+            "Text that changed since the check is left as it is: check the draft again in the app.", _
+            Array("Acronym", "Finding", "Text", "Would become", "Why not applied"), rows
+    End If
+    SKW_ApplyFirstUseFixes = "Applied " & nApplied & " change(s) as tracked changes from the Stationkeeper app's first-use answers for " & vname & _
+        " (checked " & SK_JGet(vol, "checked") & ")." & _
+        IIf(nAlready > 0, vbCr & nAlready & " were already done.", "") & _
+        IIf(nSkipped > 0, vbCr & nSkipped & " skipped: the text changed since the app's check, or its first use did (listed in the report, with why).", "") & _
+        IIf(nLeft > 0, vbCr & nLeft & " skipped by you.", "") & _
+        IIf(n > 0, vbCr & "Stopped: " & n & " not reached.", "") & _
+        vbCr & "Review > Next to go through them. One Ctrl+Z undoes it all."
+    Exit Function
+Unreadable:
+    SKW_ApplyFirstUseFixes = "NO|The first-use answers file cannot be read (" & p & "). Open First use... on Our drafts in the Stationkeeper app again to write it."
+    Exit Function
+Fail:
+    msg = Err.Description
+    On Error Resume Next
+    d.TrackRevisions = track
+    SKW_Finish
+    SKW_ApplyFirstUseFixes = "Stopped: " & msg & ". Press Ctrl+Z to undo what was done."
+End Function

@@ -470,6 +470,9 @@ Public Function SKW_ToolList() As String
     s = s & "," & T("SKW_Acronyms.AcronymQuickCheck", "Acronym Quick Check (text only)", "Acronyms", _
         "Report of the acronyms in the typed text: uses, first use in running text, spelled out there or not, and the team meaning (Acronyms sheet or the app's export). Text only: pictures are not scanned; the Stationkeeper app does the full check. Changes nothing.", _
         "acronyms, abbreviations, first use, define, spelled out", "Acronyms, Text", "Whole document", "No, it only reports")
+    s = s & "," & T("SKW_Acronyms.ApplyFirstUseFixes", "Apply First-Use Fixes", "Acronyms", _
+        "Applies the first-use fixes you marked Fix in the Stationkeeper app (Acronyms > Our drafts > First use...): spells an acronym out where it is first used, and uses the acronym after that. Each one is a tracked change; go through them one at a time or apply the rest. Text that changed since the app's check is skipped and listed. One Ctrl+Z undoes it all.", _
+        "acronyms, first use, spell out, define, fix, apply, tracked changes, stationkeeper", "Acronyms, Text, Comments and tracking", "Whole document", "Yes")
     s = s & "," & T("SKW_Text.TypographySweep", "Typography Sweep", "Text", _
         "Report of typing slips: double spaces, spaces before punctuation, straight quotes, double or spaced hyphens, three dots and spaces at paragraph ends. Changes nothing.", _
         "typography, double spaces, quotes, dashes, ellipsis, typos", "Text", "Whole document", "No, it only reports")
@@ -625,7 +628,7 @@ Private Function SkKind(ByVal run As String) As String
     Const BUILT As String = "|MakeStandardsWorkbook|ChooseStandardsWorkbook|ChooseEffortStandardsWorkbook|CaptureStyles|CaptureBannedPhrase|CaptureHeadingNumbering|StyleCrossReferences|PreDeliveryLeftovers|StyleInspector|" & _
         "NonAllowedStyleReport|DirectFormattingReport|ClearDirectFormattingSelection|TableStandardsAudit|" & _
         "BannedPhrasesReview|CaptionAudit|ImportTeamStyles|RemapStyle|KeepWithNextAudit|" & _
-        "AcronymQuickCheck|LoadTeamDictionaries|PageLimitCounter|RemoveUnusedCustomStyles|DeleteUnusedStyles|" & _
+        "AcronymQuickCheck|ApplyFirstUseFixes|LoadTeamDictionaries|PageLimitCounter|RemoveUnusedCustomStyles|DeleteUnusedStyles|" & _
         "ConvertToTeamList|InsertAcronymList|DeliveryCheck|DeckTextLeftovers|DeckBannedPhrases|DeckAcronymCheck|DeckFontAudit|" & _
         "DeckSmallText|DeckTemplateCheck|DeckSlideNumberCheck|DeckMarkingCheck|DeckLanguageCheck|DeckTableStyleCheck|DeckColorCheck|" & _
         "DeckDeliveryCheck|BookCheck|TableRolesCheck|ApplyTableRolesHere|AssignTableRole|ShowTableRoles|" & _

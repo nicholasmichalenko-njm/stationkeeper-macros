@@ -3408,3 +3408,139 @@ Bad:
     SKW_SetStandardsPath prev
     SKW_SetEffortStdPath prevE
 End Function
+
+' ---------------------------------------------------------------------
+' 1.33.0 (M-FU): Apply First-Use Fixes reads the app's first_use_fixes.json (Stationkeeper 4.155.0, firstusefix.py)
+' and applies its edits as tracked changes. Fictional Kestrel text only.
+' ---------------------------------------------------------------------
+Private Function FuTestEdit(ByVal para As Long, ByVal ctx As String, ByVal fnd As String, ByVal rep As String) As String
+    FuTestEdit = "{""para"": " & para & ", ""context"": """ & ctx & """, ""at"": " & (InStr(ctx, fnd) - 1) & _
+        ", ""find"": """ & fnd & """, ""replace"": """ & rep & """}"
+End Function
+
+Private Function FuTestFix(ByVal term As String, ByVal dfn As String, ByVal kind As String, ByVal para As Long, ByVal edits As String) As String
+    FuTestFix = "{""term"": """ & term & """, ""definition"": """ & dfn & """, ""kind"": """ & kind & """, ""para"": " & para & _
+        ", ""where"": """", ""edits"": [" & edits & "]}"
+End Function
+
+Private Function FuTestDoc(ByVal path As String) As Object
+    Dim d As Object
+    Set d = Documents.Add(Template:=ThisDocument.FullName)
+    d.TrackRevisions = False
+    d.Content.Delete
+    d.Content.InsertAfter "The KRI records each pass over the range." & vbCr & _
+        "Each Kestrel Range Instrument (KRI) is checked before the survey." & vbCr & _
+        "The Kestrel Range Instrument (KRI) is calibrated again at the end." & vbCr & _
+        "The field data log (FDL) is kept for a year." & vbCr & _
+        "The Survey Planning Board (SPB) meets weekly. The SPB reviews the Survey Planning Board (SPB) notes." & vbCr & _
+        "The Osprey Link Module notes are filed."
+    If Len(path) > 0 Then d.SaveAs2 FileName:=path, FileFormat:=wdFormatXMLDocument
+    Set FuTestDoc = d
+End Function
+
+Private Function FuTestText(ByVal d As Object) As String
+    Dim i As Long, s As String
+    For i = 1 To d.Paragraphs.Count
+        s = s & IIf(i > 1, " / ", "") & Replace(d.Paragraphs(i).Range.Text, vbCr, "")
+    Next
+    FuTestText = s
+End Function
+
+Public Function TW_FirstUse(ByVal arg As String) As String
+    Dim s As String, stage As String, fso As Object, eff As String, dataDir As String, docP As String, j As String, d As Object
+    Dim prevLink As String, before As String, r As String
+    SKW_Quiet = True
+    On Error GoTo Bad
+    stage = "setup"
+    prevLink = SK_LinkFolder()
+    Set fso = CreateObject("Scripting.FileSystemObject")
+    eff = arg & "\Kestrel Effort"
+    If fso.FolderExists(eff) Then fso.DeleteFolder eff, True
+    fso.CreateFolder eff
+    fso.CreateFolder eff & "\Drafts"
+    fso.CreateFolder eff & "\Elsewhere"
+    dataDir = eff & "\Stationkeeper Data"
+    docP = eff & "\Drafts\Kestrel Volume 1.docx"
+    ' No answers from the app yet: it says so, offers the quick check, changes nothing.
+    SK_SetLinkFolder ""
+    Set d = FuTestDoc(eff & "\Elsewhere\Kestrel notes.docx")
+    before = FuTestText(d)
+    r = SKW_ApplyFirstUseFixes("all")
+    s = "none: " & Left$(r, 3) & " offers=" & (InStr(r, "Our drafts") > 0) & " same=" & (FuTestText(d) = before) & " revs=" & d.Revisions.Count
+    d.Close False
+    fso.CreateFolder dataDir
+    j = "{""format"": 1, ""written"": ""2026-12-07 12:00"", ""volumes"": {" & _
+        """Volume 2"": {""draft"": ""Kestrel Volume 2.docx"", ""checked"": ""2026-12-07 11:00"", ""fixes"": []}, " & _
+        """Volume 1"": {""draft"": ""Kestrel Volume 1.docx"", ""checked"": ""2026-12-07 12:00"", ""fixes"": [" & _
+        FuTestFix("KRI", "Kestrel Range Instrument", "before", 1, _
+            FuTestEdit(1, "The KRI records each pass", "KRI", "Kestrel Range Instrument (KRI)") & ", " & _
+            FuTestEdit(2, "Each Kestrel Range Instrument (KRI) is checked", "Kestrel Range Instrument (KRI)", "KRI") & ", " & _
+            FuTestEdit(3, "The Kestrel Range Instrument (KRI) is calibrated", "Kestrel Range Instrument (KRI)", "KRI")) & ", " & _
+        FuTestFix("FDL", "field data log", "once", 4, FuTestEdit(4, "The field data log (FDL) is kept", "field data log (FDL)", "field data log")) & ", " & _
+        FuTestFix("SPB", "Survey Planning Board", "again", 5, FuTestEdit(5, "The SPB reviews the Survey Planning Board (SPB) notes.", "Survey Planning Board (SPB)", "SPB")) & ", " & _
+        FuTestFix("OLM", "Osprey Link Module", "again", 6, FuTestEdit(6, "The Osprey Link Module (OLM) notes are filed.", "Osprey Link Module (OLM)", "OLM")) & ", " & _
+        FuTestFix("ZRT", "Zone Relay Tower", "before", 7, _
+            FuTestEdit(7, "The ZRT sends", "ZRT", "Zone Relay Tower (ZRT)") & ", " & FuTestEdit(5, "The SPB reviews", "SPB", "ZRT")) & _
+        "]}}}"
+    SKW_WriteUtf8 dataDir & "\first_use_fixes.json", j
+    stage = "found"
+    Set d = FuTestDoc(docP)
+    s = s & " ## file=[" & Mid$(SKW_FirstUseFile(d), Len(eff) + 2) & "]"
+    stage = "all"
+    before = FuTestText(d)
+    r = Replace(SKW_ApplyFirstUseFixes("all"), vbCr, " / ")
+    s = s & " ## all: " & r & " ## " & ReportText()
+    CloseReport
+    d.Activate
+    s = s & " ## tracked=" & (d.Revisions.Count > 0) & " track=" & d.TrackRevisions
+    stage = "again"
+    r = Replace(SKW_ApplyFirstUseFixes("all"), vbCr, " / ")
+    s = s & " ## again: " & r
+    CloseReport
+    d.Activate
+    stage = "accept"
+    d.Revisions.AcceptAll
+    s = s & " ## text=[" & FuTestText(d) & "]"
+    d.Close False
+    stage = "step"
+    Set d = FuTestDoc(docP)
+    before = FuTestText(d)
+    r = Replace(SKW_ApplyFirstUseFixes("step:1,2,3"), vbCr, " / ")
+    s = s & " ## step: " & r
+    CloseReport
+    d.Activate
+    d.Revisions.AcceptAll
+    s = s & " ## steptext=[" & FuTestText(d) & "]"
+    d.Close False
+    stage = "undo"
+    Set d = FuTestDoc(docP)
+    before = FuTestText(d)
+    r = SKW_ApplyFirstUseFixes("all")
+    CloseReport
+    d.Activate
+    d.Undo 1
+    s = s & " ## undo: same=" & (FuTestText(d) = before) & " revs=" & d.Revisions.Count
+    d.Close False
+    stage = "named"
+    Set d = FuTestDoc(eff & "\Drafts\Kestrel Volume 1 rev B.docx")
+    r = Replace(SKW_ApplyFirstUseFixes("all"), vbCr, " / ")
+    s = s & " ## othername: " & Left$(r, 60)
+    CloseReport
+    d.Activate
+    r = Replace(SKW_ApplyFirstUseFixes("all", "Volume 2"), vbCr, " / ")
+    s = s & " ## vol2: " & Left$(r, 3) & " " & (InStr(r, "No finding of Volume 2 is answered Fix") > 0)
+    d.Close False
+    stage = "linked"
+    SK_SetLinkFolder eff
+    Set d = FuTestDoc("")
+    s = s & " ## linked=[" & (SKW_FirstUseFile(d) = dataDir & "\first_use_fixes.json") & "]"
+    d.Close False
+    SK_SetLinkFolder prevLink
+    TW_FirstUse = s
+    Exit Function
+Bad:
+    TW_FirstUse = s & " ## ERROR at " & stage & ": " & Err.Number & " " & Err.Description
+    On Error Resume Next
+    If Not d Is Nothing Then d.Close False
+    SK_SetLinkFolder prevLink
+End Function
