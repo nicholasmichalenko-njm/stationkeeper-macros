@@ -188,7 +188,7 @@ Public Function SKW_FirstUseFile(ByVal d As Object) As String
             f = fso.GetParentFolderName(f)
         Next
     End If
-    Set info = SK_LinkInfo()
+    Set info = Application.Run("SK_LinkInfo")      ' 1.33.1: only with the menu module; a tools-only template skips it
     If Not info Is Nothing Then
         If Len(info("dataDir")) > 0 Then
             If fso.FileExists(info("dataDir") & "\first_use_fixes.json") Then SKW_FirstUseFile = info("dataDir") & "\first_use_fixes.json"
@@ -196,9 +196,20 @@ Public Function SKW_FirstUseFile(ByVal d As Object) As String
     End If
 End Function
 
+' A plain value from a parsed JSON object ("" when missing, null or not plain). 1.33.1 (WF2): the tools' own, as
+' SK_JGet lives in the menu module and a template with the tools alone could not compile this module.
+Private Function FuGet(ByVal o As Object, ByVal k As String) As String
+    If o Is Nothing Then Exit Function
+    If TypeName(o) <> "Dictionary" Then Exit Function
+    If Not o.Exists(k) Then Exit Function
+    If IsObject(o(k)) Then Exit Function
+    If IsNull(o(k)) Then Exit Function
+    FuGet = CStr(o(k))
+End Function
+
 Private Function FuNum(ByVal o As Object, ByVal k As String) As Long
     Dim v As String
-    v = SK_JGet(o, k)
+    v = FuGet(o, k)
     If Len(v) > 0 And IsNumeric(v) Then FuNum = CLng(v)
 End Function
 
@@ -227,7 +238,7 @@ End Function
 Private Function FuLocate(ByVal d As Object, ByVal e As Object, ByRef why As String) As Object
     Dim ctx As String, fnd As String, rep As String, at As Long, para As Long, hits As Collection, h As Object
     Dim r As Object, best As Object, bestGap As Long, gap As Long, inner As Collection, s0 As Long, revised As Boolean
-    ctx = SK_JGet(e, "context"): fnd = SK_JGet(e, "find"): rep = SK_JGet(e, "replace")
+    ctx = FuGet(e, "context"): fnd = FuGet(e, "find"): rep = FuGet(e, "replace")
     at = FuNum(e, "at"): para = FuNum(e, "para")
     why = "changed"
     On Error GoTo Done
@@ -310,8 +321,9 @@ Public Function SKW_ApplyFirstUseFixes(ByVal mode As String, Optional ByVal volu
         Exit Function
     End If
     On Error GoTo Unreadable
-    Set data = SK_JsonParse(SK_ReadUtf8(p))
-    If SK_JGet(data, "format") <> "1" Then GoTo Unreadable
+    Set data = SKW_Json(SKW_ReadUtf8(p))           ' 1.33.1 (WF2): the tools' own reader, so a tools-only template compiles
+    If data Is Nothing Then GoTo Unreadable
+    If FuGet(data, "format") <> "1" Then GoTo Unreadable
     Set vols = data("volumes")
     On Error GoTo 0
     ' Which volume: the one named, else the one whose draft is this file, else the only one, else ask.
@@ -319,13 +331,13 @@ Public Function SKW_ApplyFirstUseFixes(ByVal mode As String, Optional ByVal volu
         If vols.Exists(volume) Then vname = volume
     Else
         For Each vk In vols.Keys
-            If LCase$(SK_JGet(vols(vk), "draft")) = LCase$(d.Name) Then vname = vk: Exit For
+            If LCase$(FuGet(vols(vk), "draft")) = LCase$(d.Name) Then vname = vk: Exit For
         Next
         If Len(vname) = 0 And vols.Count = 1 Then vname = vols.Keys()(0)
         If Len(vname) = 0 And vols.Count > 1 And Not SKW_IsQuiet() Then
             For Each vk In vols.Keys
                 n = n + 1
-                list = list & n & "  " & vk & " (checked " & SK_JGet(vols(vk), "checked") & ", " & SK_JGet(vols(vk), "draft") & ")" & vbCr
+                list = list & n & "  " & vk & " (checked " & FuGet(vols(vk), "checked") & ", " & FuGet(vols(vk), "draft") & ")" & vbCr
             Next
             ans = InputBox("Which volume is this document?" & vbCr & vbCr & list & vbCr & "Type the number.", "Apply First-Use Fixes", "1")
             If IsNumeric(ans) Then
@@ -341,8 +353,8 @@ Public Function SKW_ApplyFirstUseFixes(ByVal mode As String, Optional ByVal volu
     Set vol = vols(vname)
     Set fixes = FuList(vol, "fixes")
     If fixes.Count = 0 Then
-        SKW_ApplyFirstUseFixes = "NO|No finding of " & vname & " is answered Fix in the Stationkeeper app (checked " & SK_JGet(vol, "checked") & ", " & _
-            SK_JGet(vol, "draft") & "). Answer them on Our drafts > First use..., then run this again."
+        SKW_ApplyFirstUseFixes = "NO|No finding of " & vname & " is answered Fix in the Stationkeeper app (checked " & FuGet(vol, "checked") & ", " & _
+            FuGet(vol, "draft") & "). Answer them on Our drafts > First use..., then run this again."
         Exit Function
     End If
     msg = SKW_Begin("Apply first-use fixes", True)
@@ -368,15 +380,15 @@ Public Function SKW_ApplyFirstUseFixes(ByVal mode As String, Optional ByVal volu
                     nAlready = nAlready + 1
                 Else
                     nSkipped = nSkipped + 1
-                    rows.Add SKW_Row(SK_JGet(fx, "term"), FuKind(SK_JGet(fx, "kind")), SK_JGet(e, "find"), SK_JGet(e, "replace"), _
+                    rows.Add SKW_Row(FuGet(fx, "term"), FuKind(FuGet(fx, "kind")), FuGet(e, "find"), FuGet(e, "replace"), _
                         Choose(IIf(why = "first", 2, IIf(why = "overlap", 3, 1)), "Skipped: the text changed since the app's check", _
                             "Skipped: its first use was skipped, so this would leave the acronym not spelled out", "Skipped: another fix changes the same words"))
                 End If
                 ' The kind "before" spells out at the first edit; with that gone the rest would leave the acronym undefined.
-                If i = 1 And SK_JGet(fx, "kind") = "before" And why <> "already" Then firstOk = False
+                If i = 1 And FuGet(fx, "kind") = "before" And why <> "already" Then firstOk = False
             Else
                 taken.Add Array(r.Start, r.End)
-                plan.Add Array(r, SK_JGet(e, "find"), SK_JGet(e, "replace"), fx)
+                plan.Add Array(r, FuGet(e, "find"), FuGet(e, "replace"), fx)
             End If
         Next
     Next
@@ -396,7 +408,7 @@ Public Function SKW_ApplyFirstUseFixes(ByVal mode As String, Optional ByVal volu
                 Application.ScreenUpdating = True
                 r.Select
                 ActiveWindow.ScrollIntoView r, True
-                ans = InputBox(FuKind(SK_JGet(fx, "kind")) & ": " & SK_JGet(fx, "term") & IIf(Len(SK_JGet(fx, "definition")) > 0, " (" & SK_JGet(fx, "definition") & ")", "") & vbCr & vbCr & _
+                ans = InputBox(FuKind(FuGet(fx, "kind")) & ": " & FuGet(fx, "term") & IIf(Len(FuGet(fx, "definition")) > 0, " (" & FuGet(fx, "definition") & ")", "") & vbCr & vbCr & _
                     "Change """ & Left$(item(1), 120) & """" & vbCr & "to """ & Left$(item(2), 120) & """" & vbCr & vbCr & _
                     "1  Apply" & vbCr & "2  Skip" & vbCr & "3  Apply this and the rest" & vbCr & vbCr & "Type the number. Cancel stops; what was applied stays.", _
                     "Apply First-Use Fixes", "1")
@@ -407,7 +419,7 @@ Public Function SKW_ApplyFirstUseFixes(ByVal mode As String, Optional ByVal volu
                 Case "3": ok = True: restAll = True
                 Case "2"
                     nLeft = nLeft + 1
-                    rows.Add SKW_Row(SK_JGet(fx, "term"), FuKind(SK_JGet(fx, "kind")), item(1), item(2), "Skipped by you")
+                    rows.Add SKW_Row(FuGet(fx, "term"), FuKind(FuGet(fx, "kind")), item(1), item(2), "Skipped by you")
                 Case Else
                     Exit For
             End Select
@@ -422,12 +434,12 @@ Public Function SKW_ApplyFirstUseFixes(ByVal mode As String, Optional ByVal volu
     SKW_Finish
     If rows.Count > 0 Then
         SKW_Report "Apply First-Use Fixes", "The first-use fixes the Stationkeeper app's First use review marked Fix for " & vname & _
-            " (checked " & SK_JGet(vol, "checked") & ", " & SK_JGet(vol, "draft") & ") that were not applied to " & d.Name & ", and why. " & _
+            " (checked " & FuGet(vol, "checked") & ", " & FuGet(vol, "draft") & ") that were not applied to " & d.Name & ", and why. " & _
             "Text that changed since the check is left as it is: check the draft again in the app.", _
             Array("Acronym", "Finding", "Text", "Would become", "Why not applied"), rows
     End If
     SKW_ApplyFirstUseFixes = "Applied " & nApplied & " change(s) as tracked changes from the Stationkeeper app's first-use answers for " & vname & _
-        " (checked " & SK_JGet(vol, "checked") & ")." & _
+        " (checked " & FuGet(vol, "checked") & ")." & _
         IIf(nAlready > 0, vbCr & nAlready & " were already done.", "") & _
         IIf(nSkipped > 0, vbCr & nSkipped & " skipped: the text changed since the app's check, or its first use did (listed in the report, with why).", "") & _
         IIf(nLeft > 0, vbCr & nLeft & " skipped by you.", "") & _

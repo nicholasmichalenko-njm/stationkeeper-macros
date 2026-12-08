@@ -82,9 +82,10 @@ STATIONKEEPER TOOLS (checks and fixes for Word documents)
      and table style. Fill in DeckFooterText, DeckMarking and DeckTableStyle on Settings.
 
 APPLY FIRST-USE FIXES NO LONGER HOLDS WORD (1.33.1)
-   Apply First-Use Fixes could keep Word busy for half an hour when the words around a
-   change were found in many places. It now stops looking after 50 places, skips that
-   change and lists it in the report. Searches in every tool only move forward through
+   Apply First-Use Fixes now runs in a template that has the Stationkeeper Tools
+   without the Stationkeeper Macros menu; before, Word stopped on a code error there.
+   Words around a change found in more than 50 places are skipped and listed in the
+   report. Searches in every tool only move forward through
    the document. A test run stopped part way no longer leaves its own folder as the
    place backups go.
 

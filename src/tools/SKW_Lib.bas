@@ -1498,6 +1498,11 @@ Private Function SKW_J(ByVal o As Variant, ByVal k As String) As String
     SKW_J = CStr(o(k))
 End Function
 
+' 1.33.1 (WF2): a UTF-8 text file, for tools that must not need the Stationkeeper Macros menu module.
+Public Function SKW_ReadUtf8(ByVal path As String) As String
+    SKW_ReadUtf8 = SKW_ReadText(path)
+End Function
+
 ' A JSON object or list as a Dictionary or Collection, or Nothing when the text is not JSON.
 Public Function SKW_Json(ByVal s As String) As Object
     On Error Resume Next
