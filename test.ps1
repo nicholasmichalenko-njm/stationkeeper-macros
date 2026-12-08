@@ -46,6 +46,9 @@ $excelBefore = @(Get-Process EXCEL -ErrorAction SilentlyContinue | ForEach-Objec
 $pptBefore = @(Get-Process POWERPNT -ErrorAction SilentlyContinue | ForEach-Object Id)
 $setKey = 'HKCU:\Software\VB and VBA Program Settings\Stationkeeper Macros\Settings'
 $prevBackup = (Get-ItemProperty $setKey -ErrorAction SilentlyContinue).backupDir
+# 1.33.1 (WF2): a run stopped before its end left the tests' own folder as the backup folder, and the next install
+# wrote there. A backup folder inside the tests' work folder is never the person's own, so it is not put back.
+if ($prevBackup -and ($prevBackup -like (Join-Path $work '*'))) { $prevBackup = $null }
 $linkKey = 'HKCU:\Software\VB and VBA Program Settings\Stationkeeper Tools\Link'
 $prevLink = (Get-ItemProperty $linkKey -ErrorAction SilentlyContinue).folder
 $repKey = 'HKCU:\Software\VB and VBA Program Settings\Stationkeeper Tools\Reports'
@@ -951,6 +954,9 @@ try {
         Check '1.33.0: spelled out at first use, the acronym after it, and a spelled-out form taken away where the acronym is never used again' ($fu -match '## text=\[The Kestrel Range Instrument \(KRI\) records each pass over the range\. / Each KRI is checked before the survey\. / The KRI is calibrated again at the end\. / The field data log is kept for a year\. / The Survey Planning Board \(SPB\) meets weekly\. The SPB reviews the SPB notes\. / The Osprey Link Module notes are filed\.\]') $fu
         Check '1.33.0: one at a time: Apply, Skip, then Apply this and the rest' (($fu -match '## step: Applied 4 change\(s\) [^#]*/ 1 skipped by you\.') -and ($fu -match '## steptext=\[The Kestrel Range Instrument \(KRI\) records each pass over the range\. / Each Kestrel Range Instrument \(KRI\) is checked before the survey\. / The KRI is calibrated again')) $fu
         Check '1.33.0: one Ctrl+Z undoes it all' ($fu -match '## undo: same=True revs=0') $fu
+        $fm = RunW $word 'SKW_Test.TW_FirstUseMany' $fuf
+        Write-Output "FIRSTUSEMANY: $fm"
+        Check '1.33.1 (WF2): words found in thousands of places do not hold Word: the first use is spelled out, the rest skipped and listed, within a minute' (($fm -match '^many: Applied 1 change\(s\)') -and ($fm -match '1 skipped') -and ($fm -match '## quick=True') -and ($fm -notmatch 'ERROR')) $fm
         Check '1.33.0: a file no volume names is not guessed at when the effort has several; a volume with no fixes says so' (($fu -match '## othername: NO\|The Stationkeeper app''s first-use answers name no volume') -and ($fu -match '## vol2: NO\| True')) $fu
         Check '1.33.0: a document outside any effort folder uses the linked effort''s answers' ($fu -match '## linked=\[True\]') $fu
         $lp = RunW $word 'SKW_Test.TW_LocalPath' $work

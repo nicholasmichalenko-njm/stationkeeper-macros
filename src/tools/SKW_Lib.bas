@@ -2406,7 +2406,9 @@ Public Function SKW_StyleRanges(ByVal story As Object, ByVal st As Object, Optio
     End With
     lastStart = -1
     Do While f.Find.Execute
-        If f.Start = lastStart Then Exit Do
+        ' 1.33.1 (WF2): only forward, and only inside the story. Word's Find can go back to an earlier match (text in a
+        ' field or a content control) or run past a short range; either made a search run until the limit.
+        If f.Start <= lastStart Or f.Start < story.Start Or f.End > story.End Then Exit Do
         lastStart = f.Start
         c.Add f.Duplicate
         If c.Count >= limit Then Exit Do
@@ -2438,7 +2440,9 @@ Public Function SKW_TextRanges(ByVal story As Object, ByVal txt As String, ByVal
     End With
     lastStart = -1
     Do While f.Find.Execute
-        If f.Start = lastStart Then Exit Do
+        ' 1.33.1 (WF2): only forward, and only inside the story. Word's Find can go back to an earlier match (text in a
+        ' field or a content control) or run past a short range; either made a search run until the limit.
+        If f.Start <= lastStart Or f.Start < story.Start Or f.End > story.End Then Exit Do
         lastStart = f.Start
         c.Add f.Duplicate
         If c.Count >= limit Then Exit Do

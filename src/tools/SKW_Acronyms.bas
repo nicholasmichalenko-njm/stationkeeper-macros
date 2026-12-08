@@ -8,6 +8,10 @@ Attribute VB_Name = "SKW_Acronyms"
 ' =====================================================================
 Option Explicit
 
+' 1.33.1 (WF2): words around a change found this many times cannot say which one is meant; the search stops there
+' (each place costs a count of the paragraphs before it, so thousands of places kept Word busy for half an hour).
+Private Const FU_MAXHITS As Long = 50
+
 ' Lists every acronym in the typed text with its count, where it is first used in running text (not tables or headings), whether it is spelled out there as "Words (ACR)", and its meaning from the team list (the Acronyms sheet, or an acronym list exported from the Stationkeeper app: setting AcronymList). Text only: pictures are not read. Changes nothing.
 Public Sub AcronymQuickCheck()
     SKW_Show SKW_AcronymQuickCheck()
@@ -235,8 +239,9 @@ Private Function FuLocate(ByVal d As Object, ByVal e As Object, ByRef why As Str
         If at + Len(fnd) > Len(ctx) Then ctx = fnd: at = 0
     End If
     If Len(ctx) > 250 Then why = "too long to find": Exit Function
-    Set hits = SKW_TextRanges(d.Content, FuEsc(ctx), False, True)
+    Set hits = SKW_TextRanges(d.Content, FuEsc(ctx), False, True, False, FU_MAXHITS)
     bestGap = -1
+    If hits.Count >= FU_MAXHITS Then why = "found too often to tell which": Exit Function   ' 1.33.1 (WF2)
     For Each h In hits
         Set r = d.Range(h.Start + at, h.Start + at + Len(fnd))
         If r.Text <> fnd Then

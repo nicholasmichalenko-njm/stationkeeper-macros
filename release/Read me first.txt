@@ -1,4 +1,4 @@
-STATIONKEEPER MACROS 1.33.0
+STATIONKEEPER MACROS 1.33.1
 A menu and a bookshelf for the macros in a Word template. It never edits your code.
 
 1. TRY IT ON A COPY OF YOUR TEMPLATE FIRST.
@@ -80,6 +80,13 @@ STATIONKEEPER TOOLS (checks and fixes for Word documents)
    - 1.5.0 adds checks and fixes for acronyms at first use, the footer and marking (CUI),
      text that does not fit, titles that moved, pictures, colors, proofing language, links
      and table style. Fill in DeckFooterText, DeckMarking and DeckTableStyle on Settings.
+
+APPLY FIRST-USE FIXES NO LONGER HOLDS WORD (1.33.1)
+   Apply First-Use Fixes could keep Word busy for half an hour when the words around a
+   change were found in many places. It now stops looking after 50 places, skips that
+   change and lists it in the report. Searches in every tool only move forward through
+   the document. A test run stopped part way no longer leaves its own folder as the
+   place backups go.
 
 APPLY FIRST-USE FIXES (1.33.0)
    A new tool, Apply First-Use Fixes (Acronyms), applies what you answered Fix in

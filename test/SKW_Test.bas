@@ -3446,6 +3446,43 @@ Private Function FuTestText(ByVal d As Object) As String
     FuTestText = s
 End Function
 
+' 1.33.1 (WF2): words around a change found in thousands of places. Before, each place cost a count of the paragraphs
+' before it and Word ran for half an hour; now it stops at FU_MAXHITS places and the edit is skipped and listed.
+Public Function TW_FirstUseMany(ByVal arg As String) As String
+    Dim s As String, fso As Object, eff As String, d As Object, i As Long, txt As String, t0 As Single, r As String, j As String
+    SKW_Quiet = True
+    On Error GoTo Bad
+    Set fso = CreateObject("Scripting.FileSystemObject")
+    eff = arg & "\Kestrel Many"
+    If fso.FolderExists(eff) Then fso.DeleteFolder eff, True
+    fso.CreateFolder eff: fso.CreateFolder eff & "\Drafts": fso.CreateFolder eff & "\Stationkeeper Data"
+    j = "{""format"": 1, ""written"": ""2026-12-08 09:00"", ""volumes"": {""Volume 3"": {""draft"": ""Kestrel Volume 3.docx"", " & _
+        """checked"": ""2026-12-08 09:00"", ""fixes"": [" & FuTestFix("KRI", "Kestrel Range Instrument", "before", 1, _
+        FuTestEdit(1, "The KRI records each pass", "KRI", "Kestrel Range Instrument (KRI)") & ", " & _
+        FuTestEdit(2, "Each Kestrel Range Instrument (KRI) is checked", "Kestrel Range Instrument (KRI)", "KRI")) & "]}}}"
+    SKW_WriteUtf8 eff & "\Stationkeeper Data\first_use_fixes.json", j
+    Set d = Documents.Add(Template:=ThisDocument.FullName)
+    d.TrackRevisions = False
+    d.Content.Delete
+    txt = "The KRI records each pass over the range." & vbCr
+    For i = 1 To 3000
+        txt = txt & "Each Kestrel Range Instrument (KRI) is checked before the survey." & vbCr
+    Next
+    d.Content.InsertAfter txt
+    d.SaveAs2 FileName:=eff & "\Drafts\Kestrel Volume 3.docx", FileFormat:=wdFormatXMLDocument
+    t0 = Timer
+    r = Replace(SKW_ApplyFirstUseFixes("all"), vbCr, " / ")
+    s = "many: " & r & " ## quick=" & ((Timer - t0) < 60) & " ## " & ReportText()
+    CloseReport
+    d.Close False
+    TW_FirstUseMany = s
+    Exit Function
+Bad:
+    TW_FirstUseMany = s & " ## ERROR: " & Err.Number & " " & Err.Description
+    On Error Resume Next
+    If Not d Is Nothing Then d.Close False
+End Function
+
 Public Function TW_FirstUse(ByVal arg As String) As String
     Dim s As String, stage As String, fso As Object, eff As String, dataDir As String, docP As String, j As String, d As Object
     Dim prevLink As String, before As String, r As String
