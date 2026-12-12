@@ -1,4 +1,4 @@
-STATIONKEEPER MACROS 1.33.1
+STATIONKEEPER MACROS 1.34.0
 A menu and a bookshelf for the macros in a Word template. It never edits your code.
 
 1. TRY IT ON A COPY OF YOUR TEMPLATE FIRST.
@@ -80,6 +80,15 @@ STATIONKEEPER TOOLS (checks and fixes for Word documents)
    - 1.5.0 adds checks and fixes for acronyms at first use, the footer and marking (CUI),
      text that does not fit, titles that moved, pictures, colors, proofing language, links
      and table style. Fill in DeckFooterText, DeckMarking and DeckTableStyle on Settings.
+
+NEW WORKBOOK NAMES A WORKBOOK THE WAY THE APP DOES (1.34.0)
+   New Workbook now names an effort's workbook <effort>_Effort_Standards.xlsx and a
+   program's <program>_Program_Standards.xlsx, joined with underscores, as the
+   Stationkeeper app names them from 4.184.0. The team's workbook is still
+   Global Standards.xlsx. A workbook under either name is read the same way: the
+   tools go by the workbook you choose and what its Read me tab says, and Add a
+   Read Me Tab knows both names. A workbook made before, with spaces in its name,
+   is renamed by the app the next time its effort opens; nothing in it changes.
 
 APPLY FIRST-USE FIXES NO LONGER HOLDS WORD (1.33.1)
    Apply First-Use Fixes now runs in a template that has the Stationkeeper Tools
