@@ -2607,6 +2607,8 @@ Public Function TW_Kinds(ByVal folder As String) As String
     stage = "names"
     s = s & " ## names: " & SKW_KindFromName("C:\x\Global Standards.xlsx") & "|" & SKW_KindFromName("C:\x\Kestrel Effort Formatting.xlsx") & "|" & _
         SKW_KindFromName("C:\x\Kestrel Effort Standards.xlsx") & "|" & SKW_KindFromName("C:\x\Osprey Program Standards.xlsx") & "|" & SKW_KindFromName("C:\x\Book1.xlsx") & "|"
+    s = s & " ## names134: " & SKW_KindFromName("C:\x\Kestrel_Effort_Standards.xlsx") & "|" & SKW_KindFromName("C:\x\Osprey_Program_Standards.xlsx") & "|" & _
+        SKW_NewWorkbookName("effort", "Kestrel") & "|" & SKW_NewWorkbookName("3", "Osprey Two") & "|" & SKW_NewWorkbookName("global", "Heron") & "|" & SKW_NewWorkbookName("team", "x") & "|"
     SKW_SetStandardsPath prev
     SKW_SetEffortStdPath prevE
     If Len(prevK) > 0 Then SaveSetting SKW_APP, "EffortKind", ThisDocument.Name, prevK

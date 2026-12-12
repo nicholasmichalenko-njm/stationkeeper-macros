@@ -706,6 +706,20 @@ Private Function SafeFileName(ByVal s As String) As String
     SafeFileName = Trim$(s)
 End Function
 
+' 1.34.0 (B30): the file name New Workbook gives a workbook of a kind. An effort's or a program's starts with its name
+' and is joined with underscores, as the Stationkeeper app names it from 4.184.0: Kestrel_Effort_Standards.xlsx,
+' Osprey_Program_Standards.xlsx. A file that starts with an effort's name is that effort's; the team's shared
+' workbook carries no name: Global Standards.xlsx.
+Public Function SKW_NewWorkbookName(ByVal kind As String, ByVal owner As String) As String
+    kind = SKW_KindWords(kind)
+    If Len(kind) = 0 Then Exit Function
+    If kind = "Global Standards" Then
+        SKW_NewWorkbookName = "Global Standards.xlsx"
+    Else
+        SKW_NewWorkbookName = SafeFileName(owner) & "_" & Replace(kind, " ", "_") & ".xlsx"
+    End If
+End Function
+
 ' Makes a new, blank standards workbook: the team's Global Standards, one effort's Effort Standards or one program's Program Standards. It has a Read me tab that says what it is, and every tab with all its columns and no rows, under the plain column names. It asks for the kind, the name and the folder, and never writes over a file. Stationkeeper 4.57.0 or later reads the plain names; an older Stationkeeper misreads them.
 Public Sub NewWorkbook()
     Dim kind As String, owner As String, folder As String, p As String, f As String
@@ -716,7 +730,7 @@ Public Sub NewWorkbook()
     If kind = "Global Standards" Then
         owner = Trim$(InputBox("The team's name, for the line ""It belongs to"". You can leave it blank.", "New Workbook"))
     Else
-        owner = Trim$(InputBox("The " & IIf(kind = "Effort Standards", "effort's", "program's") & " name. It goes on the line ""It belongs to"" and starts the file's name.", "New Workbook"))
+        owner = Trim$(InputBox("The " & IIf(kind = "Effort Standards", "effort's", "program's") & " name. It goes on the line ""It belongs to"" and starts the file's name, as in Kestrel_Effort_Standards.xlsx.", "New Workbook"))
         If Len(owner) = 0 Then Exit Sub
     End If
     With Application.FileDialog(4)
@@ -726,7 +740,7 @@ Public Sub NewWorkbook()
         folder = .SelectedItems(1)
     End With
     If Right$(folder, 1) = "\" Then folder = Left$(folder, Len(folder) - 1)
-    f = IIf(kind = "Global Standards", "Global Standards", SafeFileName(owner) & " " & kind) & ".xlsx"
+    f = SKW_NewWorkbookName(kind, owner)
     p = folder & "\" & f
     If MsgBox("Make " & f & " in this folder?" & vbCr & folder & vbCr & vbCr & "It will have every tab with all its columns, and no rows." & vbCr & vbCr & _
         "It uses the plain column names. Stationkeeper 4.57.0 or later reads them; an older Stationkeeper misreads them. With no Stationkeeper app on a PC it is fine.", _
@@ -755,7 +769,7 @@ Public Sub AddReadMeTab()
     End If
     owner = nm
     If InStrRev(owner, ".") > 1 Then owner = Left$(owner, InStrRev(owner, ".") - 1)
-    For Each v In Array("Effort Standards", "Program Standards", "Effort Formatting", "Global Standards")
+    For Each v In Array("_Effort_Standards", "_Program_Standards", "Effort Standards", "Program Standards", "Effort Formatting", "Global Standards")   ' 1.34.0: the names with underscores first
         owner = Trim$(Replace(owner, CStr(v), "", 1, -1, vbTextCompare))
     Next
     owner = Trim$(InputBox("Who does it belong to? The " & IIf(kind = "Global Standards", "team's", IIf(kind = "Effort Standards", "effort's", "program's")) & _

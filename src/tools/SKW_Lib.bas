@@ -970,7 +970,7 @@ End Sub
 ' "Global Standards.xlsx", "<name> Effort Formatting.xlsx", and the names of decision 133.
 Public Function SKW_KindFromName(ByVal p As String) As String
     Dim nm As String
-    nm = LCase$(Mid$(p, InStrRev(p, "\") + 1))
+    nm = Replace(LCase$(Mid$(p, InStrRev(p, "\") + 1)), "_", " ")   ' 1.34.0 (B30): Kestrel_Effort_Standards.xlsx reads as Kestrel Effort Standards.xlsx
     If InStr(nm, "effort standards") > 0 Or InStr(nm, "effort formatting") > 0 Then
         SKW_KindFromName = "Effort Standards"
     ElseIf InStr(nm, "program standards") > 0 Then
