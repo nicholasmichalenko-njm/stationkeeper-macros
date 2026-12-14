@@ -2,3 +2,27 @@ build/
 work/
 *.tmp
 ~$*
+
+# Nicholas 2026-12-14: "Never to be stored on GitHub. Nothing": the Production Datum in any form, and every
+# acronym list (the app repository's tests/test_data_guard.py holds the same rule there).
+*.skgs
+*.skgs.part
+*.skdata
+*.skteam
+*.sklib
+global_standards.json
+global_notice.json
+datum_values.json
+*Production Datum*
+*Global Standards version*
+Stationkeeper Data/
+acronym_database.csv
+*[Aa]cronym*.csv
+*[Aa]cronym*.xlsx
+*[Aa]cronym*.xls
+*[Aa]cronym*.xlsm
+*[Aa]cronym*.docx
+*[Aa]cronym*.doc
+*[Aa]cronym*.json
+*[Aa]cronym*.zip
+!test/fixtures/**
