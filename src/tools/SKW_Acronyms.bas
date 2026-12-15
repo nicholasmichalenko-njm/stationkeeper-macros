@@ -11,6 +11,12 @@ Option Explicit
 ' 1.33.1 (WF2): words around a change found this many times cannot say which one is meant; the search stops there
 ' (each place costs a count of the paragraphs before it, so thousands of places kept Word busy for half an hour).
 Private Const FU_MAXHITS As Long = 50
+' 1.36.0 (M-FU2): the First Use window's volume and findings
+Private mFuItems As Collection
+Private mFuVol As String
+Private mFuFile As String
+Private mFuVols As String
+Private mFuDoc As Object
 
 ' Lists every acronym in the typed text with its count, where it is first used in running text (from the first Heading 1 on; not tables, headings, captions or the table of contents), whether it is spelled out there as "Words (ACR)", and its meaning from the team list (the Acronyms sheet, or an acronym list exported from the Stationkeeper app: setting AcronymList). Text only: pictures are not read. Changes nothing.
 Public Sub AcronymQuickCheck()
@@ -496,12 +502,6 @@ End Function
 ' The later answer wins. "fixed" is Fixed in Word. A format 1 file (the app before 4.197.0) is still read: its fixes
 ' are findings answered Fix.
 ' =====================================================================
-
-Private mFuItems As Collection
-Private mFuVol As String
-Private mFuFile As String
-Private mFuVols As String
-Private mFuDoc As Object
 
 ' The volume's findings for d, each with its answer. "" when loaded; "NO|why"; "VOLS|" & the volumes (vbTab between)
 ' when the volume cannot be told from the document's name.
