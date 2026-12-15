@@ -764,6 +764,11 @@ try {
         Check '1.19.0: one Ctrl+Z puts the cross-references back' ($xr -match '## undone: \[REF Scope \| (?!ZZ Xref)[^|]+ \| M\] \[PAGEREF \d+ \| (?!ZZ Xref)[^|]+ \| \]') $xr
         Check '1.19.0: the style holds when the fields update and the text changes' (($xr -match '## updated: \[REF Scope and limits \| ZZ Xref \| C\] \[PAGEREF \d+ \| ZZ Xref \| C\]') -and ($xr -match '## recheck: 2 cross-reference\(s\): 0 are not in ZZ Xref')) $xr
         Check '1.19.0: a paragraph style and a style the document lacks are refused with the reason' (($xr -match '## para: Heading 1 is a paragraph style\.') -and ($xr -match '## missing: The style No Such Style is not in this document\.')) $xr
+        # 12k2. 1.35.0 (app 4.194.0, FU2): Acronym Quick Check counts first use from the first Heading 1, as the app does.
+        $fu = RunW $word 'SKW_Test.TW_FirstUse135'
+        Write-Output "FIRSTUSE135: $fu"
+        Check '1.35.0: the cover and a caption spelling out KGS and KPO do not count: both are not spelled out at first use in running text' (($fu -match '\| KGS \| \d+ \| \d+ \| No') -and ($fu -match '\| KPO \| \d+ \| \d+ \| No') -and ($fu -notmatch 'ERROR')) $fu
+        Check '1.35.0: a term spelled out at its first use in the running text is Yes, and the report says where it counted from' (($fu -match '\| QRV \| 2 \| \d+ \| Yes') -and ($fu -match 'counted from "Introduction"')) $fu
         # 12l. 1.20.0: Stationkeeper Admins: one menu, the admin tools hidden from a person not on the workbook's list.
         $ad = RunW $word 'SKW_Test.TW_Admin' "$capStd|$admStd"
         Write-Output "ADMIN: $ad"

@@ -3583,3 +3583,46 @@ Bad:
     If Not d Is Nothing Then d.Close False
     SK_SetLinkFolder prevLink
 End Function
+
+' 1.35.0 (app 4.194.0, FU2): Acronym Quick Check counts first use as the app does: from the first Heading 1 (the
+' cover never counts; a Heading 1 over the table of contents is passed over), and never in the table of contents, a
+' caption (by its style or a SEQ field), a title or a heading. Fictional (Kestrel) words.
+Public Function TW_FirstUse135() As String
+    Dim d As Object, s As String, r As Object, stage As String
+    SKW_Quiet = True
+    On Error GoTo Bad
+    stage = "setup"
+    Set d = Documents.Add(Template:=ThisDocument.FullName)
+    d.TrackRevisions = False
+    d.Content.Delete
+    d.ActiveWindow.View.ShowFieldCodes = False
+    d.Content.InsertAfter "Kestrel Ground Station (KGS) proposal for the Kestrel Program Office (KPO)" & vbCr & _
+        "Contents" & vbCr & "TOCHERE" & vbCr & "Introduction" & vbCr & _
+        "Kestrel Program Office (KPO) review layout" & vbCr & _
+        "The KPO leads each review. The KGS links each site." & vbCr & _
+        "The Quick Response Vehicle (QRV) carries spares. The QRV is fast."
+    d.Paragraphs(1).Style = d.Styles(wdStyleTitle)
+    d.Paragraphs(2).Style = d.Styles(wdStyleHeading1)
+    d.Paragraphs(4).Style = d.Styles(wdStyleHeading1)
+    Set r = d.Paragraphs(5).Range
+    r.Collapse wdCollapseStart
+    r.InsertAfter "Figure "
+    r.Collapse wdCollapseEnd
+    d.Fields.Add r, wdFieldEmpty, "SEQ Figure \* ARABIC", False
+    Set r = d.Paragraphs(3).Range
+    r.MoveEnd wdCharacter, -1
+    r.Text = ""
+    d.TablesOfContents.Add Range:=r, UseHeadingStyles:=True
+    d.Fields.Update
+    stage = "check"
+    s = SKW_AcronymQuickCheck() & " ## " & ReportText()
+    CloseReport
+    d.Close SaveChanges:=0
+    TW_FirstUse135 = s
+    Exit Function
+Bad:
+    TW_FirstUse135 = s & " ## ERROR at " & stage & ": " & Err.Number & " " & Err.Description
+    On Error Resume Next
+    CloseReport
+    d.Close SaveChanges:=0
+End Function

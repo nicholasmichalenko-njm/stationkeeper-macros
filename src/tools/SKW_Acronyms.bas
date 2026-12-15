@@ -12,7 +12,7 @@ Option Explicit
 ' (each place costs a count of the paragraphs before it, so thousands of places kept Word busy for half an hour).
 Private Const FU_MAXHITS As Long = 50
 
-' Lists every acronym in the typed text with its count, where it is first used in running text (not tables or headings), whether it is spelled out there as "Words (ACR)", and its meaning from the team list (the Acronyms sheet, or an acronym list exported from the Stationkeeper app: setting AcronymList). Text only: pictures are not read. Changes nothing.
+' Lists every acronym in the typed text with its count, where it is first used in running text (from the first Heading 1 on; not tables, headings, captions or the table of contents), whether it is spelled out there as "Words (ACR)", and its meaning from the team list (the Acronyms sheet, or an acronym list exported from the Stationkeeper app: setting AcronymList). Text only: pictures are not read. Changes nothing.
 Public Sub AcronymQuickCheck()
     SKW_Show SKW_AcronymQuickCheck()
 End Sub
@@ -70,6 +70,66 @@ Private Function IsRoman(ByVal t As String) As Boolean
     IsRoman = True
 End Function
 
+' 1.35.0 (app 4.194.0, FU2; his answers of 2026-12-14, "First Heading 1" and "Neither counts"): where first use is
+' counted from, as the Stationkeeper app counts it. The first paragraph at outline level 1 (Heading 1) that is not in
+' the table of contents and does not head it; 0 when there is none (counted from the top).
+Private Function FuTextStart(ByVal d As Object) As Long
+    Dim p As Object, q As Object, n As Long
+    On Error GoTo none
+    For Each p In d.Paragraphs
+        n = n + 1
+        If n Mod 500 = 0 Then SKW_Status "Acronym quick check: finding the first Heading 1..."
+        If p.OutlineLevel = 1 Then
+            If Not FuInToc(d, p) Then
+                Set q = p.Next
+                Do While Not q Is Nothing
+                    If Len(Trim$(Replace(q.Range.Text, vbCr, ""))) > 0 Or FuInToc(d, q) Then Exit Do
+                    Set q = q.Next
+                Loop
+                If q Is Nothing Then FuTextStart = p.Range.Start: Exit Function
+                If Not FuInToc(d, q) Then FuTextStart = p.Range.Start: Exit Function
+            End If
+        End If
+    Next
+none:
+    FuTextStart = 0
+End Function
+
+' The report's words for where the count started.
+Private Function FuStartWords(ByVal d As Object, ByVal at As Long) As String
+    If at <= 0 Then FuStartWords = "no Heading 1 found: counted from the start": Exit Function
+    FuStartWords = "counted from """ & SKW_Excerpt(Replace(d.Range(at, at).Paragraphs(1).Range.Text, vbCr, ""), 60) & """"
+End Function
+
+' True in a table of contents or of figures, or a paragraph in a TOC style.
+Private Function FuInToc(ByVal d As Object, ByVal p As Object) As Boolean
+    Dim t As Object, i As Long, nm As String
+    On Error Resume Next
+    For Each t In d.TablesOfContents
+        If p.Range.Start >= t.Range.Start And p.Range.Start < t.Range.End Then FuInToc = True: Exit Function
+    Next
+    For Each t In d.TablesOfFigures
+        If p.Range.Start >= t.Range.Start And p.Range.Start < t.Range.End Then FuInToc = True: Exit Function
+    Next
+    nm = p.Style.NameLocal
+    For i = -28 To -20                                   ' wdStyleTOC9 to wdStyleTOC1
+        If nm = d.Styles(i).NameLocal Then FuInToc = True: Exit Function
+    Next
+End Function
+
+' True for a paragraph of the running text: not the table of contents, a caption (the Caption style or Word's
+' numbering, a SEQ field), a title or a subtitle. Headings and tables are told apart by the caller.
+Private Function FuRunningText(ByVal d As Object, ByVal p As Object) As Boolean
+    Dim fl As Object, nm As String
+    On Error Resume Next
+    If FuInToc(d, p) Then Exit Function
+    nm = p.Style.NameLocal
+    If nm = d.Styles(wdStyleCaption).NameLocal Or nm = d.Styles(wdStyleTitle).NameLocal Or nm = d.Styles(wdStyleSubtitle).NameLocal Then Exit Function
+    For Each fl In p.Range.Fields
+        If fl.Type = wdFieldSequence Then Exit Function
+    Next
+    FuRunningText = True
+End Function
 ' True when the acronym at r is written "Words (ACR)".
 Private Function DefinedHere(ByVal d As Object, ByVal r As Object) As Boolean
     Dim b As Object, a As Object
@@ -83,6 +143,7 @@ Public Function SKW_AcronymQuickCheck() As String
     Dim d As Object, msg As String, list As Object, ign As Collection, f As Object, t As String, info As Object, k As Variant
     Dim rows As New Collection, lastStart As Long, inTable As Boolean, heading As Boolean, e As Variant, n As Long
     Dim nTerms As Long, nNotDef As Long, nUnknown As Long, firstPg As String, defFirst As String, onList As String
+    Dim textStart As Long
     Set SKW_LastReport = Nothing
     msg = SKW_Begin("Acronym quick check", False)
     If Len(msg) > 0 Then SKW_AcronymQuickCheck = msg: Exit Function
@@ -90,6 +151,7 @@ Public Function SKW_AcronymQuickCheck() As String
     Set list = SKW_AcronymList()
     Set ign = SKW_Column("Ignore", "Text")
     Set info = CreateObject("Scripting.Dictionary")
+    textStart = FuTextStart(d)                   ' 1.35.0 (app 4.194.0, FU2): the cover and title pages never count
     ' term -> Array(count, first page (running text), defined at that first use, defined anywhere, first page anywhere)
     Set f = d.Content.Duplicate
     With f.Find
@@ -119,7 +181,8 @@ Public Function SKW_AcronymQuickCheck() As String
                 On Error Resume Next
                 heading = (f.Paragraphs(1).Format.OutlineLevel <= 9)
                 On Error GoTo 0
-                If Not inTable And Not heading Then
+                If Not inTable And Not heading And f.Start >= textStart Then heading = Not FuRunningText(d, f.Paragraphs(1))
+                If Not inTable And Not heading And f.Start >= textStart Then
                     e(1) = SKW_Page(f)
                     e(2) = IIf(DefinedHere(d, f), "Yes", "No")
                 End If
@@ -134,7 +197,7 @@ Public Function SKW_AcronymQuickCheck() As String
         e = info(k)
         nTerms = nTerms + 1
         firstPg = e(1): defFirst = e(2)
-        If Len(firstPg) = 0 Then firstPg = "only in tables or headings (first seen page " & e(4) & ")": defFirst = "-"
+        If Len(firstPg) = 0 Then firstPg = "only outside the running text (first seen page " & e(4) & ")": defFirst = "-"
         If list.Exists(k) Then onList = list(k) Else onList = "": nUnknown = nUnknown + 1
         If defFirst = "No" Then nNotDef = nNotDef + 1
         rows.Add SKW_Row(k, e(0), firstPg, defFirst & IIf(defFirst = "No" And e(3), " (spelled out later)", ""), _
@@ -143,7 +206,7 @@ Public Function SKW_AcronymQuickCheck() As String
     SKW_Finish
     SKW_Report "Acronym Quick Check (text only)", "Text only: pictures and images are not scanned, so acronyms inside them are not listed. " & _
         "For pictures, customer lists and the master database, use the Stationkeeper app. " & nTerms & " acronym(s); " & nNotDef & _
-        " not spelled out at their first use in running text (tables and headings do not count); " & nUnknown & " not on the team list (" & list.Count & _
+        " not spelled out at their first use in running text (" & FuStartWords(d, textStart) & "; tables, headings, captions, the table of contents, headers and footers do not count); " & nUnknown & " not on the team list (" & list.Count & _
         " meanings from the Acronyms sheet" & IIf(Len(SKW_Setting("AcronymList", "")) > 0, " and the app's export", "") & "). Changes nothing.", _
         Array("Acronym", "Uses", "First use in running text (page)", "Spelled out there", "On the team list", "Team meaning"), rows
     SKW_AcronymQuickCheck = nTerms & " acronym(s), " & nNotDef & " not spelled out at first use, " & nUnknown & " not on the team list (text only)."
