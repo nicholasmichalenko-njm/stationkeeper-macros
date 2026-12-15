@@ -97,3 +97,4 @@ Stationkeeper Tools by hand:
 5. Quick tools on a real document, with the app's Global Standards workbook chosen: Quick Caption Format (All Captions) and read the title and action caption columns for wrong splits; Caption Numbering Check, and compare a few findings with Alt+F9.
 
 Also look at: the forms at 100% and 150% display scaling, and a macro that shows its own form while the menu stays open.
+| Acronym Quick Check counts first use as the app does (1.35.0) | A fictional document: a title spelling out KGS and KPO, a Heading 1 Contents over a table of contents, a Heading 1 Introduction, a caption by its SEQ field spelling out KPO, then the text using KPO and KGS bare and spelling out QRV. KGS and KPO are not spelled out at their first use in running text; QRV is; the report says it counted from Introduction. **Not tested:** a localized Word (style names in another language); a very long document's time to find the first Heading 1 |
