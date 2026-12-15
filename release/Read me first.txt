@@ -1,4 +1,4 @@
-STATIONKEEPER MACROS 1.35.0
+STATIONKEEPER MACROS 1.36.0
 A menu and a bookshelf for the macros in a Word template. It never edits your code.
 
 1. TRY IT ON A COPY OF YOUR TEMPLATE FIRST.
@@ -80,6 +80,16 @@ STATIONKEEPER TOOLS (checks and fixes for Word documents)
    - 1.5.0 adds checks and fixes for acronyms at first use, the footer and marking (CUI),
      text that does not fit, titles that moved, pictures, colors, proofing language, links
      and table style. Fill in DeckFooterText, DeckMarking and DeckTableStyle on Settings.
+
+FIRST USE: A WINDOW BESIDE THE DOCUMENT, ONE SET OF ANSWERS WITH THE APP (1.36.0)
+   Needs Stationkeeper 4.197.0 or later. First Use (Acronyms) goes through the
+   first-use problems the app found in this volume, in reading order, while you
+   keep working in the document. Fix makes the change now as a tracked change;
+   Leave as it is keeps it; Back and Next move; Fix all answered Fix makes the
+   ones answered Fix in the app or here. An answer given here shows in the app,
+   and one given in the app shows here; the later one wins. Nothing is saved:
+   save the document yourself. Apply First-Use Fixes opens this window; the
+   type-a-number box is gone.
 
 ACRONYM QUICK CHECK COUNTS FIRST USE AS THE APP DOES (1.35.0)
    First use is counted from the first Heading 1, as Stationkeeper 4.194.0 counts it.

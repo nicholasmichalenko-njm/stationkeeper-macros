@@ -224,16 +224,9 @@ End Function
 ' still there, and makes the change as a tracked change. Text that changed since the check is skipped and listed.
 ' =====================================================================
 
-' Applies the spelled-out-at-first-use fixes the Stationkeeper app's First use review marked Fix, as tracked changes. Go through them one at a time (Apply, Skip, Apply the rest) or apply them all. Text that changed since the app's check is skipped and listed. One Ctrl+Z undoes it all.
+' Opens the First Use form (1.36.0; this name is kept for shortcuts made before).
 Public Sub ApplyFirstUseFixes()
-    Dim s As String
-    s = SKW_ApplyFirstUseFixes("")
-    If Left$(s, 3) = "NO|" Then
-        If SKW_IsQuiet() Then Exit Sub
-        If MsgBox(Mid$(s, 4) & vbCr & vbCr & "Run Acronym Quick Check (text only) now?", vbYesNo + vbQuestion, SKW_APP) = vbYes Then AcronymQuickCheck
-        Exit Sub
-    End If
-    SKW_Show s
+    FirstUse                                    ' 1.36.0 (M-FU2): the First Use form; its Fix all answered Fix applies them all
 End Sub
 
 ' The first_use_fixes.json for this document: in the Stationkeeper Data folder of the effort folder it sits in
@@ -373,51 +366,24 @@ Public Function SKW_ApplyFirstUseFixes(ByVal mode As String, Optional ByVal volu
     Dim r As Object, why As String, rows As New Collection, nApplied As Long, nSkipped As Long, nAlready As Long, nLeft As Long
     Dim track As Boolean, ans As String, restAll As Boolean, steps As Variant, stepAt As Long, i As Long, ok As Boolean
     Dim taken As New Collection, t As Variant, clash As Boolean, list As String, n As Long, firstOk As Boolean
+    Dim items As Collection, done As Object
     Set SKW_LastReport = Nothing
     If Documents.Count = 0 Then SKW_ApplyFirstUseFixes = "Open a document first.": Exit Function
     Set d = ActiveDocument
-    p = SKW_FirstUseFile(d)
-    If Len(p) = 0 Then
-        SKW_ApplyFirstUseFixes = "NO|No first-use answers from the Stationkeeper app for this document's effort. In the app, open Acronyms > " & _
-            "Our drafts, check the drafts, then First use... and answer Fix or Leave as it is; the fixes come here. " & _
-            "(Looked in the Stationkeeper Data folder of the effort's folder this document is in, and of the linked effort.)"
+    Set items = Nothing
+    msg = FuLoad(d, volume, vname, vol, items, p)
+    If Left$(msg, 5) = "VOLS|" Then
+        SKW_ApplyFirstUseFixes = "NO|The Stationkeeper app's first-use answers name no volume for " & d.Name & ". Pick its volume on the First Use form, or check this draft on Acronyms > First use in the app."
         Exit Function
     End If
-    On Error GoTo Unreadable
-    Set data = SKW_Json(SKW_ReadUtf8(p))           ' 1.33.1 (WF2): the tools' own reader, so a tools-only template compiles
-    If data Is Nothing Then GoTo Unreadable
-    If FuGet(data, "format") <> "1" Then GoTo Unreadable
-    Set vols = data("volumes")
-    On Error GoTo 0
-    ' Which volume: the one named, else the one whose draft is this file, else the only one, else ask.
-    If Len(volume) > 0 Then
-        If vols.Exists(volume) Then vname = volume
-    Else
-        For Each vk In vols.Keys
-            If LCase$(FuGet(vols(vk), "draft")) = LCase$(d.Name) Then vname = vk: Exit For
-        Next
-        If Len(vname) = 0 And vols.Count = 1 Then vname = vols.Keys()(0)
-        If Len(vname) = 0 And vols.Count > 1 And Not SKW_IsQuiet() Then
-            For Each vk In vols.Keys
-                n = n + 1
-                list = list & n & "  " & vk & " (checked " & FuGet(vols(vk), "checked") & ", " & FuGet(vols(vk), "draft") & ")" & vbCr
-            Next
-            ans = InputBox("Which volume is this document?" & vbCr & vbCr & list & vbCr & "Type the number.", "Apply First-Use Fixes", "1")
-            If IsNumeric(ans) Then
-                If CLng(ans) >= 1 And CLng(ans) <= vols.Count Then vname = vols.Keys()(CLng(ans) - 1)
-            End If
-            If Len(vname) = 0 Then SKW_ApplyFirstUseFixes = "Nothing was changed.": Exit Function
-        End If
-    End If
-    If Len(vname) = 0 Then
-        SKW_ApplyFirstUseFixes = "NO|The Stationkeeper app's first-use answers name no volume for " & d.Name & ". In the app, check this draft on Our drafts and open First use..."
-        Exit Function
-    End If
-    Set vol = vols(vname)
-    Set fixes = FuList(vol, "fixes")
+    If Len(msg) > 0 Then SKW_ApplyFirstUseFixes = msg: Exit Function
+    Set fixes = New Collection
+    For Each fx In items
+        If FuGet(fx, "answer") = "fix" Then fixes.Add fx
+    Next
     If fixes.Count = 0 Then
-        SKW_ApplyFirstUseFixes = "NO|No finding of " & vname & " is answered Fix in the Stationkeeper app (checked " & FuGet(vol, "checked") & ", " & _
-            FuGet(vol, "draft") & "). Answer them on Our drafts > First use..., then run this again."
+        SKW_ApplyFirstUseFixes = "NO|No finding of " & vname & " is answered Fix in the Stationkeeper app or on the First Use form (checked " & FuGet(vol, "checked") & ", " & _
+            FuGet(vol, "draft") & "). Answer them on Acronyms > First use in the app or on the First Use form, then run this again."
         Exit Function
     End If
     msg = SKW_Begin("Apply first-use fixes", True)
@@ -468,14 +434,7 @@ Public Function SKW_ApplyFirstUseFixes(ByVal mode As String, Optional ByVal volu
                 If stepAt <= UBound(steps) Then ans = Trim$(steps(stepAt)) Else ans = ""
                 stepAt = stepAt + 1
             Else
-                Application.ScreenUpdating = True
-                r.Select
-                ActiveWindow.ScrollIntoView r, True
-                ans = InputBox(FuKind(FuGet(fx, "kind")) & ": " & FuGet(fx, "term") & IIf(Len(FuGet(fx, "definition")) > 0, " (" & FuGet(fx, "definition") & ")", "") & vbCr & vbCr & _
-                    "Change """ & Left$(item(1), 120) & """" & vbCr & "to """ & Left$(item(2), 120) & """" & vbCr & vbCr & _
-                    "1  Apply" & vbCr & "2  Skip" & vbCr & "3  Apply this and the rest" & vbCr & vbCr & "Type the number. Cancel stops; what was applied stays.", _
-                    "Apply First-Use Fixes", "1")
-                Application.ScreenUpdating = False
+                ans = "1"                       ' 1.36.0 (M-FU2): the type-a-number box is gone; one at a time is the First Use form
             End If
             Select Case ans
                 Case "1": ok = True
@@ -490,11 +449,18 @@ Public Function SKW_ApplyFirstUseFixes(ByVal mode As String, Optional ByVal volu
         If ok Then
             FuApply d, r, item(1), item(2)
             nApplied = nApplied + 1
+            If done Is Nothing Then Set done = CreateObject("Scripting.Dictionary")
+            done(FuGet(fx, "key")) = 1
         End If
     Next
     n = plan.Count - nApplied - nLeft          ' not reached when stopped
     d.TrackRevisions = track
     SKW_Finish
+    If Not done Is Nothing Then                 ' 1.36.0 (M-FU2): Fixed in Word, kept for the app
+        For Each t In done.Keys
+            If Len(t) > 0 Then FuRecord p, vname, CStr(t), "fixed"
+        Next
+    End If
     If rows.Count > 0 Then
         SKW_Report "Apply First-Use Fixes", "The first-use fixes the Stationkeeper app's First use review marked Fix for " & vname & _
             " (checked " & FuGet(vol, "checked") & ", " & FuGet(vol, "draft") & ") that were not applied to " & d.Name & ", and why. " & _
@@ -519,3 +485,323 @@ Fail:
     SKW_Finish
     SKW_ApplyFirstUseFixes = "Stopped: " & msg & ". Press Ctrl+Z to undo what was done."
 End Function
+
+' =====================================================================
+' 1.36.0 (M-FU2; app 4.197.0, FU4): one set of first-use answers, in the app or in Word. The app writes every finding
+' of a volume with its answer to first_use_fixes.json (format 2):
+'   {"format": 2, "volumes": {"<volume>": {"draft", "checked", "findings": [{"key", "term", "definition", "kind",
+'     "para", "where", "edits", "answer": "fix" | "leave" | "fixed" | "", "answered": "yyyy-mm-dd hh:nn:ss"}]}}}
+' The First Use form writes its answers to first_use_word.json beside it, never to the app's file:
+'   {"format": 1, "volumes": {"<volume>": {"answers": {"<key>": {"answer", "at"}}}}}
+' The later answer wins. "fixed" is Fixed in Word. A format 1 file (the app before 4.197.0) is still read: its fixes
+' are findings answered Fix.
+' =====================================================================
+
+Private mFuItems As Collection
+Private mFuVol As String
+Private mFuFile As String
+Private mFuVols As String
+Private mFuDoc As Object
+
+' The volume's findings for d, each with its answer. "" when loaded; "NO|why"; "VOLS|" & the volumes (vbTab between)
+' when the volume cannot be told from the document's name.
+Private Function FuLoad(ByVal d As Object, ByVal volume As String, ByRef vname As String, ByRef vol As Object, _
+                        ByRef items As Collection, ByRef p As String) As String
+    Dim data As Object, vols As Object, vk As Variant, f As Object, lst As Collection, fmt As String, wa As Object, w As Object
+    Dim names As String, x As Object
+    Set items = New Collection
+    p = SKW_FirstUseFile(d)
+    If Len(p) = 0 Then
+        FuLoad = "NO|No first-use answers from the Stationkeeper app for this document's effort. In the app, open Acronyms > " & _
+            "First use and pick the volume; its findings come here. " & _
+            "(Looked in the Stationkeeper Data folder of the effort's folder this document is in, and of the linked effort.)"
+        Exit Function
+    End If
+    On Error GoTo Unreadable
+    Set data = SKW_Json(SKW_ReadUtf8(p))
+    If data Is Nothing Then GoTo Unreadable
+    fmt = FuGet(data, "format")
+    If fmt <> "1" And fmt <> "2" Then GoTo Unreadable
+    Set vols = data("volumes")
+    On Error GoTo 0
+    If Len(volume) > 0 Then
+        If vols.Exists(volume) Then vname = volume
+    Else
+        For Each vk In vols.Keys
+            If LCase$(FuGet(vols(vk), "draft")) = LCase$(d.Name) Then vname = vk: Exit For
+        Next
+        If Len(vname) = 0 And vols.Count = 1 Then vname = vols.Keys()(0)
+    End If
+    If Len(vname) = 0 Then
+        For Each vk In vols.Keys
+            names = names & IIf(Len(names) > 0, vbTab, "") & vk
+        Next
+        FuLoad = "VOLS|" & names
+        Exit Function
+    End If
+    Set vol = vols(vname)
+    Set wa = FuWordAnswers(p, vname)
+    If fmt = "1" Then Set lst = FuList(vol, "fixes") Else Set lst = FuList(vol, "findings")
+    For Each f In lst
+        Set x = CreateObject("Scripting.Dictionary")
+        For Each vk In f.Keys
+            If IsObject(f(vk)) Then Set x(vk) = f(vk) Else x(vk) = f(vk)
+        Next
+        If fmt = "1" Then
+            x("answer") = "fix": x("answered") = FuGet(vol, "checked")
+            x("key") = FuGet(f, "kind") & "|" & FuGet(f, "term") & "|" & FuNorm(FuGet(f, "where"))
+        End If
+        x("from") = IIf(Len(FuGet(x, "answer")) > 0, "app", "")
+        If wa.Exists(FuGet(x, "key")) Then
+            Set w = wa(FuGet(x, "key"))
+            If FuGet(w, "at") > FuGet(x, "answered") Or Len(FuGet(x, "answer")) = 0 Then
+                x("answer") = FuGet(w, "answer"): x("answered") = FuGet(w, "at"): x("from") = "word"
+            End If
+        End If
+        items.Add x
+    Next
+    Exit Function
+Unreadable:
+    FuLoad = "NO|The first-use answers file cannot be read (" & p & "). Open Acronyms > First use in the Stationkeeper app again to write it."
+End Function
+
+' The app's key for a finding: kind|term|the words around it, lower case, punctuation but brackets made spaces.
+Private Function FuNorm(ByVal s As String) As String
+    Dim re As Object
+    Set re = CreateObject("VBScript.RegExp")
+    re.Global = True
+    re.Pattern = "[^\w\s()]"
+    s = LCase$(re.Replace(s, " "))
+    re.Pattern = "\s+"
+    FuNorm = Trim$(re.Replace(s, " "))
+End Function
+
+Private Function FuWordPath(ByVal p As String) As String
+    FuWordPath = Left$(p, InStrRev(p, "\")) & "first_use_word.json"
+End Function
+
+' The First Use form's answers for the volume: key -> {"answer", "at"}.
+Private Function FuWordAnswers(ByVal p As String, ByVal vname As String) As Object
+    Dim data As Object, wp As String
+    Set FuWordAnswers = CreateObject("Scripting.Dictionary")
+    wp = FuWordPath(p)
+    On Error GoTo Done
+    If Len(Dir$(wp)) = 0 Then Exit Function
+    Set data = SKW_Json(SKW_ReadUtf8(wp))
+    If data Is Nothing Then Exit Function
+    If Not data("volumes").Exists(vname) Then Exit Function
+    If TypeName(data("volumes")(vname)("answers")) = "Dictionary" Then Set FuWordAnswers = data("volumes")(vname)("answers")
+Done:
+End Function
+
+Private Function FuQ(ByVal s As String) As String
+    Dim i As Long, c As String, o As String
+    For i = 1 To Len(s)
+        c = Mid$(s, i, 1)
+        Select Case AscW(c)
+            Case 34: o = o & "\"""
+            Case 92: o = o & "\\"
+            Case 10: o = o & "\n"
+            Case 13: o = o & "\r"
+            Case 9: o = o & "\t"
+            Case 0 To 31: o = o & "\u" & Right$("000" & Hex$(AscW(c)), 4)
+            Case Else: o = o & c
+        End Select
+    Next
+    FuQ = """" & o & """"
+End Function
+
+' Keeps one answer given in Word, in first_use_word.json beside the app's file. The app's file is never written here.
+Private Function FuRecord(ByVal p As String, ByVal vname As String, ByVal k As String, ByVal ans As String) As Boolean
+    Dim data As Object, vols As Object, wp As String, vk As Variant, ak As Variant, s As String, a As Object, first As Boolean
+    Dim answers As Object, one As Object, firstA As Boolean
+    If Len(p) = 0 Or Len(k) = 0 Then Exit Function
+    wp = FuWordPath(p)
+    On Error Resume Next
+    If Len(Dir$(wp)) > 0 Then Set data = SKW_Json(SKW_ReadUtf8(wp))
+    On Error GoTo Fail
+    Set vols = CreateObject("Scripting.Dictionary")
+    If Not data Is Nothing Then
+        If TypeName(data("volumes")) = "Dictionary" Then Set vols = data("volumes")
+    End If
+    If Not vols.Exists(vname) Then
+        Set a = CreateObject("Scripting.Dictionary")
+        Set a("answers") = CreateObject("Scripting.Dictionary")
+        Set vols(vname) = a
+    End If
+    Set answers = vols(vname)("answers")
+    Set one = CreateObject("Scripting.Dictionary")
+    one("answer") = ans: one("at") = Format$(Now, "yyyy-mm-dd hh:nn:ss")
+    Set answers(k) = one
+    s = "{""format"": 1, ""volumes"": {"
+    For Each vk In vols.Keys
+        s = s & IIf(first, ", ", "") & FuQ(CStr(vk)) & ": {""answers"": {"
+        first = True
+        Set answers = vols(vk)("answers")
+        firstA = False
+        For Each ak In answers.Keys
+            s = s & IIf(firstA, ", ", "") & FuQ(CStr(ak)) & ": {""answer"": " & FuQ(FuGet(answers(ak), "answer")) & _
+                ", ""at"": " & FuQ(FuGet(answers(ak), "at")) & "}"
+            firstA = True
+        Next
+        s = s & "}}"
+    Next
+    s = s & "}}"
+    SKW_WriteUtf8 wp, s
+    FuRecord = True
+    Exit Function
+Fail:
+End Function
+
+' ---- The First Use form's steps (frmSKWFirstUse calls these; the tests call them too) ----
+
+' Loads the document's findings. "" when loaded; "VOLS|..." to pick a volume; "NO|why".
+Public Function SKW_FuOpen(ByVal volume As String) As String
+    Dim vol As Object, vname As String
+    Set mFuItems = New Collection
+    mFuVol = "": mFuFile = "": mFuVols = ""
+    If Documents.Count = 0 Then SKW_FuOpen = "NO|Open a document first.": Exit Function
+    Set mFuDoc = ActiveDocument
+    SKW_FuOpen = FuLoad(mFuDoc, volume, vname, vol, mFuItems, mFuFile)
+    If Left$(SKW_FuOpen, 5) = "VOLS|" Then mFuVols = Mid$(SKW_FuOpen, 6)
+    mFuVol = vname
+End Function
+
+Public Function SKW_FuVolume() As String
+    SKW_FuVolume = mFuVol
+End Function
+
+Public Function SKW_FuCount() As Long
+    If Not mFuItems Is Nothing Then SKW_FuCount = mFuItems.Count
+End Function
+
+' Finding i (from 1): a Dictionary with term, definition, kind, where, edits, answer.
+Public Function SKW_FuItem(ByVal i As Long) As Object
+    If i >= 1 And i <= SKW_FuCount() Then Set SKW_FuItem = mFuItems(i)
+End Function
+
+Public Function SKW_FuKindWords(ByVal i As Long) As String
+    If Not SKW_FuItem(i) Is Nothing Then SKW_FuKindWords = FuKind(FuGet(SKW_FuItem(i), "kind"))
+End Function
+
+Public Function SKW_FuAnswerWords(ByVal i As Long) As String
+    Dim x As Object
+    Set x = SKW_FuItem(i)
+    If x Is Nothing Then Exit Function
+    Select Case FuGet(x, "answer")
+        Case "fix": SKW_FuAnswerWords = "Fix"
+        Case "leave": SKW_FuAnswerWords = "Leave as it is"
+        Case "fixed": SKW_FuAnswerWords = "Fixed in Word"
+        Case Else: SKW_FuAnswerWords = "Not answered yet"
+    End Select
+    If Len(FuGet(x, "answer")) > 0 Then SKW_FuAnswerWords = SKW_FuAnswerWords & IIf(FuGet(x, "from") = "word", " (in Word)", " (in the app)")
+End Function
+
+' The change finding i makes, in words: each edit as "find" becomes "replace".
+Public Function SKW_FuChange(ByVal i As Long) As String
+    Dim e As Object, s As String
+    If SKW_FuItem(i) Is Nothing Then Exit Function
+    For Each e In FuList(SKW_FuItem(i), "edits")
+        s = s & IIf(Len(s) > 0, vbCr, "") & """" & Left$(FuGet(e, "find"), 80) & """ becomes """ & Left$(FuGet(e, "replace"), 80) & """"
+    Next
+    SKW_FuChange = s
+End Function
+
+' Scrolls to finding i and selects it. "" when found, else why it is left.
+Public Function SKW_FuShow(ByVal i As Long) As String
+    Dim r As Object, why As String, edits As Collection
+    If SKW_FuItem(i) Is Nothing Or mFuDoc Is Nothing Then Exit Function
+    Set edits = FuList(SKW_FuItem(i), "edits")
+    If edits.Count = 0 Then SKW_FuShow = "Nothing to find for this one.": Exit Function
+    On Error Resume Next
+    Set r = FuLocate(mFuDoc, edits(1), why)
+    If r Is Nothing Then
+        If why = "already" Then SKW_FuShow = "Already done here." Else SKW_FuShow = "The text here changed since the app's check, so this one is left as it is."
+        Exit Function
+    End If
+    If Not SKW_IsQuiet() Then
+        r.Select
+        mFuDoc.ActiveWindow.ScrollIntoView r, True
+    End If
+End Function
+
+' Fix: makes finding i's change now, as tracked changes, and keeps Fixed in Word. Says what was done.
+Public Function SKW_FuFix(ByVal i As Long) As String
+    Dim x As Object, e As Object, r As Object, why As String, plan As New Collection, item As Variant, track As Boolean, msg As String
+    Dim n As Long, done As Long, first As Boolean
+    Set x = SKW_FuItem(i)
+    If x Is Nothing Then Exit Function
+    first = True
+    For Each e In FuList(x, "edits")
+        Set r = Nothing
+        Set r = FuLocate(mFuDoc, e, why)
+        If r Is Nothing Then
+            If why = "already" Then
+                done = done + 1
+            ElseIf first And FuGet(x, "kind") = "before" Then
+                SKW_FuFix = "Not fixed: the text where it is first used changed since the app's check. Fix it by hand, or check the draft again in the app."
+                Exit Function
+            End If
+        Else
+            plan.Add Array(r, FuGet(e, "find"), FuGet(e, "replace"))
+        End If
+        first = False
+    Next
+    If plan.Count = 0 And done = 0 Then SKW_FuFix = "Not fixed: the text here changed since the app's check.": Exit Function
+    If plan.Count > 0 Then
+        msg = SKW_Begin("First Use: fix " & FuGet(x, "term"), True)
+        If Len(msg) > 0 Then SKW_FuFix = msg: Exit Function
+        track = mFuDoc.TrackRevisions
+        On Error GoTo Fail
+        mFuDoc.TrackRevisions = True
+        For Each item In plan
+            FuApply mFuDoc, item(0), item(1), item(2)
+            n = n + 1
+        Next
+        mFuDoc.TrackRevisions = track
+        SKW_Finish
+    End If
+    x("answer") = "fixed": x("from") = "word"
+    FuRecord mFuFile, mFuVol, FuGet(x, "key"), "fixed"
+    SKW_FuFix = "Fixed: " & n & " tracked change(s)" & IIf(done > 0, ", " & done & " already done", "") & "."
+    Exit Function
+Fail:
+    msg = Err.Description
+    On Error Resume Next
+    mFuDoc.TrackRevisions = track
+    SKW_Finish
+    SKW_FuFix = "Stopped: " & msg
+End Function
+
+' Leave as it is: kept for the app too.
+Public Function SKW_FuLeave(ByVal i As Long) As String
+    Dim x As Object
+    Set x = SKW_FuItem(i)
+    If x Is Nothing Then Exit Function
+    x("answer") = "leave": x("from") = "word"
+    If FuRecord(mFuFile, mFuVol, FuGet(x, "key"), "leave") Then SKW_FuLeave = "Left as it is." Else SKW_FuLeave = "Left as it is here; the answer could not be kept for the app."
+End Function
+
+' Fix all answered Fix: the ones answered Fix (in the app or here), one tracked change each.
+Public Function SKW_FuFixAll() As String
+    Dim i As Long, n As Long, s As String, r As String
+    For i = 1 To SKW_FuCount()
+        If FuGet(SKW_FuItem(i), "answer") = "fix" Then
+            r = SKW_FuFix(i)
+            If Left$(r, 6) = "Fixed:" Then n = n + 1 Else s = s & vbCr & FuGet(SKW_FuItem(i), "term") & ": " & r
+        End If
+    Next
+    SKW_FuFixAll = n & " finding(s) answered Fix are fixed as tracked changes." & s
+End Function
+
+' Opens the First Use form beside the document (it stays open while you work in the document).
+Public Sub FirstUse()
+    Dim s As String
+    s = SKW_FuOpen("")
+    If Left$(s, 3) = "NO|" Then
+        If SKW_IsQuiet() Then Exit Sub
+        If MsgBox(Mid$(s, 4) & vbCr & vbCr & "Run Acronym Quick Check (text only) now?", vbYesNo + vbQuestion, SKW_APP) = vbYes Then AcronymQuickCheck
+        Exit Sub
+    End If
+    frmSKWFirstUse.Show vbModeless
+End Sub

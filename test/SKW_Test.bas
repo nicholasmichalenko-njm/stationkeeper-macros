@@ -3505,7 +3505,7 @@ Public Function TW_FirstUse(ByVal arg As String) As String
     Set d = FuTestDoc(eff & "\Elsewhere\Kestrel notes.docx")
     before = FuTestText(d)
     r = SKW_ApplyFirstUseFixes("all")
-    s = "none: " & Left$(r, 3) & " offers=" & (InStr(r, "Our drafts") > 0) & " same=" & (FuTestText(d) = before) & " revs=" & d.Revisions.Count
+    s = "none: " & Left$(r, 3) & " offers=" & (InStr(r, "Acronyms > First use") > 0) & " same=" & (FuTestText(d) = before) & " revs=" & d.Revisions.Count
     d.Close False
     fso.CreateFolder dataDir
     j = "{""format"": 1, ""written"": ""2026-12-07 12:00"", ""volumes"": {" & _
@@ -3580,6 +3580,85 @@ Public Function TW_FirstUse(ByVal arg As String) As String
 Bad:
     TW_FirstUse = s & " ## ERROR at " & stage & ": " & Err.Number & " " & Err.Description
     On Error Resume Next
+    If Not d Is Nothing Then d.Close False
+    SK_SetLinkFolder prevLink
+End Function
+
+' 1.36.0 (M-FU2; app 4.197.0, FU4): the First Use window and one set of answers with the app. The app's file is format 2
+' (every finding with its key and answer); the window writes first_use_word.json beside it and never the app's file; the
+' later answer wins. Fictional (Kestrel) words.
+Private Function FuTestFind(ByVal k As String, ByVal term As String, ByVal dfn As String, ByVal kind As String, ByVal para As Long, _
+                            ByVal edits As String, ByVal ans As String, ByVal at As String) As String
+    FuTestFind = "{""key"": """ & k & """, ""term"": """ & term & """, ""definition"": """ & dfn & """, ""kind"": """ & kind & _
+        """, ""para"": " & para & ", ""where"": ""words around " & term & """, ""edits"": [" & edits & "], ""answer"": """ & ans & _
+        """, ""answered"": """ & at & """}"
+End Function
+
+Public Function TW_FirstUse136(ByVal arg As String) As String
+    Dim s As String, stage As String, fso As Object, eff As String, dataDir As String, j As String, d As Object, appBefore As String
+    Dim prevLink As String, w As String
+    SKW_Quiet = True
+    On Error GoTo Bad
+    stage = "setup"
+    prevLink = SK_LinkFolder()
+    SK_SetLinkFolder ""
+    Set fso = CreateObject("Scripting.FileSystemObject")
+    eff = arg & "\Kestrel Form"
+    If fso.FolderExists(eff) Then fso.DeleteFolder eff, True
+    fso.CreateFolder eff: fso.CreateFolder eff & "\Drafts"
+    dataDir = eff & "\Stationkeeper Data"
+    fso.CreateFolder dataDir
+    j = "{""format"": 2, ""written"": ""2026-12-15 10:00"", ""volumes"": {""Volume 1"": {""draft"": ""Kestrel Volume 1.docx"", " & _
+        """checked"": ""2026-12-15 10:00"", ""findings"": [" & _
+        FuTestFind("before|KRI|k1", "KRI", "Kestrel Range Instrument", "before", 1, _
+            FuTestEdit(1, "The KRI records each pass", "KRI", "Kestrel Range Instrument (KRI)") & ", " & _
+            FuTestEdit(2, "Each Kestrel Range Instrument (KRI) is checked", "Kestrel Range Instrument (KRI)", "KRI"), "fix", "2026-12-15 10:00:00") & ", " & _
+        FuTestFind("once|FDL|f1", "FDL", "field data log", "once", 4, _
+            FuTestEdit(4, "The field data log (FDL) is kept", "field data log (FDL)", "field data log"), "", "") & ", " & _
+        FuTestFind("again|SPB|s1", "SPB", "Survey Planning Board", "again", 5, _
+            FuTestEdit(5, "The SPB reviews the Survey Planning Board (SPB) notes.", "Survey Planning Board (SPB)", "SPB"), "leave", "2026-12-15 10:00:00") & _
+        "]}}}"
+    SKW_WriteUtf8 dataDir & "\first_use_fixes.json", j
+    SKW_WriteUtf8 dataDir & "\first_use_word.json", "{""format"": 1, ""volumes"": {""Volume 1"": {""answers"": {""again|SPB|s1"": {""answer"": ""fix"", ""at"": ""2026-12-15 11:00:00""}}}}}"
+    appBefore = SKW_ReadUtf8(dataDir & "\first_use_fixes.json")
+    Set d = FuTestDoc(eff & "\Drafts\Kestrel Volume 1.docx")
+    stage = "open"
+    s = "open: [" & SKW_FuOpen("") & "] vol=" & SKW_FuVolume()
+    Load frmSKWFirstUse
+    s = s & " ## first: " & frmSKWFirstUse.TestState()
+    stage = "next"
+    s = s & " ## next: " & frmSKWFirstUse.TestPress("next")
+    stage = "leave"
+    s = s & " ## leave: " & frmSKWFirstUse.TestPress("leave")
+    w = SKW_ReadUtf8(dataDir & "\first_use_word.json")
+    s = s & " ## wordleave=" & (InStr(w, """once|FDL|f1"": {""answer"": ""leave""") > 0) & " textsame=" & (d.Revisions.Count = 0)
+    stage = "fix"
+    frmSKWFirstUse.TestPress "back"
+    s = s & " ## back: " & frmSKWFirstUse.TestPress("back")
+    s = s & " ## fix: " & frmSKWFirstUse.TestPress("fix") & " revs=" & (d.Revisions.Count > 0)
+    stage = "all"
+    s = s & " ## all: " & frmSKWFirstUse.TestPress("all")
+    w = SKW_ReadUtf8(dataDir & "\first_use_word.json")
+    s = s & " ## wordfixed=" & (InStr(w, """before|KRI|k1"": {""answer"": ""fixed""") > 0) & "," & (InStr(w, """again|SPB|s1"": {""answer"": ""fixed""") > 0)
+    s = s & " ## appsame=" & (SKW_ReadUtf8(dataDir & "\first_use_fixes.json") = appBefore)
+    s = s & " ## brand: " & frmSKWFirstUse.TestBrand()
+    Unload frmSKWFirstUse
+    stage = "accept"
+    d.Revisions.AcceptAll
+    s = s & " ## text=[" & FuTestText(d) & "]"
+    d.Close False
+    stage = "again"
+    Set d = FuTestDoc(eff & "\Drafts\Kestrel Volume 1.docx")
+    SKW_FuOpen ""
+    s = s & " ## reopened: " & SKW_FuAnswerWords(1) & " / " & SKW_FuAnswerWords(2) & " / " & SKW_FuAnswerWords(3)
+    d.Close False
+    SK_SetLinkFolder prevLink
+    TW_FirstUse136 = s
+    Exit Function
+Bad:
+    TW_FirstUse136 = s & " ## ERROR at " & stage & ": " & Err.Number & " " & Err.Description
+    On Error Resume Next
+    Unload frmSKWFirstUse
     If Not d Is Nothing Then d.Close False
     SK_SetLinkFolder prevLink
 End Function
