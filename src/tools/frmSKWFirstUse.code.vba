@@ -104,7 +104,7 @@ Private Sub UserForm_Initialize()
         cboVol.Enabled = False
     End If
     mBusy = False
-    Go 1
+    ShowAt 1
 End Sub
 
 Private Sub UserForm_Activate()
@@ -116,11 +116,11 @@ Private Sub cboVol_Change()
     If mBusy Or cboVol.ListIndex < 0 Then Exit Sub
     lblStatus.Caption = ""
     If Left$(SKW_FuOpen(cboVol.Value), 3) = "NO|" Then lblStatus.Caption = "That volume's findings could not be read."
-    Go 1
+    ShowAt 1
 End Sub
 
 ' Shows finding i and takes the document to it.
-Private Sub Go(ByVal i As Long)
+Private Sub ShowAt(ByVal i As Long)
     Dim x As Object, n As Long, why As String
     n = SKW_FuCount()
     If i < 1 Then i = 1
@@ -147,27 +147,27 @@ End Sub
 
 Private Sub btnFix_Click()
     lblStatus.Caption = SKW_FuFix(mAt)
-    If mAt < SKW_FuCount() Then Go mAt + 1 Else Go mAt
+    If mAt < SKW_FuCount() Then ShowAt mAt + 1 Else ShowAt mAt
 End Sub
 
 Private Sub btnLeave_Click()
     lblStatus.Caption = SKW_FuLeave(mAt)
-    If mAt < SKW_FuCount() Then Go mAt + 1 Else Go mAt
+    If mAt < SKW_FuCount() Then ShowAt mAt + 1 Else ShowAt mAt
 End Sub
 
 Private Sub btnBack_Click()
     lblStatus.Caption = ""
-    Go mAt - 1
+    ShowAt mAt - 1
 End Sub
 
 Private Sub btnNext_Click()
     lblStatus.Caption = ""
-    Go mAt + 1
+    ShowAt mAt + 1
 End Sub
 
 Private Sub btnAll_Click()
     lblStatus.Caption = Replace(SKW_FuFixAll(), vbCr, "  ")
-    Go mAt
+    ShowAt mAt
 End Sub
 
 Private Sub btnClose_Click()
