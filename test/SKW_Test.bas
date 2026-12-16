@@ -3864,6 +3864,35 @@ Bad:
     d.Close SaveChanges:=0
 End Function
 
+' 1.40.0 (app 4.211.0, the first-use golden test): Quick Check reads a plural as a use (RFPs is RFP), keeps the earliest
+' first use although plurals are found in a later pass, takes "(SOWs)" as spelled out, and Find takes Word's own line
+' break, non-breaking hyphen and tab in the app's edits. Fictional Kestrel text.
+Public Function TW_Plural140() As String
+    Dim d As Object, s As String, stage As String
+    SKW_Quiet = True
+    On Error GoTo Bad
+    stage = "setup"
+    Set d = Documents.Add(Template:=ThisDocument.FullName)
+    d.TrackRevisions = False
+    d.Content.Delete
+    AddPara d, "Introduction", "Heading 1"
+    AddPara d, "We read the KRFPs closely."
+    AddPara d, "The Kestrel Request for Proposal (KRFP) asks for a plan. Each KRFP is long."
+    AddPara d, "The Kestrel Statements of Work (KSOWs) name each task. Each KSOW is priced."
+    stage = "check"
+    s = "find: " & SKW_FuFindText("a" & Chr$(11) & "b" & Chr$(30) & "c" & vbTab & "d^e")
+    s = s & " ## " & SKW_AcronymQuickCheck() & " ## " & ReportText()
+    CloseReport
+    d.Close SaveChanges:=0
+    TW_Plural140 = s
+    Exit Function
+Bad:
+    TW_Plural140 = s & " ## ERROR at " & stage & ": " & Err.Number & " " & Err.Description
+    On Error Resume Next
+    CloseReport
+    d.Close SaveChanges:=0
+End Function
+
 Public Function TW_FrontLists138() As String
     Dim d As Object, s As String, stage As String
     SKW_Quiet = True

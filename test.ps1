@@ -786,6 +786,12 @@ try {
         Check '1.39.0: the word rule takes ConMon, DevSecOps, PoP, SoW and FedRAMP and leaves PowerPoint, McKay, ThE and DOD' ($mx -match '^words: TrueTrueTrueTrueTrueFalseFalseFalseFalse') $mx
         Check '1.39.0: Quick Check lists ConMon twice, spelled out at its first use, and DevSecOps, DoD and PoP' (($mx -match '\| ConMon \| 2 \| \d+ \| Yes') -and ($mx -match '\| DevSecOps \| 1 \|') -and ($mx -match '\| DoD \| 1 \|') -and ($mx -match '\| PoP \| 1 \|') -and ($mx -notmatch 'ERROR')) $mx
         Check '1.39.0: PowerPoint, JavaScript, McKay, DeVos and ThE are not listed' (($mx -notmatch '\| (PowerPoint|JavaScript|McKay|DeVos|ThE) \|')) $mx
+        # 12k5. 1.40.0 (app 4.211.0, the first-use golden test): plurals are uses, the earliest first use is kept, Find takes Word's own characters.
+        $pl = RunW $word 'SKW_Test.TW_Plural140'
+        Write-Output "PLURAL140: $pl"
+        Check '1.40.0: the app edits find Word line breaks, non-breaking hyphens and tabs' ($pl -match '^find: a\^lb\^~c\^td\^\^e') $pl
+        Check '1.40.0: KRFPs before the spelled-out KRFP is its first use, not spelled out there; all three are uses' (($pl -match '\| KRFP \| 3 \| \d+ \| No \(spelled out later\)') -and ($pl -notmatch 'ERROR')) $pl
+        Check '1.40.0: Statements of Work (KSOWs) spells KSOW out at its first use' (($pl -match '\| KSOW \| 2 \| \d+ \| Yes') -and ($pl -notmatch '\| KRFPs \|') -and ($pl -notmatch '\| KSOWs \|')) $pl
         # 12l. 1.20.0: Stationkeeper Admins: one menu, the admin tools hidden from a person not on the workbook's list.
         $ad = RunW $word 'SKW_Test.TW_Admin' "$capStd|$admStd"
         Write-Output "ADMIN: $ad"

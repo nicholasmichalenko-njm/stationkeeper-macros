@@ -1,4 +1,4 @@
-STATIONKEEPER MACROS 1.39.0
+STATIONKEEPER MACROS 1.40.0
 A menu and a bookshelf for the macros in a Word template. It never edits your code.
 
 1. TRY IT ON A COPY OF YOUR TEMPLATE FIRST.
@@ -80,6 +80,12 @@ STATIONKEEPER TOOLS (checks and fixes for Word documents)
    - 1.5.0 adds checks and fixes for acronyms at first use, the footer and marking (CUI),
      text that does not fit, titles that moved, pictures, colors, proofing language, links
      and table style. Fill in DeckFooterText, DeckMarking and DeckTableStyle on Settings.
+
+PLURALS COUNT IN THE ACRONYM QUICK CHECK (1.40.0)
+   Goes with Stationkeeper 4.211.0. "The RFPs" before "Request for
+   Proposal (RFP)" is now the first use of RFP (it was missed), and
+   "(SOWs)" spells SOW out. First Use finds its place around a line
+   break, a non-breaking hyphen or a tab.
 
 MIXED-CASE TERMS: CONMON, DEVSECOPS, DOD, POP (1.39.0)
    Goes with Stationkeeper 4.210.0. Acronym Quick Check also finds terms

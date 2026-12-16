@@ -390,7 +390,7 @@ Public Function SKW_AcronymQuickCheck() As String
     Dim d As Object, msg As String, list As Object, ign As Collection, f As Object, t As String, info As Object, k As Variant
     Dim rows As New Collection, lastStart As Long, inTable As Boolean, heading As Boolean, e As Variant, n As Long
     Dim nTerms As Long, nNotDef As Long, nUnknown As Long, firstPg As String, defFirst As String, onList As String
-    Dim textStart As Long, lists As Object, nList As Long, pass As Long, ok As Boolean
+    Dim textStart As Long, lists As Object, nList As Long, pass As Long, ok As Boolean, g As Object
     Set SKW_LastReport = Nothing
     msg = SKW_Begin("Acronym quick check", False)
     If Len(msg) > 0 Then SKW_AcronymQuickCheck = msg: Exit Function
@@ -400,12 +400,15 @@ Public Function SKW_AcronymQuickCheck() As String
     Set info = CreateObject("Scripting.Dictionary")
     Set lists = CreateObject("Scripting.Dictionary")    ' 1.38.0 (FL-A): the document's own list tables
     textStart = FuTextStart(d)                   ' 1.35.0 (app 4.194.0, FU2): the cover and title pages never count
-    ' term -> Array(count, first page (running text), defined at that first use, defined anywhere, first page anywhere)
-    For pass = 1 To 2                            ' 1.39.0 (app 4.210.0): pass 2 finds mixed case (DoD, PoP, ConMon, DevSecOps)
+    ' term -> Array(count, first page (running text), defined at that first use, defined anywhere, first page anywhere,
+    '               where that first use starts, where the first use anywhere starts)
+    ' 1.40.0 (app 4.211.0): the passes do not run in the document's order, so the earliest place found is kept.
+    For pass = 1 To 3                            ' 1.39.0 (app 4.210.0): pass 2 finds mixed case (DoD, PoP, ConMon, DevSecOps)
+                                                 ' 1.40.0 (app 4.211.0): pass 3 finds plurals (RFPs is a use of RFP)
     Set f = d.Content.Duplicate
     With f.Find
         .ClearFormatting
-        .Text = IIf(pass = 1, "<[A-Z][A-Z0-9&]{1,9}>", "<[A-Z][a-z]{1,3}[A-Z][A-Za-z]{0,9}>")
+        .Text = Choose(pass, "<[A-Z][A-Z0-9&]{1,9}>", "<[A-Z][a-z]{1,3}[A-Z][A-Za-z]{0,9}>", "<[A-Z][A-Z0-9&]{1,9}s>")
         .MatchWildcards = True
         .Format = False
         .Forward = True
@@ -415,31 +418,35 @@ Public Function SKW_AcronymQuickCheck() As String
     Do While f.Find.Execute
         If f.Start = lastStart Then Exit Do
         lastStart = f.Start
-        t = f.Text
-        If pass = 1 Then ok = t Like "*[A-Z]*[A-Z]*" And Not IsRoman(t) Else ok = MixedTerm(t)
+        Set g = f.Duplicate
+        If pass = 3 Then g.MoveEnd wdCharacter, -1          ' the term without its plural s
+        t = g.Text
+        If pass = 2 Then ok = MixedTerm(t) Else ok = t Like "*[A-Z]*[A-Z]*" And Not IsRoman(t)
         If ok And Not SKW_InList(ign, t) Then
-            If CfInListTable(f, lists) Then t = "": nList = nList + 1
+            If CfInListTable(g, lists) Then t = "": nList = nList + 1
         Else
             t = ""
         End If
         If Len(t) > 0 Then
             If Not info.Exists(t) Then
                 If info.Count >= 2000 Then Exit Do
-                info(t) = Array(0, "", "", False, SKW_Page(f))
+                info(t) = Array(0, "", "", False, SKW_Page(g), -1, g.Start)
             End If
             e = info(t)
             e(0) = e(0) + 1
-            If DefinedHere(d, f) Then e(3) = True
-            If Len(e(1)) = 0 Then
-                inTable = f.Information(wdWithInTable)
+            If DefinedHere(d, g) Then e(3) = True
+            If g.Start < e(6) Then e(4) = SKW_Page(g): e(6) = g.Start
+            If Len(e(1)) = 0 Or g.Start < e(5) Then
+                inTable = g.Information(wdWithInTable)
                 heading = False
                 On Error Resume Next
-                heading = (f.Paragraphs(1).Format.OutlineLevel <= 9)
+                heading = (g.Paragraphs(1).Format.OutlineLevel <= 9)
                 On Error GoTo 0
-                If Not inTable And Not heading And f.Start >= textStart Then heading = Not FuRunningText(d, f.Paragraphs(1))
-                If Not inTable And Not heading And f.Start >= textStart Then
-                    e(1) = SKW_Page(f)
-                    e(2) = IIf(DefinedHere(d, f), "Yes", "No")
+                If Not inTable And Not heading And g.Start >= textStart Then heading = Not FuRunningText(d, g.Paragraphs(1))
+                If Not inTable And Not heading And g.Start >= textStart Then
+                    e(1) = SKW_Page(g)
+                    e(2) = IIf(DefinedHere(d, g), "Yes", "No")
+                    e(5) = g.Start
                 End If
             End If
             info(t) = e
@@ -540,7 +547,17 @@ Private Function FuKind(ByVal k As String) As String
 End Function
 
 Private Function FuEsc(ByVal s As String) As String
-    FuEsc = Replace(s, "^", "^^")
+    FuEsc = SKW_FuFindText(s)
+End Function
+
+' 1.40.0 (app 4.211.0): text as Word's Find takes it. The app writes Word's own characters for a line break (11), a
+' non-breaking hyphen (30) and a tab, as Range.Text gives them; Find needs its codes for them (^l, ^~, ^t).
+Public Function SKW_FuFindText(ByVal s As String) As String
+    s = Replace(s, "^", "^^")
+    s = Replace(s, Chr$(11), "^l")
+    s = Replace(s, Chr$(30), "^~")
+    s = Replace(s, vbTab, "^t")
+    SKW_FuFindText = s
 End Function
 
 ' Where an edit's text is now: the range of find, or Nothing. why says what was found instead.
