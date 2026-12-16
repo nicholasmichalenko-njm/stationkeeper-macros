@@ -3669,7 +3669,7 @@ End Function
 ' a workbook open elsewhere is left alone and says so. Fictional (Kestrel) words.
 Public Function TW_Exclude137(ByVal arg As String) As String
     Dim s As String, stage As String, fso As Object, eff As String, dataDir As String, d As Object, xl As Object, wb As Object
-    Dim prevLink As String, prevStd As String, std As String, shared As String, book As String, j As String, f As Integer
+    Dim prevLink As String, prevStd As String, std As String, sharedBook As String, book As String, j As String, f As Integer
     SKW_Quiet = True
     On Error GoTo Bad
     stage = "setup"
@@ -3683,7 +3683,7 @@ Public Function TW_Exclude137(ByVal arg As String) As String
     fso.CreateFolder dataDir
     book = eff & "\Kestrel Exclude_Effort_Record.xlsx"
     std = eff & "\Global Standards.xlsx"
-    shared = eff & "\Exclusion Lists.xlsx"
+    sharedBook = eff & "\Exclusion Lists.xlsx"
     Set xl = CreateObject("Excel.Application")
     xl.DisplayAlerts = False
     Set wb = xl.Workbooks.Add
@@ -3695,7 +3695,7 @@ Public Function TW_Exclude137(ByVal arg As String) As String
     wb.Worksheets(1).Range("A1:F1").Value = Array("Term", "Other forms", "Meaning", "Note", "Added from", "Added")
     wb.Worksheets.Add(After:=wb.Worksheets(1)).Name = "Terminology"
     wb.Worksheets(2).Range("A1:F1").Value = Array("Term", "Other forms", "Meaning", "Note", "Added from", "Added")
-    wb.SaveAs shared, 51: wb.Close False
+    wb.SaveAs sharedBook, 51: wb.Close False
     xl.Workbooks.Add.SaveAs std, 51: xl.Workbooks(1).Close False
     xl.Quit: Set xl = Nothing
     SKW_SetStandardsPath std
@@ -3711,7 +3711,7 @@ Public Function TW_Exclude137(ByVal arg As String) As String
     j = SKW_ReadUtf8(dataDir & "\not_here_word.json")
     s = s & " ## json: two=" & (InStr(j, """term"": ""KRI"", ""where"": ""place"", ""sentence"": ""The KRI records each pass over the range.""") > 0) & _
         "," & (InStr(j, """term"": ""FDL"", ""where"": ""effort""") > 0) & " doc=" & (InStr(j, """document"": ""Kestrel Volume 1.docx""") > 0) & _
-        " format=" & (Left$(j, 13) = "{""format"": 1")
+        " format=" & (Left$(j, 12) = "{""format"": 1")
     stage = "effort"
     s = s & " ## book: " & SKW_XsExclude("KRI", "effort")
     s = s & " ## again: " & SKW_XsExclude("KRI", "effort")
@@ -3722,12 +3722,12 @@ Public Function TW_Exclude137(ByVal arg As String) As String
     Set wb = xl.Workbooks.Open(book, 0, True)
     s = s & " ## bookrow=" & wb.Worksheets("Exclusion List").Range("A2").Value & "|" & wb.Worksheets("Exclusion List").Range("B2").Value & "|" & (Len(wb.Worksheets("Exclusion List").Range("F2").Value) = 10) & "|" & (Len(wb.Worksheets("Exclusion List").Range("A3").Value) = 0)
     wb.Close False
-    Set wb = xl.Workbooks.Open(shared, 0, True)
+    Set wb = xl.Workbooks.Open(sharedBook, 0, True)
     s = s & " ## sharedrows=" & wb.Worksheets("Terminology").Range("A2").Value & "|" & wb.Worksheets("Terminology").Range("E2").Value & "|" & wb.Worksheets("Acronyms, Abbreviations, Units").Range("A2").Value
     wb.Close False
     stage = "held"
     f = FreeFile
-    Open shared For Binary Access Read Write Lock Read Write As #f
+    Open sharedBook For Binary Access Read Write Lock Read Write As #f
     s = s & " ## held: " & SKW_XsExclude("CONTRACT", "every")
     Close #f
     xl.Quit: Set xl = Nothing
