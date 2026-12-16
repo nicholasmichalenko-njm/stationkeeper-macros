@@ -1,4 +1,4 @@
-STATIONKEEPER MACROS 1.36.0
+STATIONKEEPER MACROS 1.37.0
 A menu and a bookshelf for the macros in a Word template. It never edits your code.
 
 1. TRY IT ON A COPY OF YOUR TEMPLATE FIRST.
@@ -80,6 +80,15 @@ STATIONKEEPER TOOLS (checks and fixes for Word documents)
    - 1.5.0 adds checks and fixes for acronyms at first use, the footer and marking (CUI),
      text that does not fit, titles that moved, pictures, colors, proofing language, links
      and table style. Fill in DeckFooterText, DeckMarking and DeckTableStyle on Settings.
+
+NOT A TERM HERE AND ADD TO EXCLUSION LIST, ON SELECTED TEXT (1.37.0)
+   Needs Stationkeeper 4.201.0 or later. Select words and right-click:
+   Not a term here (This place only, This effort) when a real term is not
+   used as one there; Add to exclusion list (This effort, Every effort) when
+   the scan caught something that is never a term. Also in the menu under
+   Acronyms. The exclusion row goes straight into the workbook; close the
+   workbook in Excel first. The app takes Not a term here in when Acronyms
+   next opens.
 
 FIRST USE: A WINDOW BESIDE THE DOCUMENT, ONE SET OF ANSWERS WITH THE APP (1.36.0)
    Needs Stationkeeper 4.197.0 or later. First Use (Acronyms) goes through the

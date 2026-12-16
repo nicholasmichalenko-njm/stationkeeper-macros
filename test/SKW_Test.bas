@@ -3663,6 +3663,92 @@ Bad:
     SK_SetLinkFolder prevLink
 End Function
 
+' 1.37.0 (M-XS, app 4.201.0 XS-B): Not a term here and Add to exclusion list on selected text. Not a term here goes
+' to not_here_word.json in the effort's Stationkeeper Data (and to no workbook); Add to exclusion list writes the row
+' straight into the effort's workbook (This effort) or Exclusion Lists.xlsx beside the Global Standards (Every effort);
+' a workbook open elsewhere is left alone and says so. Fictional (Kestrel) words.
+Public Function TW_Exclude137(ByVal arg As String) As String
+    Dim s As String, stage As String, fso As Object, eff As String, dataDir As String, d As Object, xl As Object, wb As Object
+    Dim prevLink As String, prevStd As String, std As String, shared As String, book As String, j As String, f As Integer
+    SKW_Quiet = True
+    On Error GoTo Bad
+    stage = "setup"
+    prevLink = SK_LinkFolder(): SK_SetLinkFolder ""
+    prevStd = SKW_StandardsPath()
+    Set fso = CreateObject("Scripting.FileSystemObject")
+    eff = arg & "\Kestrel Exclude"
+    If fso.FolderExists(eff) Then fso.DeleteFolder eff, True
+    fso.CreateFolder eff: fso.CreateFolder eff & "\Drafts"
+    dataDir = eff & "\Stationkeeper Data"
+    fso.CreateFolder dataDir
+    book = eff & "\Kestrel Exclude_Effort_Record.xlsx"
+    std = eff & "\Global Standards.xlsx"
+    shared = eff & "\Exclusion Lists.xlsx"
+    Set xl = CreateObject("Excel.Application")
+    xl.DisplayAlerts = False
+    Set wb = xl.Workbooks.Add
+    wb.Worksheets(1).Name = "Exclusion List"
+    wb.Worksheets(1).Range("A1:F1").Value = Array("Term", "List", "Other forms", "Meaning", "Note", "Added")
+    wb.SaveAs book, 51: wb.Close False
+    Set wb = xl.Workbooks.Add
+    wb.Worksheets(1).Name = "Acronyms, Abbreviations, Units"
+    wb.Worksheets(1).Range("A1:F1").Value = Array("Term", "Other forms", "Meaning", "Note", "Added from", "Added")
+    wb.Worksheets.Add(After:=wb.Worksheets(1)).Name = "Terminology"
+    wb.Worksheets(2).Range("A1:F1").Value = Array("Term", "Other forms", "Meaning", "Note", "Added from", "Added")
+    wb.SaveAs shared, 51: wb.Close False
+    xl.Workbooks.Add.SaveAs std, 51: xl.Workbooks(1).Close False
+    xl.Quit: Set xl = Nothing
+    SKW_SetStandardsPath std
+    Set d = FuTestDoc(eff & "\Drafts\Kestrel Volume 1.docx")
+    stage = "nosel"
+    d.Range(0, 0).Select
+    s = "nosel=[" & SKW_XsSelected() & "] tab=" & SKW_XsTab("KRI") & "/" & SKW_XsTab("survey") & "/" & SKW_XsTab("range instrument")
+    stage = "place"
+    d.Paragraphs(1).Range.Words(2).Select
+    s = s & " ## sel=[" & SKW_XsSelected() & "] ## place: " & SKW_XsNotHere(SKW_XsSelected(), "place")
+    d.Paragraphs(4).Range.Words(6).Select
+    s = s & " ## effort: " & SKW_XsNotHere(SKW_XsSelected(), "effort")
+    j = SKW_ReadUtf8(dataDir & "\not_here_word.json")
+    s = s & " ## json: two=" & (InStr(j, """term"": ""KRI"", ""where"": ""place"", ""sentence"": ""The KRI records each pass over the range.""") > 0) & _
+        "," & (InStr(j, """term"": ""FDL"", ""where"": ""effort""") > 0) & " doc=" & (InStr(j, """document"": ""Kestrel Volume 1.docx""") > 0) & _
+        " format=" & (Left$(j, 13) = "{""format"": 1")
+    stage = "effort"
+    s = s & " ## book: " & SKW_XsExclude("KRI", "effort")
+    s = s & " ## again: " & SKW_XsExclude("KRI", "effort")
+    s = s & " ## every: " & SKW_XsExclude("survey", "every")
+    s = s & " ## every2: " & SKW_XsExclude("KRI", "every")
+    stage = "read"
+    Set xl = CreateObject("Excel.Application")
+    Set wb = xl.Workbooks.Open(book, 0, True)
+    s = s & " ## bookrow=" & wb.Worksheets("Exclusion List").Range("A2").Value & "|" & wb.Worksheets("Exclusion List").Range("B2").Value & "|" & (Len(wb.Worksheets("Exclusion List").Range("F2").Value) = 10) & "|" & (Len(wb.Worksheets("Exclusion List").Range("A3").Value) = 0)
+    wb.Close False
+    Set wb = xl.Workbooks.Open(shared, 0, True)
+    s = s & " ## sharedrows=" & wb.Worksheets("Terminology").Range("A2").Value & "|" & wb.Worksheets("Terminology").Range("E2").Value & "|" & wb.Worksheets("Acronyms, Abbreviations, Units").Range("A2").Value
+    wb.Close False
+    stage = "held"
+    f = FreeFile
+    Open shared For Binary Access Read Write Lock Read Write As #f
+    s = s & " ## held: " & SKW_XsExclude("CONTRACT", "every")
+    Close #f
+    xl.Quit: Set xl = Nothing
+    stage = "nobook"
+    Kill book
+    s = s & " ## nobook: " & SKW_XsExclude("KRI", "effort")
+    d.Close False
+    SK_SetLinkFolder prevLink
+    SKW_SetStandardsPath prevStd
+    TW_Exclude137 = s
+    Exit Function
+Bad:
+    TW_Exclude137 = s & " ## ERROR at " & stage & ": " & Err.Number & " " & Err.Description
+    On Error Resume Next
+    If f > 0 Then Close #f
+    If Not xl Is Nothing Then xl.Quit
+    If Not d Is Nothing Then d.Close False
+    SK_SetLinkFolder prevLink
+    SKW_SetStandardsPath prevStd
+End Function
+
 ' 1.35.0 (app 4.194.0, FU2): Acronym Quick Check counts first use as the app does: from the first Heading 1 (the
 ' cover never counts; a Heading 1 over the table of contents is passed over), and never in the table of contents, a
 ' caption (by its style or a SEQ field), a title or a heading. Fictional (Kestrel) words.

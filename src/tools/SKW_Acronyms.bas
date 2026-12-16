@@ -801,3 +801,241 @@ Public Sub FirstUse()
     End If
     frmSKWFirstUse.Show vbModeless
 End Sub
+
+' =====================================================================
+' 1.37.0 (M-XS; app 4.201.0, XS-B, open item 169; the app's acronyms direction page, "A wrong use or a scan mistake,
+' and excluding highlighted text in the app or in Word"; his cards XS4 "Both items, same words" and XS5 "Straight into
+' the workbook", 2026-12-15). On selected text, the same two as the app's right-click:
+'   Not a term here: a real term, not used as one here. This place only or This effort. Written to
+'     <effort's folder>\Stationkeeper Data\not_here_word.json (this file only; the app's files are never written):
+'     {"format": 1, "answers": [{"term", "where": "place" | "effort", "sentence", "document", "at"}]}
+'     The app takes each answer in once, when Acronyms opens or after a scan. Never an exclusion list.
+'   Add to exclusion list: the scan's mistake, never a term. This effort: a row on the Exclusion List tab of the
+'     effort's workbook (<effort>_Effort_Record.xlsx). Every effort: a row on Exclusion Lists.xlsx beside the chosen
+'     Global Standards workbook. If Excel has the workbook open, nothing is written and Word says so.
+' The ribbon's right-click (Stationkeeper Ribbon) calls SKW_XsNotHereMenu and SKW_XsExcludeMenu with the choice made.
+' =====================================================================
+Private Const XS_FILE As String = "not_here_word.json"
+Private Const XS_DATA As String = "\Stationkeeper Data"
+Public Const XS_NO_SEL As String = "Select the words first (in the text), then choose again."
+
+' Says the selected words are a real term not used as one: in this place only, or in this whole effort. The Stationkeeper app takes it in when Acronyms next opens. Never puts them on an exclusion list.
+Public Sub NotATermHere()
+    Dim t As String, a As VbMsgBoxResult
+    t = SKW_XsSelected()
+    If Len(t) = 0 Then SKW_Say XS_NO_SEL: Exit Sub
+    a = MsgBox("Not a term here: " & t & vbCr & vbCr & _
+        "Yes: This place only. A real term, not used as one here; it stays a find everywhere else." & vbCr & _
+        "No: This effort. Not used as a term anywhere in this effort." & vbCr & _
+        "Cancel: nothing changes." & vbCr & vbCr & "It never goes on an exclusion list.", vbYesNoCancel + vbQuestion, SKW_APP)
+    If a = vbYes Then SKW_Say SKW_XsNotHere(t, "place")
+    If a = vbNo Then SKW_Say SKW_XsNotHere(t, "effort")
+End Sub
+
+' Puts the selected words on an exclusion list: the scan's mistake, never a term (an ordinary word, a misread). This effort's Exclusion List or the shared Exclusion Lists for every effort. Writes the row straight into the workbook.
+Public Sub AddToExclusionList()
+    Dim t As String, a As VbMsgBoxResult
+    t = SKW_XsSelected()
+    If Len(t) = 0 Then SKW_Say XS_NO_SEL: Exit Sub
+    a = MsgBox("Add to exclusion list: " & t & vbCr & vbCr & _
+        "Yes: This effort. The Exclusion List tab of this effort's workbook." & vbCr & _
+        "No: Every effort. The shared Exclusion Lists workbook, beside Global Standards." & vbCr & _
+        "Cancel: nothing changes." & vbCr & vbCr & "Never offered again in the Stationkeeper app.", vbYesNoCancel + vbQuestion, SKW_APP)
+    If a = vbYes Then SKW_Say SKW_XsExclude(t, "effort")
+    If a = vbNo Then SKW_Say SKW_XsExclude(t, "every")
+End Sub
+
+' The right-click's items (Stationkeeper Ribbon): where is "place" or "effort".
+Public Sub SKW_XsNotHereMenu(ByVal where As String)
+    Dim t As String
+    t = SKW_XsSelected()
+    If Len(t) = 0 Then SKW_Say XS_NO_SEL Else SKW_Say SKW_XsNotHere(t, where)
+End Sub
+
+' where is "effort" or "every".
+Public Sub SKW_XsExcludeMenu(ByVal where As String)
+    Dim t As String
+    t = SKW_XsSelected()
+    If Len(t) = 0 Then SKW_Say XS_NO_SEL Else SKW_Say SKW_XsExclude(t, where)
+End Sub
+
+' The selected words as written, spaces tidied; "" with nothing selected.
+Public Function SKW_XsSelected() As String
+    Dim s As String
+    On Error Resume Next
+    If Documents.Count = 0 Then Exit Function
+    If Selection.Type <> wdSelectionNormal Then Exit Function
+    s = Selection.Range.Text
+    SKW_XsSelected = XsTidy(s)
+End Function
+
+Private Function XsTidy(ByVal s As String) As String
+    Dim re As Object
+    Set re = CreateObject("VBScript.RegExp")
+    re.Global = True
+    re.Pattern = "[\s \u000B\u0007]+"
+    XsTidy = Trim$(re.Replace(s, " "))
+End Function
+
+' The effort's Stationkeeper Data folder for d: the one in d's folder or up to eight folders above, else the
+' linked effort's. "" when there is none.
+Public Function SKW_XsDataDir(ByVal d As Object) As String
+    Dim fso As Object, f As String, i As Long, info As Object
+    On Error Resume Next
+    Set fso = CreateObject("Scripting.FileSystemObject")
+    f = d.Path
+    If Len(f) > 0 And LCase$(Left$(f, 4)) <> "http" Then
+        For i = 1 To 8
+            If Len(f) = 0 Then Exit For
+            If fso.FolderExists(f & XS_DATA) Then SKW_XsDataDir = f & XS_DATA: Exit Function
+            f = fso.GetParentFolderName(f)
+        Next
+    End If
+    Set info = Application.Run("SK_LinkInfo")
+    If Not info Is Nothing Then
+        If Len(info("dataDir")) > 0 Then
+            If fso.FolderExists(info("dataDir")) Then SKW_XsDataDir = info("dataDir")
+        End If
+    End If
+End Function
+
+' Not a term here, from Word: one answer kept in not_here_word.json. Returns what to say.
+Public Function SKW_XsNotHere(ByVal t As String, ByVal where As String) As String
+    Dim dd As String, p As String, data As Object, lst As Object, s As String, a As Variant, first As Boolean, sent As String
+    If Documents.Count = 0 Then SKW_XsNotHere = "Open a document first.": Exit Function
+    If Len(t) = 0 Then SKW_XsNotHere = XS_NO_SEL: Exit Function
+    dd = SKW_XsDataDir(ActiveDocument)
+    If Len(dd) = 0 Then
+        SKW_XsNotHere = "This document is not in a Stationkeeper effort's folder, and no effort is linked, so there is nowhere to keep the answer. Nothing was written."
+        Exit Function
+    End If
+    On Error Resume Next
+    sent = XsTidy(Selection.Range.Sentences(1).Text)
+    p = dd & "\" & XS_FILE
+    If Len(Dir$(p)) > 0 Then Set data = SKW_Json(SKW_ReadUtf8(p))
+    On Error GoTo Fail
+    s = "{""format"": 1, ""answers"": ["
+    If Not data Is Nothing Then
+        If TypeName(data("answers")) = "Collection" Then Set lst = data("answers")
+    End If
+    If Not lst Is Nothing Then
+        For Each a In lst
+            If IsObject(a) Then
+                If TypeName(a) = "Dictionary" Then s = s & IIf(first, ", ", "") & XsAnswer(FuGet(a, "term"), FuGet(a, "where"), FuGet(a, "sentence"), FuGet(a, "document"), FuGet(a, "at")): first = True
+            End If
+        Next
+    End If
+    s = s & IIf(first, ", ", "") & XsAnswer(t, where, sent, ActiveDocument.Name, Format$(Now, "yyyy-mm-dd hh:nn:ss")) & "]}"
+    SKW_WriteUtf8 p, s
+    If where = "place" Then
+        SKW_XsNotHere = t & ": not a term in this place. It stays a find everywhere else. The Stationkeeper app takes it in when Acronyms next opens."
+    Else
+        SKW_XsNotHere = t & ": Not a term in this effort. It is not on any exclusion list. The Stationkeeper app takes it in when Acronyms next opens."
+    End If
+    Exit Function
+Fail:
+    SKW_XsNotHere = "The answer could not be written to " & p & " (" & Err.Description & "). Nothing was changed."
+End Function
+
+Private Function XsAnswer(ByVal t As String, ByVal where As String, ByVal sent As String, ByVal doc As String, ByVal at As String) As String
+    XsAnswer = "{""term"": " & FuQ(t) & ", ""where"": " & FuQ(where) & ", ""sentence"": " & FuQ(sent) & _
+               ", ""document"": " & FuQ(doc) & ", ""at"": " & FuQ(at) & "}"
+End Function
+
+' The app's tab rule (exclusionlists.tab_for), with Word's own dictionary for "an ordinary English word": one word of
+' letters that Word spells right in lower case goes to Terminology; anything else to Acronyms, Abbreviations, Units.
+Public Function SKW_XsTab(ByVal t As String) As String
+    Dim re As Object, ok As Boolean
+    Set re = CreateObject("VBScript.RegExp")
+    re.Pattern = "^[A-Za-z]{2,}$"
+    SKW_XsTab = "Acronyms, Abbreviations, Units"
+    If Not re.Test(t) Then Exit Function
+    On Error Resume Next
+    ok = Application.CheckSpelling(LCase$(t))
+    If ok Then SKW_XsTab = "Terminology"
+End Function
+
+' The effort's workbook (<effort>_Effort_Record.xlsx) beside its Stationkeeper Data folder; "" when there is none.
+Public Function SKW_XsEffortBook(ByVal dd As String) As String
+    Dim f As String, nm As String
+    If Len(dd) = 0 Then Exit Function
+    f = Left$(dd, InStrRev(dd, "\"))
+    nm = Dir$(f & "*_Effort_Record.xlsx")
+    If Len(nm) > 0 Then SKW_XsEffortBook = f & nm
+End Function
+
+' The shared Exclusion Lists.xlsx beside the chosen Global Standards workbook; "" when no workbook is chosen.
+Public Function SKW_XsSharedBook() As String
+    Dim std As String
+    std = SKW_StandardsPath()
+    If Len(std) = 0 Then Exit Function
+    SKW_XsSharedBook = Left$(std, InStrRev(std, "\")) & "Exclusion Lists.xlsx"
+End Function
+
+' True when nothing (Excel) holds the file.
+Private Function XsFree(ByVal p As String) As Boolean
+    Dim f As Integer
+    On Error GoTo Held
+    f = FreeFile
+    Open p For Binary Access Read Write Lock Read Write As #f
+    Close #f
+    XsFree = True
+    Exit Function
+Held:
+End Function
+
+' Add to exclusion list, from Word: where "effort" or "every". The row goes straight into the workbook. Returns what to say.
+Public Function SKW_XsExclude(ByVal t As String, ByVal where As String) As String
+    Dim p As String, sheet As String, tabName As String, rows As Collection, row As Object, added As Long, changed As Long, same As Long
+    Dim why As String, nm As String
+    If Documents.Count = 0 Then SKW_XsExclude = "Open a document first.": Exit Function
+    If Len(t) = 0 Then SKW_XsExclude = XS_NO_SEL: Exit Function
+    tabName = SKW_XsTab(t)
+    Set row = CreateObject("Scripting.Dictionary")
+    row("Term") = t
+    row("Added") = Format$(Date, "yyyy-mm-dd")
+    If where = "effort" Then
+        p = SKW_XsEffortBook(SKW_XsDataDir(ActiveDocument))
+        If Len(p) = 0 Then
+            SKW_XsExclude = "This document's effort has no workbook yet, so it has no Exclusion List of its own. Choose Every effort, or open the effort in the Stationkeeper app first. Nothing was written."
+            Exit Function
+        End If
+        sheet = "Exclusion List"
+        row("List") = tabName
+        nm = "the effort's workbook"
+    Else
+        p = SKW_XsSharedBook()
+        If Len(p) = 0 Then
+            SKW_XsExclude = "No Global Standards workbook is chosen, so the shared Exclusion Lists cannot be found. Run Choose Standards Workbook first. Nothing was written."
+            Exit Function
+        End If
+        If Len(Dir$(p)) = 0 Then
+            SKW_XsExclude = "Exclusion Lists.xlsx is not beside the Global Standards workbook (" & p & "). Open the Stationkeeper app once so it makes it. Nothing was written."
+            Exit Function
+        End If
+        sheet = tabName
+        row("Added from") = ActiveDocument.Name
+        nm = "Exclusion Lists.xlsx"
+    End If
+    If Not XsFree(p) Then
+        SKW_XsExclude = Replace(nm, "the effort's", "The effort's") & " is open in Excel, so nothing was written to it. Close it there and try again."
+        Exit Function
+    End If
+    Set rows = New Collection
+    rows.Add row
+    why = SKW_BookWriteTo(p, sheet, "Term", rows, False, added, changed, same)
+    If Len(why) > 0 Then
+        If where = "effort" And InStr(why, "has no " & sheet & " sheet") > 0 Then
+            why = "The effort's workbook has no Exclusion List tab yet. Add one term from the Stationkeeper app first (Not a term..., Add to exclusion list, This effort). Nothing was written."
+        End If
+        SKW_XsExclude = why
+    ElseIf added > 0 Then
+        If where = "effort" Then
+            SKW_XsExclude = t & ": on this effort's Exclusion List (" & tabName & "). The Stationkeeper app does not offer it again in this effort."
+        Else
+            SKW_XsExclude = t & ": on the shared Exclusion Lists, " & tabName & " tab. The Stationkeeper app does not offer it again, in any effort."
+        End If
+    Else
+        SKW_XsExclude = t & " is already on " & IIf(where = "effort", "this effort's Exclusion List", "the shared Exclusion Lists") & ". Nothing was added."
+    End If
+End Function

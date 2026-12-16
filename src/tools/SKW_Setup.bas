@@ -473,6 +473,12 @@ Public Function SKW_ToolList() As String
     s = s & "," & T("SKW_Acronyms.FirstUse", "First Use", "Acronyms", _
         "A window beside the document that goes through the first-use problems the Stationkeeper app found in this volume (Acronyms > First use), in reading order. Fix makes the change now as a tracked change; Leave as it is keeps it; Fix all answered Fix makes the ones answered Fix in the app or here. The answers are one set with the app: an answer given here shows there. Nothing is saved: save the document yourself.", _
         "acronyms, first use, spell out, define, fix, apply, tracked changes, stationkeeper, apply first-use fixes", "Acronyms, Text, Comments and tracking", "Whole document", "Yes")
+    s = s & "," & T("SKW_Acronyms.NotATermHere", "Not a term here", "Acronyms", _
+        "On selected words: a real term that is not used as one here. This place only (it stays a find everywhere else) or This effort. The Stationkeeper app takes the answer in when Acronyms next opens. It never goes on an exclusion list. Also on the right-click.", _
+        "acronyms, not a term, wrong use, this place, this effort, stationkeeper, right-click", "Acronyms", "Selection", "No, it writes to the effort's data")
+    s = s & "," & T("SKW_Acronyms.AddToExclusionList", "Add to exclusion list", "Acronyms", _
+        "On selected words: the scan's mistake, never a term (an ordinary word, a misread). Writes the row straight into this effort's Exclusion List or the shared Exclusion Lists beside Global Standards, so the Stationkeeper app never offers it again. Also on the right-click.", _
+        "acronyms, exclusion list, exclude, never a term, scan mistake, stationkeeper, right-click", "Acronyms", "Selection", "No, it writes to the workbook")
     s = s & "," & T("SKW_Text.TypographySweep", "Typography Sweep", "Text", _
         "Report of typing slips: double spaces, spaces before punctuation, straight quotes, double or spaced hyphens, three dots and spaces at paragraph ends. Changes nothing.", _
         "typography, double spaces, quotes, dashes, ellipsis, typos", "Text", "Whole document", "No, it only reports")
@@ -628,7 +634,7 @@ Private Function SkKind(ByVal run As String) As String
     Const BUILT As String = "|MakeStandardsWorkbook|ChooseStandardsWorkbook|ChooseEffortStandardsWorkbook|CaptureStyles|CaptureBannedPhrase|CaptureHeadingNumbering|StyleCrossReferences|PreDeliveryLeftovers|StyleInspector|" & _
         "NonAllowedStyleReport|DirectFormattingReport|ClearDirectFormattingSelection|TableStandardsAudit|" & _
         "BannedPhrasesReview|CaptionAudit|ImportTeamStyles|RemapStyle|KeepWithNextAudit|" & _
-        "AcronymQuickCheck|ApplyFirstUseFixes|FirstUse|LoadTeamDictionaries|PageLimitCounter|RemoveUnusedCustomStyles|DeleteUnusedStyles|" & _
+        "AcronymQuickCheck|ApplyFirstUseFixes|FirstUse|NotATermHere|AddToExclusionList|LoadTeamDictionaries|PageLimitCounter|RemoveUnusedCustomStyles|DeleteUnusedStyles|" & _
         "ConvertToTeamList|InsertAcronymList|DeliveryCheck|DeckTextLeftovers|DeckBannedPhrases|DeckAcronymCheck|DeckFontAudit|" & _
         "DeckSmallText|DeckTemplateCheck|DeckSlideNumberCheck|DeckMarkingCheck|DeckLanguageCheck|DeckTableStyleCheck|DeckColorCheck|" & _
         "DeckDeliveryCheck|BookCheck|TableRolesCheck|ApplyTableRolesHere|AssignTableRole|ShowTableRoles|" & _

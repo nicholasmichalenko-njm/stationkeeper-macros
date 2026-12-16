@@ -14,7 +14,7 @@ Attribute VB_Name = "SKR_Ribbon"
 Option Explicit
 
 Private Const APP As String = "Stationkeeper"
-Private Const VER As String = "1.36.0"
+Private Const VER As String = "1.37.0"
 Private mTold As String
 
 Public Sub SKR_Menu(ByVal control As Object)
@@ -23,6 +23,33 @@ End Sub
 
 Public Sub SKR_Admin(ByVal control As Object)
     RunIt "StationkeeperMacrosAdmin", "the admin"
+End Sub
+
+' 1.37.0 (M-XS; app 4.201.0): the right-click on selected text: Not a term here (This place only, This effort) and
+' Add to exclusion list (This effort, Every effort). The template's tools do the work (SKW_Acronyms).
+Public Sub SKR_XsPlace(ByVal control As Object)
+    RunWith "SKW_XsNotHereMenu", "place"
+End Sub
+
+Public Sub SKR_XsEffortNot(ByVal control As Object)
+    RunWith "SKW_XsNotHereMenu", "effort"
+End Sub
+
+Public Sub SKR_XsBook(ByVal control As Object)
+    RunWith "SKW_XsExcludeMenu", "effort"
+End Sub
+
+Public Sub SKR_XsEvery(ByVal control As Object)
+    RunWith "SKW_XsExcludeMenu", "every"
+End Sub
+
+Private Sub RunWith(ByVal macro As String, ByVal arg As String)
+    On Error GoTo NotThere
+    Application.Run macro, arg
+    Exit Sub
+NotThere:
+    MsgBox "Could not run this: " & Err.Description & vbCr & vbCr & _
+        "Open a document based on your team's template, with Stationkeeper Tools 1.37.0 or later installed in it, then try again.", vbInformation, APP
 End Sub
 
 Public Sub SKR_About(ByVal control As Object)

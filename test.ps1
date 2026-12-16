@@ -322,7 +322,7 @@ try {
         Check 'tool modules are in the template' (($names -match 'SKW_Lib') -and ($names -match 'SKW_Tables') -and ($names -match 'SKW_Review') -and ($names -match 'SKW_Layout') -and ($names -match 'SKW_Captions') -and ($names -match 'SKW_Lists')) $names
         $tc = RunW $word 'SKW_Test.TW_ToolCount'
         Write-Output "TOOLS: $tc"
-        Check 'catalog: 91 tools arrive described, categorised and in the menu' (($tc -like '91 |*') -and ($tc -match 'SKW_Workbooks\.NewWorkbook\[[^/]*/Tools setup/Template/1\]') -and ($tc -match 'SKW_Workbooks\.AddReadMeTab\[[^/]*/Tools setup/Template/1\]') -and ($tc -match 'SKW_Workbooks\.CheckThisWorkbook\[[^/]*/Tools setup/Template/1\]') -and ($tc -match 'SKW_Proof\.ProofThisPC\[[^/]*/Work PC proofs/Template/1\]') -and ($tc -match 'SKW_Fields\.SafeUpdateAllFields\[[^/]*/Fields/Whole document/1\]') -and ($tc -match 'SKW_Tables\.ApplyTableRolesHere\[[^/]*/Tables/Table at the cursor/1\]') -and ($tc -notmatch 'ApplyTeamTableType|AddTableRolesSheet') -and ($tc -notmatch '/0\]|//')) ''
+        Check 'catalog: 93 tools arrive described, categorised and in the menu' (($tc -like '93 |*') -and ($tc -match 'SKW_Workbooks\.NewWorkbook\[[^/]*/Tools setup/Template/1\]') -and ($tc -match 'SKW_Workbooks\.AddReadMeTab\[[^/]*/Tools setup/Template/1\]') -and ($tc -match 'SKW_Workbooks\.CheckThisWorkbook\[[^/]*/Tools setup/Template/1\]') -and ($tc -match 'SKW_Proof\.ProofThisPC\[[^/]*/Work PC proofs/Template/1\]') -and ($tc -match 'SKW_Fields\.SafeUpdateAllFields\[[^/]*/Fields/Whole document/1\]') -and ($tc -match 'SKW_Tables\.ApplyTableRolesHere\[[^/]*/Tables/Table at the cursor/1\]') -and ($tc -notmatch 'ApplyTeamTableType|AddTableRolesSheet') -and ($tc -notmatch '/0\]|//')) ''
         $ms = TR1 $word 'T_MenuSearch' 'broken'
         Check 'menu search finds a tool' ($ms -match '^[1-9]') $ms
         $sum = TR $word 'T_ModelSummary'
@@ -974,6 +974,14 @@ try {
         Check '1.36.0: the fixes are kept as Fixed in Word in the window''s own file; the app''s file is never written' (($f6 -match '## wordfixed=True,True') -and ($f6 -match '## appsame=True')) $f6
         Check '1.36.0: the text after accepting, and the answers read back' (($f6 -match '## text=\[The Kestrel Range Instrument \(KRI\) records each pass over the range\. / Each KRI is checked before the survey\. / The Kestrel Range Instrument \(KRI\) is calibrated again at the end\. / The field data log \(FDL\) is kept for a year\. / The Survey Planning Board \(SPB\) meets weekly\. The SPB reviews the SPB notes\. / The Osprey Link Module notes are filed\.\]') -and ($f6 -match '## reopened: Fixed in Word \(in Word\) / Leave as it is \(in Word\) / Fixed in Word \(in Word\)')) $f6
         Check '1.36.0: the window wears the Stationkeeper look' ($f6 -match '## brand: [^#]*modeless') $f6
+        # 12x. 1.37.0 (M-XS, app 4.201.0 XS-B): Not a term here and Add to exclusion list on selected text.
+        $xs = RunW $word 'SKW_Test.TW_Exclude137' $fuf
+        Write-Output "EXCLUDE137: $xs"
+        Check '1.37.0: the selected words as written; the tab by the app''s rule (an English word to Terminology)' (($xs -match '^nosel=\[\] tab=Acronyms, Abbreviations, Units/Terminology/Acronyms, Abbreviations, Units') -and ($xs -match '## sel=\[KRI\]') -and ($xs -notmatch 'ERROR')) $xs
+        Check '1.37.0: Not a term here goes to not_here_word.json only, with its sentence and document' (($xs -match '## place: KRI: not a term in this place\.') -and ($xs -match '## effort: FDL: Not a term in this effort\. It is not on any exclusion list\.') -and ($xs -match '## json: two=True,True doc=True format=True')) $xs
+        Check '1.37.0: This effort writes the row straight into the effort''s workbook, once' (($xs -match '## book: KRI: on this effort''s Exclusion List \(Acronyms, Abbreviations, Units\)\.') -and ($xs -match '## again: KRI is already on this effort''s Exclusion List\.') -and ($xs -match '## bookrow=KRI\|Acronyms, Abbreviations, Units\|True\|True')) $xs
+        Check '1.37.0: Every effort writes Exclusion Lists.xlsx beside the Global Standards, on the tab the rule picks' (($xs -match '## every: survey: on the shared Exclusion Lists, Terminology tab\.') -and ($xs -match '## sharedrows=survey\|Kestrel Volume 1\.docx\|KRI')) $xs
+        Check '1.37.0: a workbook held open is not written and says so; no effort workbook says so' (($xs -match '## held: Exclusion Lists\.xlsx is open in Excel, so nothing was written to it\.') -and ($xs -match '## nobook: This document''s effort has no workbook yet')) $xs
         $lp = RunW $word 'SKW_Test.TW_LocalPath' $work
         Write-Output "LOCALPATH: $lp"
         Check '1.11.0: a workbook named by its OneDrive or SharePoint web address is found in the synced folder on this PC' (($lp -match '^plain=C:\\Some Folder\\Book\.xlsx ## found=\\Team standards\.xlsx ##') -and ($lp -match '## choose=The tools now use Team standards\.xlsx')) $lp
@@ -1417,7 +1425,7 @@ try {
         $rd = New-Object IO.StreamReader($zr.GetEntry('[Content_Types].xml').Open()); $ctx = $rd.ReadToEnd(); $rd.Close()
     }
     finally { $zr.Dispose() }
-    Check '1.6.0: the add-in holds the tab, its picture and the link to them' (($names -contains 'customUI/images/skIcon.png') -and ($cui -match 'label="Stationkeeper"') -and ($cui -match 'onAction="SKR_Menu"') -and ($cui -match 'onAction="SKR_Admin"') -and ($cui -match 'onAction="SKR_About"') -and ($rr -match 'ui/extensibility" Target="customUI/customUI14.xml"') -and ($ctx -match 'Extension="png"')) (($names -join ', ') + ' ## ' + $rr)
+    Check '1.6.0: the add-in holds the tab, its picture and the link to them' (($names -contains 'customUI/images/skIcon.png') -and ($cui -match 'label="Stationkeeper"') -and ($cui -match 'onAction="SKR_Menu"') -and ($cui -match 'onAction="SKR_Admin"') -and ($cui -match 'onAction="SKR_About"') -and ($cui -match 'idMso="ContextMenuText"') -and ($cui -match 'onAction="SKR_XsPlace"') -and ($cui -match 'onAction="SKR_XsEvery"') -and ($rr -match 'ui/extensibility" Target="customUI/customUI14.xml"') -and ($ctx -match 'Extension="png"')) (($names -join ', ') + ' ## ' + $rr)
     [string]$kitR = Join-Path $work 'Kit copy.dotm'
     [string]$ribR = Join-Path $work 'Stationkeeper Ribbon.dotm'
     [string]$fakeStart = Join-Path $work 'Startup stand-in'

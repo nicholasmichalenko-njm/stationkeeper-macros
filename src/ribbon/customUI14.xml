@@ -16,4 +16,28 @@
       </tab>
     </tabs>
   </ribbon>
+  <contextMenus>
+    <contextMenu idMso="ContextMenuText">
+      <menuSeparator id="skXsSepT"/>
+      <menu id="skXsNotHereT" label="Not a term here" supertip="A real term, not used as one here. It never goes on an exclusion list.">
+        <button id="skXsPlaceT" label="This place only" onAction="SKR_XsPlace" supertip="A real term, not used as one here. It stays a find everywhere else in the effort."/>
+        <button id="skXsEffortT" label="This effort" onAction="SKR_XsEffortNot" supertip="A real term, not used as one in this effort: hidden from To decide in every document of it."/>
+      </menu>
+      <menu id="skXsExcludeT" label="Add to exclusion list" supertip="The scan's mistake, never a term. Never offered again in the Stationkeeper app.">
+        <button id="skXsBookT" label="This effort" onAction="SKR_XsBook" supertip="The Exclusion List tab of this effort's workbook."/>
+        <button id="skXsEveryT" label="Every effort" onAction="SKR_XsEvery" supertip="The shared Exclusion Lists workbook, beside Global Standards: every effort, every PC that reads it."/>
+      </menu>
+    </contextMenu>
+    <contextMenu idMso="ContextMenuTextTable">
+      <menuSeparator id="skXsSepB"/>
+      <menu id="skXsNotHereB" label="Not a term here" supertip="A real term, not used as one here. It never goes on an exclusion list.">
+        <button id="skXsPlaceB" label="This place only" onAction="SKR_XsPlace" supertip="A real term, not used as one here. It stays a find everywhere else in the effort."/>
+        <button id="skXsEffortB" label="This effort" onAction="SKR_XsEffortNot" supertip="A real term, not used as one in this effort: hidden from To decide in every document of it."/>
+      </menu>
+      <menu id="skXsExcludeB" label="Add to exclusion list" supertip="The scan's mistake, never a term. Never offered again in the Stationkeeper app.">
+        <button id="skXsBookB" label="This effort" onAction="SKR_XsBook" supertip="The Exclusion List tab of this effort's workbook."/>
+        <button id="skXsEveryB" label="Every effort" onAction="SKR_XsEvery" supertip="The shared Exclusion Lists workbook, beside Global Standards: every effort, every PC that reads it."/>
+      </menu>
+    </contextMenu>
+  </contextMenus>
 </customUI>
