@@ -775,7 +775,7 @@ try {
         Check '1.38.0: DEV (Dev) and every separator with the same letters give the forms of one term' ($tf -match ([regex]::Escape('[DEV (Dev)=DEV+Dev][DEV/Dev=DEV+Dev][PoP / POP=PoP+POP][DEV, Dev=DEV+Dev][DEV; Dev=DEV+Dev][DEV or Dev=DEV+Dev][DEV\nDev=DEV+Dev][TT&C/TTC=TT&C+TTC][Inc/Inc.=Inc+Inc.]'))) $tf
         Check '1.38.0: A/C, C2/C4, CDRL/CDRLs, S/S, a long form and C(3) stay one term as typed' ($tf -match ([regex]::Escape('[A/C=A/C][C2/C4=C2/C4][CDRL/CDRLs=CDRL/CDRLs][S/S=S/S][Statement of Work (SOW)=Statement of Work (SOW)][C(3)=C(3)][Telemetry, Tracking, and Command=Telemetry, Tracking, and Command]'))) $tf
         Check '1.38.0: every form of a cell gets its meaning; a form already listed keeps its own' ($tf -match '## dict: DEV=Development Dev=Development n=2') $tf
-        Check '1.38.0: a list table is told by its top row as the app tells it (Unit Price and Terms are not lists)' ($tf -match '## heads=YYYYYNNN$') $tf
+        Check '1.38.0: a list table is told by its top row as the app tells it (Unit Price and Terms are not lists)' ($tf -match '## heads=YYYYYNNNNNY$') $tf
         $fl = RunW $word 'SKW_Test.TW_FrontLists138'
         Write-Output "FRONTLISTS138: $fl"
         Check '1.38.0: terms only in the Acronyms and Units tables are not listed; a table of other words still is' (($fl -notmatch '\| QZVF \|') -and ($fl -notmatch '\| XRBU \|') -and ($fl -match '\| PLVX \|') -and ($fl -match '\| MNWQ \|') -and ($fl -notmatch 'ERROR')) $fl

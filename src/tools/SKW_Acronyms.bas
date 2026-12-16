@@ -192,34 +192,57 @@ Private Function CfLetters(ByVal s As String) As String
 End Function
 
 ' True when a table's top row names a list, as the app tells one (listtables.is_head): Acronym or Abbreviation
-' anywhere in it, or a cell that is nothing but list words with Unit, Symbol or Measurement ("Units of Measure",
-' "List of Symbols"), so "Unit Price" or "Business Unit" is still read.
+' anywhere in it; Unit, Symbol or Measurement only in a cell of list words only that is the whole top row ("Units of
+' Measure", "List of Symbols") or the term column (first, or after a number column) followed by a meaning column
+' ("Unit | Meaning"). "Unit Price", "Item | Unit | Qty" and "Parameter | Measurement" are not lists.
 Public Function SKW_IsListHead(ByVal cells As Collection) As Boolean
-    Dim c As Variant, w As Variant, all As String, x As String, any_ As Boolean, glue As Boolean
-    Const LISTW As String = "|acronym|acronyms|abbreviation|abbreviations|unit|units|symbol|symbols|measurement|measurements|"
-    Const GLUEW As String = "|of|and|or|&|/|list|lists|the|table|used|measure|measures|"
+    Dim c As Variant, w As Variant, all As String, i As Long, j As Long, nFull As Long, lone As String, nxt As String, ok As Boolean
+    Const NUMW As String = "||no|no.|#|number|num|item no.|s/n|"
+    Const SAYSW As String = "|definition|definitions|meaning|meanings|description|descriptions|name|full name|stands for|long form|expansion|explanation|term|full term|spelled out|unit name|"
     For Each c In cells
         all = all & " " & CfWords(CStr(c), False)
+        If Len(Trim$(CStr(c))) > 0 Then nFull = nFull + 1: lone = CStr(c)
     Next
     For Each w In Split(Trim$(all), " ")
-        If InStr("|acronym|acronyms|abbreviation|abbreviations|", "|" & w & "|") > 0 And Len(w) > 0 Then SKW_IsListHead = True: Exit Function
+        If Len(w) > 0 And InStr("|acronym|acronyms|abbreviation|abbreviations|", "|" & w & "|") > 0 Then SKW_IsListHead = True: Exit Function
     Next
-    For Each c In cells
-        x = CfWords(CStr(c), True)
-        If Len(x) > 0 Then
-            any_ = False: glue = True
-            For Each w In Split(x, " ")
-                If Len(w) > 0 Then
-                    If InStr(LISTW, "|" & w & "|") > 0 Then
-                        any_ = True
-                    ElseIf InStr(GLUEW, "|" & w & "|") = 0 Then
-                        glue = False
-                    End If
-                End If
+    If nFull = 1 Then
+        If CfListy(lone) Then SKW_IsListHead = True
+        Exit Function
+    End If
+    For i = 1 To cells.Count
+        If CfListy(CStr(cells(i))) Then
+            ok = True
+            For j = 1 To i - 1
+                If InStr(NUMW, "|" & LCase$(Trim$(CStr(cells(j)))) & "|") = 0 Then ok = False
             Next
-            If any_ And glue Then SKW_IsListHead = True: Exit Function
+            nxt = ""
+            For j = i + 1 To cells.Count
+                If Len(Trim$(CStr(cells(j)))) > 0 Then nxt = CfWords(CStr(cells(j)), True): Exit For
+            Next
+            SKW_IsListHead = ok And InStr(SAYSW, "|" & nxt & "|") > 0 And Len(nxt) > 0
+            Exit Function
         End If
     Next
+End Function
+
+' A cell of list words only, with Unit, Symbol, Measurement, Acronym or Abbreviation in it.
+Private Function CfListy(ByVal c As String) As Boolean
+    Dim w As Variant, x As String, any_ As Boolean
+    Const LISTW As String = "|acronym|acronyms|abbreviation|abbreviations|unit|units|symbol|symbols|measurement|measurements|"
+    Const GLUEW As String = "|of|and|or|&|/|list|lists|the|table|used|measure|measures|"
+    x = CfWords(c, True)
+    If Len(x) = 0 Then Exit Function
+    For Each w In Split(x, " ")
+        If Len(w) > 0 Then
+            If InStr(LISTW, "|" & w & "|") > 0 Then
+                any_ = True
+            ElseIf InStr(GLUEW, "|" & w & "|") = 0 Then
+                Exit Function
+            End If
+        End If
+    Next
+    CfListy = any_
 End Function
 
 ' A cell's words in lower case, one space between. keep: & and / are words of their own and other marks stay with

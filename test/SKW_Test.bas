@@ -3821,7 +3821,8 @@ Public Function TW_TermForms138() As String
     s = s & " ## dict: DEV=" & m("DEV") & " Dev=" & m("Dev") & " n=" & m.Count
     s = s & " ## heads=" & Head138("Acronym|Definition") & Head138("No.|Acronym|Meaning") & Head138("Units of Measure|Meaning") & _
         Head138("List of Symbols") & Head138("Units & Symbols|Meaning") & Head138("Item|Unit Price|Quantity") & _
-        Head138("Business Unit|Lead") & Head138("Terms|Definition")
+        Head138("Business Unit|Lead") & Head138("Terms|Definition") & _
+        Head138("Item|Unit|Qty") & Head138("Parameter|Measurement|Threshold") & Head138("No.|Symbol|Description")
     TW_TermForms138 = s
 End Function
 
