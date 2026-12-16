@@ -366,11 +366,31 @@ Private Function DefinedHere(ByVal d As Object, ByVal r As Object) As Boolean
     If b.Text = "(" And (a.Text = ")" Or (a.Text = "s" And d.Range(r.End + 1, r.End + 2).Text = ")")) Then DefinedHere = True
 End Function
 
+' 1.39.0 (app 4.210.0): a mixed-case word is a term as the app finds one: DoD, PhD, DoDAF and PoP, SoW, DoE (not a slip
+' of the keys such as ThE or AnD), or short capitalised pieces joined: ConMon, DevSecOps, NetOps (not PowerPoint or
+' JavaScript, a piece too long, nor a name such as McKay, DeVos, LaRue or MacBook).
+Public Function MixedTerm(ByVal t As String) As Boolean
+    Const SLIPS As String = "|the|and|for|but|not|you|are|was|has|had|his|her|its|our|can|all|one|any|she|him|who|how|why|yes|may|new|now|out|see|two|use|get|own|off|too|few|did|per|via|yet|nor|"
+    Const NAMES As String = "|Mc|Mac|De|Di|Da|Du|Del|La|Le|Lo|Van|Von|Ten|Ter|St|"
+    Dim re As Object
+    Set re = CreateObject("VBScript.RegExp")
+    re.IgnoreCase = False
+    re.Pattern = "^([A-Z][a-z]?[A-Z][A-Za-z]{0,2}[A-Z]|[A-Z][a-z][A-Z])$"
+    If re.Test(t) Then
+        MixedTerm = (t <> UCase$(t)) And InStr(SLIPS, "|" & LCase$(t) & "|") = 0
+        Exit Function
+    End If
+    re.Pattern = "^([A-Z][a-z]{1,3}){2,4}$"
+    If Not re.Test(t) Then Exit Function
+    re.Pattern = "^[A-Z][a-z]*"
+    MixedTerm = InStr(NAMES, "|" & re.Execute(t)(0).Value & "|") = 0
+End Function
+
 Public Function SKW_AcronymQuickCheck() As String
     Dim d As Object, msg As String, list As Object, ign As Collection, f As Object, t As String, info As Object, k As Variant
     Dim rows As New Collection, lastStart As Long, inTable As Boolean, heading As Boolean, e As Variant, n As Long
     Dim nTerms As Long, nNotDef As Long, nUnknown As Long, firstPg As String, defFirst As String, onList As String
-    Dim textStart As Long, lists As Object, nList As Long
+    Dim textStart As Long, lists As Object, nList As Long, pass As Long, ok As Boolean
     Set SKW_LastReport = Nothing
     msg = SKW_Begin("Acronym quick check", False)
     If Len(msg) > 0 Then SKW_AcronymQuickCheck = msg: Exit Function
@@ -381,10 +401,11 @@ Public Function SKW_AcronymQuickCheck() As String
     Set lists = CreateObject("Scripting.Dictionary")    ' 1.38.0 (FL-A): the document's own list tables
     textStart = FuTextStart(d)                   ' 1.35.0 (app 4.194.0, FU2): the cover and title pages never count
     ' term -> Array(count, first page (running text), defined at that first use, defined anywhere, first page anywhere)
+    For pass = 1 To 2                            ' 1.39.0 (app 4.210.0): pass 2 finds mixed case (DoD, PoP, ConMon, DevSecOps)
     Set f = d.Content.Duplicate
     With f.Find
         .ClearFormatting
-        .Text = "<[A-Z][A-Z0-9&]{1,9}>"
+        .Text = IIf(pass = 1, "<[A-Z][A-Z0-9&]{1,9}>", "<[A-Z][a-z]{1,3}[A-Z][A-Za-z]{0,9}>")
         .MatchWildcards = True
         .Format = False
         .Forward = True
@@ -395,7 +416,8 @@ Public Function SKW_AcronymQuickCheck() As String
         If f.Start = lastStart Then Exit Do
         lastStart = f.Start
         t = f.Text
-        If t Like "*[A-Z]*[A-Z]*" And Not IsRoman(t) And Not SKW_InList(ign, t) Then
+        If pass = 1 Then ok = t Like "*[A-Z]*[A-Z]*" And Not IsRoman(t) Else ok = MixedTerm(t)
+        If ok And Not SKW_InList(ign, t) Then
             If CfInListTable(f, lists) Then t = "": nList = nList + 1
         Else
             t = ""
@@ -426,6 +448,7 @@ Public Function SKW_AcronymQuickCheck() As String
         n = n + 1
         If n Mod 200 = 0 Then SKW_Status "Acronym quick check: " & info.Count & " term(s)..."
     Loop
+    Next pass
     For Each k In info.Keys
         e = info(k)
         nTerms = nTerms + 1

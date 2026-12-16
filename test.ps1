@@ -780,6 +780,12 @@ try {
         Write-Output "FRONTLISTS138: $fl"
         Check '1.38.0: terms only in the Acronyms and Units tables are not listed; a table of other words still is' (($fl -notmatch '\| QZVF \|') -and ($fl -notmatch '\| XRBU \|') -and ($fl -match '\| PLVX \|') -and ($fl -match '\| MNWQ \|') -and ($fl -notmatch 'ERROR')) $fl
         Check '1.38.0: a term in the list table counts only its uses in the text, and the report says what it left out' (($fl -match '\| KTRS \| 2 \|') -and ($fl -match "3 place\(s\) in the document's own list tables")) $fl
+        # 12k4. 1.39.0 (app 4.210.0): Quick Check finds mixed-case terms (ConMon, DevSecOps, DoD, PoP), not ordinary joined words or names.
+        $mx = RunW $word 'SKW_Test.TW_Mixed139'
+        Write-Output "MIXED139: $mx"
+        Check '1.39.0: the word rule takes ConMon, DevSecOps, PoP and SoW and leaves PowerPoint, McKay, ThE and DOD' ($mx -match '^words: TrueTrueTrueTrueFalseFalseFalseFalse') $mx
+        Check '1.39.0: Quick Check lists ConMon twice, spelled out at its first use, and DevSecOps, DoD and PoP' (($mx -match '\| ConMon \| 2 \| \d+ \| Yes') -and ($mx -match '\| DevSecOps \| 1 \|') -and ($mx -match '\| DoD \| 1 \|') -and ($mx -match '\| PoP \| 1 \|') -and ($mx -notmatch 'ERROR')) $mx
+        Check '1.39.0: PowerPoint, JavaScript, McKay, DeVos and ThE are not listed' (($mx -notmatch '\| (PowerPoint|JavaScript|McKay|DeVos|ThE) \|')) $mx
         # 12l. 1.20.0: Stationkeeper Admins: one menu, the admin tools hidden from a person not on the workbook's list.
         $ad = RunW $word 'SKW_Test.TW_Admin' "$capStd|$admStd"
         Write-Output "ADMIN: $ad"

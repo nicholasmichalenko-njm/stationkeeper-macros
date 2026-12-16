@@ -1,4 +1,4 @@
-STATIONKEEPER MACROS 1.38.0
+STATIONKEEPER MACROS 1.39.0
 A menu and a bookshelf for the macros in a Word template. It never edits your code.
 
 1. TRY IT ON A COPY OF YOUR TEMPLATE FIRST.
@@ -80,6 +80,13 @@ STATIONKEEPER TOOLS (checks and fixes for Word documents)
    - 1.5.0 adds checks and fixes for acronyms at first use, the footer and marking (CUI),
      text that does not fit, titles that moved, pictures, colors, proofing language, links
      and table style. Fill in DeckFooterText, DeckMarking and DeckTableStyle on Settings.
+
+MIXED-CASE TERMS: CONMON, DEVSECOPS, DOD, POP (1.39.0)
+   Goes with Stationkeeper 4.210.0. Acronym Quick Check also finds terms
+   written in mixed case: DoD, PhD, PoP, SoW, and short capitalised pieces
+   joined, such as ConMon or DevSecOps. Before, it found only words in
+   capitals. Ordinary joined words (PowerPoint, JavaScript) and names
+   (McKay, DeVos) are left out.
 
 SEVERAL FORMS IN ONE CELL, AND THE LISTS AT THE FRONT (1.38.0)
    Goes with Stationkeeper 4.206.0. Acronym Quick Check reads a term cell of

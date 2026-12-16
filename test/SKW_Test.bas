@@ -3835,6 +3835,35 @@ Private Sub Table138(ByVal d As Object, ParamArray cells() As Variant)
     Next
 End Sub
 
+' 1.39.0 (app 4.210.0): Quick Check finds mixed-case terms: ConMon in brackets and bare, DevSecOps, DoD, PoP; not PowerPoint,
+' JavaScript, McKay, DeVos or the slip ThE. Fictional Kestrel text.
+Public Function TW_Mixed139() As String
+    Dim d As Object, s As String, stage As String
+    SKW_Quiet = True
+    On Error GoTo Bad
+    stage = "setup"
+    Set d = Documents.Add(Template:=ThisDocument.FullName)
+    d.TrackRevisions = False
+    d.Content.Delete
+    AddPara d, "Introduction", "Heading 1"
+    AddPara d, "Kestrel Continuous Monitoring (ConMon) covers the site. ConMon reports go to the DevSecOps desk."
+    AddPara d, "The DoD sets the PoP. Slides are in PowerPoint and the viewer is in JavaScript."
+    AddPara d, "Mr. McKay and Ms. DeVos review it. ThE draft is typed fast."
+    stage = "check"
+    s = "words: " & MixedTerm("ConMon") & MixedTerm("DevSecOps") & MixedTerm("PoP") & MixedTerm("SoW") & _
+        MixedTerm("PowerPoint") & MixedTerm("McKay") & MixedTerm("ThE") & MixedTerm("DOD")
+    s = s & " ## " & SKW_AcronymQuickCheck() & " ## " & ReportText()
+    CloseReport
+    d.Close SaveChanges:=0
+    TW_Mixed139 = s
+    Exit Function
+Bad:
+    TW_Mixed139 = s & " ## ERROR at " & stage & ": " & Err.Number & " " & Err.Description
+    On Error Resume Next
+    CloseReport
+    d.Close SaveChanges:=0
+End Function
+
 Public Function TW_FrontLists138() As String
     Dim d As Object, s As String, stage As String
     SKW_Quiet = True
