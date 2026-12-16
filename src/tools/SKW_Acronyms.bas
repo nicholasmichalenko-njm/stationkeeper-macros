@@ -17,6 +17,10 @@ Private mFuVol As String
 Private mFuFile As String
 Private mFuVols As String
 Private mFuDoc As Object
+' 1.37.0 (M-XS): Not a term here and Add to exclusion list on selected text
+Private Const XS_FILE As String = "not_here_word.json"
+Private Const XS_DATA As String = "\Stationkeeper Data"
+Private Const XS_NO_SEL As String = "Select the words first (in the text), then choose again."
 
 ' Lists every acronym in the typed text with its count, where it is first used in running text (from the first Heading 1 on; not tables, headings, captions or the table of contents), whether it is spelled out there as "Words (ACR)", and its meaning from the team list (the Acronyms sheet, or an acronym list exported from the Stationkeeper app: setting AcronymList). Text only: pictures are not read. Changes nothing.
 Public Sub AcronymQuickCheck()
@@ -815,9 +819,6 @@ End Sub
 '     Global Standards workbook. If Excel has the workbook open, nothing is written and Word says so.
 ' The ribbon's right-click (Stationkeeper Ribbon) calls SKW_XsNotHereMenu and SKW_XsExcludeMenu with the choice made.
 ' =====================================================================
-Private Const XS_FILE As String = "not_here_word.json"
-Private Const XS_DATA As String = "\Stationkeeper Data"
-Public Const XS_NO_SEL As String = "Select the words first (in the text), then choose again."
 
 ' Says the selected words are a real term not used as one: in this place only, or in this whole effort. The Stationkeeper app takes it in when Acronyms next opens. Never puts them on an exclusion list.
 Public Sub NotATermHere()
