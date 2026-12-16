@@ -367,7 +367,7 @@ Private Function DefinedHere(ByVal d As Object, ByVal r As Object) As Boolean
 End Function
 
 ' 1.39.0 (app 4.210.0): a mixed-case word is a term as the app finds one: DoD, PhD, DoDAF and PoP, SoW, DoE (not a slip
-' of the keys such as ThE or AnD), or short capitalised pieces joined: ConMon, DevSecOps, NetOps (not PowerPoint or
+' of the keys such as ThE or AnD), or short capitalised pieces joined: ConMon, DevSecOps, FedRAMP (not PowerPoint or
 ' JavaScript, a piece too long, nor a name such as McKay, DeVos, LaRue or MacBook).
 Public Function MixedTerm(ByVal t As String) As Boolean
     Const SLIPS As String = "|the|and|for|but|not|you|are|was|has|had|his|her|its|our|can|all|one|any|she|him|who|how|why|yes|may|new|now|out|see|two|use|get|own|off|too|few|did|per|via|yet|nor|"
@@ -380,7 +380,7 @@ Public Function MixedTerm(ByVal t As String) As Boolean
         MixedTerm = (t <> UCase$(t)) And InStr(SLIPS, "|" & LCase$(t) & "|") = 0
         Exit Function
     End If
-    re.Pattern = "^([A-Z][a-z]{1,3}){2,4}$"
+    re.Pattern = "^(([A-Z][a-z]{1,3}){2,4}|([A-Z][a-z]{1,3}){1,3}[A-Z]{2,6})$"
     If Not re.Test(t) Then Exit Function
     re.Pattern = "^[A-Z][a-z]*"
     MixedTerm = InStr(NAMES, "|" & re.Execute(t)(0).Value & "|") = 0

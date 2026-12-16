@@ -3850,7 +3850,7 @@ Public Function TW_Mixed139() As String
     AddPara d, "The DoD sets the PoP. Slides are in PowerPoint and the viewer is in JavaScript."
     AddPara d, "Mr. McKay and Ms. DeVos review it. ThE draft is typed fast."
     stage = "check"
-    s = "words: " & MixedTerm("ConMon") & MixedTerm("DevSecOps") & MixedTerm("PoP") & MixedTerm("SoW") & _
+    s = "words: " & MixedTerm("ConMon") & MixedTerm("DevSecOps") & MixedTerm("PoP") & MixedTerm("SoW") & MixedTerm("FedRAMP") & _
         MixedTerm("PowerPoint") & MixedTerm("McKay") & MixedTerm("ThE") & MixedTerm("DOD")
     s = s & " ## " & SKW_AcronymQuickCheck() & " ## " & ReportText()
     CloseReport

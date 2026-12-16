@@ -783,7 +783,7 @@ try {
         # 12k4. 1.39.0 (app 4.210.0): Quick Check finds mixed-case terms (ConMon, DevSecOps, DoD, PoP), not ordinary joined words or names.
         $mx = RunW $word 'SKW_Test.TW_Mixed139'
         Write-Output "MIXED139: $mx"
-        Check '1.39.0: the word rule takes ConMon, DevSecOps, PoP and SoW and leaves PowerPoint, McKay, ThE and DOD' ($mx -match '^words: TrueTrueTrueTrueFalseFalseFalseFalse') $mx
+        Check '1.39.0: the word rule takes ConMon, DevSecOps, PoP, SoW and FedRAMP and leaves PowerPoint, McKay, ThE and DOD' ($mx -match '^words: TrueTrueTrueTrueTrueFalseFalseFalseFalse') $mx
         Check '1.39.0: Quick Check lists ConMon twice, spelled out at its first use, and DevSecOps, DoD and PoP' (($mx -match '\| ConMon \| 2 \| \d+ \| Yes') -and ($mx -match '\| DevSecOps \| 1 \|') -and ($mx -match '\| DoD \| 1 \|') -and ($mx -match '\| PoP \| 1 \|') -and ($mx -notmatch 'ERROR')) $mx
         Check '1.39.0: PowerPoint, JavaScript, McKay, DeVos and ThE are not listed' (($mx -notmatch '\| (PowerPoint|JavaScript|McKay|DeVos|ThE) \|')) $mx
         # 12l. 1.20.0: Stationkeeper Admins: one menu, the admin tools hidden from a person not on the workbook's list.
