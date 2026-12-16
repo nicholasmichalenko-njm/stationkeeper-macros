@@ -1,4 +1,4 @@
-STATIONKEEPER MACROS 1.37.0
+STATIONKEEPER MACROS 1.38.0
 A menu and a bookshelf for the macros in a Word template. It never edits your code.
 
 1. TRY IT ON A COPY OF YOUR TEMPLATE FIRST.
@@ -80,6 +80,14 @@ STATIONKEEPER TOOLS (checks and fixes for Word documents)
    - 1.5.0 adds checks and fixes for acronyms at first use, the footer and marking (CUI),
      text that does not fit, titles that moved, pictures, colors, proofing language, links
      and table style. Fill in DeckFooterText, DeckMarking and DeckTableStyle on Settings.
+
+SEVERAL FORMS IN ONE CELL, AND THE LISTS AT THE FRONT (1.38.0)
+   Goes with Stationkeeper 4.206.0. Acronym Quick Check reads a term cell of
+   the team list as the app does: DEV (Dev), DEV/Dev, DEV, Dev, DEV; Dev,
+   DEV or Dev, or a line break between them, are forms of one term when they
+   have the same letters (A/C stays one term). It leaves out the document's
+   own list tables (a table whose top row names Acronym, Abbreviation, Unit,
+   Symbol or Measurement), so the lists at the front are not counted.
 
 NOT A TERM HERE AND ADD TO EXCLUSION LIST, ON SELECTED TEXT (1.37.0)
    Needs Stationkeeper 4.201.0 or later. Select words and right-click:

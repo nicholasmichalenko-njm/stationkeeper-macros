@@ -769,6 +769,17 @@ try {
         Write-Output "FIRSTUSE135: $fu"
         Check '1.35.0: the cover and a caption spelling out KGS and KPO do not count: both are not spelled out at first use in running text' (($fu -match '\| KGS \| \d+ \| \d+ \| No') -and ($fu -match '\| KPO \| \d+ \| \d+ \| No') -and ($fu -notmatch 'ERROR')) $fu
         Check '1.35.0: a term spelled out at its first use in the running text is Yes, and the report says where it counted from' (($fu -match '\| QRV \| 2 \| \d+ \| Yes') -and ($fu -match 'counted from "Introduction"')) $fu
+        # 12k3. 1.38.0 (M-CF, app 4.204.0 CF-A and 4.206.0 FL-A): a term cell read as the app reads it; Quick Check leaves out the document's own list tables.
+        $tf = RunW $word 'SKW_Test.TW_TermForms138'
+        Write-Output "TERMFORMS138: $tf"
+        Check '1.38.0: DEV (Dev) and every separator with the same letters give the forms of one term' ($tf -match ([regex]::Escape('[DEV (Dev)=DEV+Dev][DEV/Dev=DEV+Dev][PoP / POP=PoP+POP][DEV, Dev=DEV+Dev][DEV; Dev=DEV+Dev][DEV or Dev=DEV+Dev][DEV\nDev=DEV+Dev][TT&C/TTC=TT&C+TTC][Inc/Inc.=Inc+Inc.]'))) $tf
+        Check '1.38.0: A/C, C2/C4, CDRL/CDRLs, S/S, a long form and C(3) stay one term as typed' ($tf -match ([regex]::Escape('[A/C=A/C][C2/C4=C2/C4][CDRL/CDRLs=CDRL/CDRLs][S/S=S/S][Statement of Work (SOW)=Statement of Work (SOW)][C(3)=C(3)][Telemetry, Tracking, and Command=Telemetry, Tracking, and Command]'))) $tf
+        Check '1.38.0: every form of a cell gets its meaning; a form already listed keeps its own' ($tf -match '## dict: DEV=Development Dev=Development n=2') $tf
+        Check '1.38.0: a list table is told by its top row as the app tells it (Unit Price and Terms are not lists)' ($tf -match '## heads=YYYYYNNN$') $tf
+        $fl = RunW $word 'SKW_Test.TW_FrontLists138'
+        Write-Output "FRONTLISTS138: $fl"
+        Check '1.38.0: terms only in the Acronyms and Units tables are not listed; a table of other words still is' (($fl -notmatch '\| QZVF \|') -and ($fl -notmatch '\| XRBU \|') -and ($fl -match '\| PLVX \|') -and ($fl -match '\| MNWQ \|') -and ($fl -notmatch 'ERROR')) $fl
+        Check '1.38.0: a term in the list table counts only its uses in the text, and the report says what it left out' (($fl -match '\| KTRS \| 2 \|') -and ($fl -match "3 place\(s\) in the document's own list tables")) $fl
         # 12l. 1.20.0: Stationkeeper Admins: one menu, the admin tools hidden from a person not on the workbook's list.
         $ad = RunW $word 'SKW_Test.TW_Admin' "$capStd|$admStd"
         Write-Output "ADMIN: $ad"

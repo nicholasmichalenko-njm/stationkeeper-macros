@@ -22,7 +22,7 @@ Private Const XS_FILE As String = "not_here_word.json"
 Private Const XS_DATA As String = "\Stationkeeper Data"
 Private Const XS_NO_SEL As String = "Select the words first (in the text), then choose again."
 
-' Lists every acronym in the typed text with its count, where it is first used in running text (from the first Heading 1 on; not tables, headings, captions or the table of contents), whether it is spelled out there as "Words (ACR)", and its meaning from the team list (the Acronyms sheet, or an acronym list exported from the Stationkeeper app: setting AcronymList). Text only: pictures are not read. Changes nothing.
+' Lists every acronym in the typed text with its count, where it is first used in running text (from the first Heading 1 on; not tables, headings, captions or the table of contents), whether it is spelled out there as "Words (ACR)", and its meaning from the team list (the Acronyms sheet, or an acronym list exported from the Stationkeeper app: setting AcronymList). The document's own list tables (Acronyms, Units and the like) are left out. Text only: pictures are not read. Changes nothing.
 Public Sub AcronymQuickCheck()
     SKW_Show SKW_AcronymQuickCheck()
 End Sub
@@ -35,7 +35,7 @@ Public Function SKW_AcronymList() As Object
     m.CompareMode = 0
     For Each r In SKW_Rows("Acronyms")
         If r.Exists("acronym") Then
-            If Len(r("acronym")) > 0 And Not m.Exists(r("acronym")) Then m(r("acronym")) = IIf(r.Exists("definition"), r("definition"), "")
+            If Len(r("acronym")) > 0 Then SKW_AddTermForms m, r("acronym"), IIf(r.Exists("definition"), r("definition"), "")
         End If
     Next
     p = SKW_Setting("AcronymList", "")
@@ -60,8 +60,8 @@ Private Sub ReadExport(ByVal p As String, ByVal m As Object)
         If ct > 0 Then
             For r = LBound(v, 1) + 1 To UBound(v, 1)
                 t = Trim$(CStr(v(r, ct)))
-                If Len(t) > 0 And Not m.Exists(t) Then
-                    If cd > 0 Then m(t) = Trim$(CStr(v(r, cd))) Else m(t) = ""
+                If Len(t) > 0 Then
+                    If cd > 0 Then SKW_AddTermForms m, t, Trim$(CStr(v(r, cd))) Else SKW_AddTermForms m, t, ""
                 End If
             Next
         End If
@@ -71,6 +71,200 @@ Done:
     If Not wb Is Nothing Then wb.Close False
     If Not xl Is Nothing Then xl.Quit
 End Sub
+
+' =====================================================================
+' 1.38.0 (M-CF, with Stationkeeper 4.204.0 CF-A and 4.206.0 FL-A; his answers of 2026-12-16, CF1 "Any separator, same
+' letters" and CF2 "Skip list tables by their heading"). Word reads a term cell as the app does, and Acronym Quick
+' Check leaves out the document's own list tables.
+' =====================================================================
+
+' The forms typed in one term cell, the main term first: "DEV (Dev)", and "DEV/Dev", "DEV, Dev", "DEV; Dev",
+' "DEV or Dev", "DEV | Dev" or a line break between them when every piece has the same letters once case, periods,
+' hyphens, ampersands and spaces are set aside. Any other cell is one term as typed (A/C, C2/C4, CDRL/CDRLs, S/S).
+Public Function SKW_TermForms(ByVal cell As String) As Collection
+    Dim out As New Collection, s As String, i As Long, prim As String, inside As String, pcs As Collection, k As String
+    s = Trim$(Replace(Replace(cell, vbTab, " "), Chr$(160), " "))
+    Set SKW_TermForms = out
+    If Len(s) = 0 Then Exit Function
+    If Right$(s, 1) = ")" Then
+        i = InStrRev(s, "(")
+        If i > 2 Then
+            inside = Mid$(s, i + 1, Len(s) - i - 1)
+            prim = Trim$(Left$(s, i - 1))
+            If Mid$(s, i - 1, 1) = " " And Len(prim) > 0 And Len(Trim$(inside)) > 0 And InStr(inside, "(") = 0 And InStr(inside, ")") = 0 Then
+                Set pcs = CfPieces(Replace(inside, "/ ", Chr$(1)), False)
+                If CfLooksTerm(prim) And pcs.Count > 0 And CfAllTerms(pcs) Then
+                    out.Add prim
+                    For i = 1 To pcs.Count
+                        If pcs(i) <> prim Then out.Add pcs(i)
+                    Next
+                Else
+                    out.Add s                     ' "Statement of Work (SOW)" is one cell as typed
+                End If
+                Exit Function
+            End If
+        End If
+    End If
+    Set pcs = CfPieces(s, True)
+    If pcs.Count >= 2 And CfAllTerms(pcs) Then
+        k = CfLetters(pcs(1))
+        For i = 2 To pcs.Count
+            If CfLetters(pcs(i)) <> k Then k = ""
+        Next
+        If Len(k) > 0 Then
+            Set SKW_TermForms = pcs
+            Exit Function
+        End If
+    End If
+    out.Add s
+End Function
+
+' Puts each form of a term cell in the list with the cell's meaning (a form already there keeps its own).
+Public Sub SKW_AddTermForms(ByVal m As Object, ByVal cell As String, ByVal meaning As String)
+    Dim f As Variant
+    For Each f In SKW_TermForms(cell)
+        If Not m.Exists(f) Then m(f) = meaning
+    Next
+End Sub
+
+' The pieces of a cell, trimmed, blanks and repeats dropped. all: every separator of a term cell (a line break, a
+' slash, a semicolon, a comma, a bar, the word or); else the separators inside "( )" (a slash only before a space).
+Private Function CfPieces(ByVal s As String, ByVal all As Boolean) As Collection
+    Dim out As New Collection, a As Variant, x As String, i As Long, seen As Boolean
+    s = Replace(Replace(Replace(s, "|", Chr$(1)), ";", Chr$(1)), ",", Chr$(1))
+    s = Replace(s, " or ", Chr$(1))
+    If all Then s = Replace(Replace(Replace(Replace(Replace(s, vbCrLf, Chr$(1)), vbCr, Chr$(1)), vbLf, Chr$(1)), Chr$(11), Chr$(1)), "/", Chr$(1))
+    For Each a In Split(s, Chr$(1))
+        x = Trim$(a)
+        If Not all Then
+            Do While Left$(x, 1) = "(": x = Trim$(Mid$(x, 2)): Loop
+            Do While Right$(x, 1) = ")": x = Trim$(Left$(x, Len(x) - 1)): Loop
+        End If
+        If Len(x) > 0 Then
+            seen = False
+            For i = 1 To out.Count
+                If out(i) = x Then seen = True
+            Next
+            If Not seen Then out.Add x
+        End If
+    Next
+    Set CfPieces = out
+End Function
+
+Private Function CfAllTerms(ByVal pcs As Collection) As Boolean
+    Dim i As Long
+    For i = 1 To pcs.Count
+        If Not CfLooksTerm(pcs(i)) Then Exit Function
+    Next
+    CfAllTerms = True
+End Function
+
+Private Function CfLetter(ByVal ch As String) As Boolean
+    Dim w As Long
+    w = AscW(ch)
+    CfLetter = (ch Like "[A-Za-z]") Or (w >= 880 And w <= 1023 And LCase$(ch) <> UCase$(ch))
+End Function
+
+' A short form, as the app tells one (alt_forms.looks_like_term): no spaces, at most 16 characters, and a capital,
+' a digit or a symbol in it.
+Private Function CfLooksTerm(ByVal s As String) As Boolean
+    Dim i As Long, ch As String, w As Long, ok As Boolean, cap As Boolean, other As Boolean
+    s = Trim$(s)
+    If Len(s) < 1 Or Len(s) > 16 Then Exit Function
+    For i = 1 To Len(s)
+        ch = Mid$(s, i, 1): w = AscW(ch)
+        ok = (ch Like "[A-Za-z0-9]") Or (w >= 880 And w <= 1023)
+        If i > 1 Then ok = ok Or InStr("&/-.+", ch) > 0 Or w = 176 Or w = 181
+        If Not ok Then Exit Function
+        If (ch Like "[A-Z0-9]") Or (CfLetter(ch) And ch <> LCase$(ch)) Then cap = True
+        If Not CfLetter(ch) Then other = True
+    Next
+    CfLooksTerm = cap Or other
+End Function
+
+' A term's letters and digits, case set aside: TT&C, TTC and T.T.C. all give "ttc".
+Private Function CfLetters(ByVal s As String) As String
+    Dim i As Long, ch As String
+    For i = 1 To Len(s)
+        ch = Mid$(s, i, 1)
+        If (ch Like "[0-9]") Or CfLetter(ch) Then CfLetters = CfLetters & LCase$(ch)
+    Next
+End Function
+
+' True when a table's top row names a list, as the app tells one (listtables.is_head): Acronym or Abbreviation
+' anywhere in it, or a cell that is nothing but list words with Unit, Symbol or Measurement ("Units of Measure",
+' "List of Symbols"), so "Unit Price" or "Business Unit" is still read.
+Public Function SKW_IsListHead(ByVal cells As Collection) As Boolean
+    Dim c As Variant, w As Variant, all As String, x As String, any_ As Boolean, glue As Boolean
+    Const LISTW As String = "|acronym|acronyms|abbreviation|abbreviations|unit|units|symbol|symbols|measurement|measurements|"
+    Const GLUEW As String = "|of|and|or|&|/|list|lists|the|table|used|measure|measures|"
+    For Each c In cells
+        all = all & " " & CfWords(CStr(c), False)
+    Next
+    For Each w In Split(Trim$(all), " ")
+        If InStr("|acronym|acronyms|abbreviation|abbreviations|", "|" & w & "|") > 0 And Len(w) > 0 Then SKW_IsListHead = True: Exit Function
+    Next
+    For Each c In cells
+        x = CfWords(CStr(c), True)
+        If Len(x) > 0 Then
+            any_ = False: glue = True
+            For Each w In Split(x, " ")
+                If Len(w) > 0 Then
+                    If InStr(LISTW, "|" & w & "|") > 0 Then
+                        any_ = True
+                    ElseIf InStr(GLUEW, "|" & w & "|") = 0 Then
+                        glue = False
+                    End If
+                End If
+            Next
+            If any_ And glue Then SKW_IsListHead = True: Exit Function
+        End If
+    Next
+End Function
+
+' A cell's words in lower case, one space between. keep: & and / are words of their own and other marks stay with
+' their word ("No." is not a list word); else only letters and digits are kept.
+Private Function CfWords(ByVal s As String, ByVal keep As Boolean) As String
+    Dim i As Long, ch As String, out As String
+    s = LCase$(s)
+    For i = 1 To Len(s)
+        ch = Mid$(s, i, 1)
+        If keep Then
+            If InStr(" ,:;()" & vbTab & vbCr & vbLf & Chr$(7) & Chr$(11) & Chr$(160), ch) > 0 Then
+                ch = " "
+            ElseIf ch = "&" Or ch = "/" Then
+                ch = " " & ch & " "
+            End If
+        ElseIf Not ((ch Like "[a-z0-9]") Or CfLetter(ch)) Then
+            ch = " "
+        End If
+        out = out & ch
+    Next
+    Do While InStr(out, "  ") > 0: out = Replace(out, "  ", " "): Loop
+    CfWords = Trim$(out)
+End Function
+
+' True when the place f sits in one of the document's own list tables (its top row names a list); kept per table.
+Private Function CfInListTable(ByVal f As Object, ByVal seen As Object) As Boolean
+    Dim tb As Object, c As Object, k As String, top As New Collection, t As String
+    On Error GoTo none
+    If Not f.Information(wdWithInTable) Then Exit Function
+    Set tb = f.Tables(1)
+    k = CStr(tb.Range.Start)
+    If Not seen.Exists(k) Then
+        For Each c In tb.Range.Cells
+            If c.RowIndex > 1 Then Exit For
+            t = c.Range.Text
+            If Len(t) >= 2 Then t = Left$(t, Len(t) - 2)
+            top.Add t
+        Next
+        seen(k) = SKW_IsListHead(top)
+    End If
+    CfInListTable = seen(k)
+    Exit Function
+none:
+    CfInListTable = False
+End Function
 
 Private Function IsRoman(ByVal t As String) As Boolean
     Dim i As Long
@@ -153,7 +347,7 @@ Public Function SKW_AcronymQuickCheck() As String
     Dim d As Object, msg As String, list As Object, ign As Collection, f As Object, t As String, info As Object, k As Variant
     Dim rows As New Collection, lastStart As Long, inTable As Boolean, heading As Boolean, e As Variant, n As Long
     Dim nTerms As Long, nNotDef As Long, nUnknown As Long, firstPg As String, defFirst As String, onList As String
-    Dim textStart As Long
+    Dim textStart As Long, lists As Object, nList As Long
     Set SKW_LastReport = Nothing
     msg = SKW_Begin("Acronym quick check", False)
     If Len(msg) > 0 Then SKW_AcronymQuickCheck = msg: Exit Function
@@ -161,6 +355,7 @@ Public Function SKW_AcronymQuickCheck() As String
     Set list = SKW_AcronymList()
     Set ign = SKW_Column("Ignore", "Text")
     Set info = CreateObject("Scripting.Dictionary")
+    Set lists = CreateObject("Scripting.Dictionary")    ' 1.38.0 (FL-A): the document's own list tables
     textStart = FuTextStart(d)                   ' 1.35.0 (app 4.194.0, FU2): the cover and title pages never count
     ' term -> Array(count, first page (running text), defined at that first use, defined anywhere, first page anywhere)
     Set f = d.Content.Duplicate
@@ -178,6 +373,11 @@ Public Function SKW_AcronymQuickCheck() As String
         lastStart = f.Start
         t = f.Text
         If t Like "*[A-Z]*[A-Z]*" And Not IsRoman(t) And Not SKW_InList(ign, t) Then
+            If CfInListTable(f, lists) Then t = "": nList = nList + 1
+        Else
+            t = ""
+        End If
+        If Len(t) > 0 Then
             If Not info.Exists(t) Then
                 If info.Count >= 2000 Then Exit Do
                 info(t) = Array(0, "", "", False, SKW_Page(f))
@@ -216,7 +416,8 @@ Public Function SKW_AcronymQuickCheck() As String
     SKW_Finish
     SKW_Report "Acronym Quick Check (text only)", "Text only: pictures and images are not scanned, so acronyms inside them are not listed. " & _
         "For pictures, customer lists and the master database, use the Stationkeeper app. " & nTerms & " acronym(s); " & nNotDef & _
-        " not spelled out at their first use in running text (" & FuStartWords(d, textStart) & "; tables, headings, captions, the table of contents, headers and footers do not count); " & nUnknown & " not on the team list (" & list.Count & _
+        " not spelled out at their first use in running text (" & FuStartWords(d, textStart) & "; tables, headings, captions, the table of contents, headers and footers do not count); " & _
+        IIf(nList > 0, nList & " place(s) in the document's own list tables (Acronyms, Abbreviations, Units, Symbols) left out; ", "") & nUnknown & " not on the team list (" & list.Count & _
         " meanings from the Acronyms sheet" & IIf(Len(SKW_Setting("AcronymList", "")) > 0, " and the app's export", "") & "). Changes nothing.", _
         Array("Acronym", "Uses", "First use in running text (page)", "Spelled out there", "On the team list", "Team meaning"), rows
     SKW_AcronymQuickCheck = nTerms & " acronym(s), " & nNotDef & " not spelled out at first use, " & nUnknown & " not on the team list (text only)."

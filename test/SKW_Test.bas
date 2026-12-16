@@ -3791,3 +3791,74 @@ Bad:
     CloseReport
     d.Close SaveChanges:=0
 End Function
+
+' ---------------------------------------------------------------------
+' 1.38.0 (M-CF, with Stationkeeper 4.204.0 CF-A and 4.206.0 FL-A): a term cell read as the app reads it, and
+' Acronym Quick Check leaves out the document's own list tables. Fictional Kestrel terms.
+' ---------------------------------------------------------------------
+Private Function Head138(ByVal row As String) As String
+    Dim c As New Collection, x As Variant
+    For Each x In Split(row, "|")
+        c.Add CStr(x)
+    Next
+    Head138 = IIf(SKW_IsListHead(c), "Y", "N")
+End Function
+
+Public Function TW_TermForms138() As String
+    Dim s As String, c As Variant, f As Variant, one As String, m As Object
+    For Each c In Array("DEV (Dev)", "DEV/Dev", "PoP / POP", "DEV, Dev", "DEV; Dev", "DEV or Dev", "DEV" & vbLf & "Dev", _
+                        "TT&C/TTC", "Inc/Inc.", "A/C", "C2/C4", "CDRL/CDRLs", "S/S", "Statement of Work (SOW)", "C(3)", _
+                        "Telemetry, Tracking, and Command")
+        one = ""
+        For Each f In SKW_TermForms(CStr(c))
+            one = one & IIf(Len(one) > 0, "+", "") & f
+        Next
+        s = s & "[" & Replace(CStr(c), vbLf, "\n") & "=" & one & "]"
+    Next
+    Set m = CreateObject("Scripting.Dictionary")
+    SKW_AddTermForms m, "DEV/Dev", "Development"
+    SKW_AddTermForms m, "Dev", "Other"
+    s = s & " ## dict: DEV=" & m("DEV") & " Dev=" & m("Dev") & " n=" & m.Count
+    s = s & " ## heads=" & Head138("Acronym|Definition") & Head138("No.|Acronym|Meaning") & Head138("Units of Measure|Meaning") & _
+        Head138("List of Symbols") & Head138("Units & Symbols|Meaning") & Head138("Item|Unit Price|Quantity") & _
+        Head138("Business Unit|Lead") & Head138("Terms|Definition")
+    TW_TermForms138 = s
+End Function
+
+Private Sub Table138(ByVal d As Object, ParamArray cells() As Variant)
+    Dim r As Object, t As Object, i As Long
+    Set r = AddPara(d, "")
+    Set t = d.Tables.Add(r, (UBound(cells) + 1) \ 2, 2)
+    For i = 0 To UBound(cells)
+        t.Cell(i \ 2 + 1, i Mod 2 + 1).Range.Text = cells(i)
+    Next
+End Sub
+
+Public Function TW_FrontLists138() As String
+    Dim d As Object, s As String, stage As String
+    SKW_Quiet = True
+    On Error GoTo Bad
+    stage = "setup"
+    Set d = Documents.Add(Template:=ThisDocument.FullName)
+    d.TrackRevisions = False
+    d.Content.Delete
+    AddPara d, "Acronyms and Abbreviations", "Heading 1"
+    Table138 d, "Acronym", "Definition", "KTRS", "Kestrel Tracking Relay Station", "QZVF", "Quartz Verification Facility"
+    AddPara d, "Units of Measure", "Heading 1"
+    Table138 d, "Unit", "Meaning", "XRBU", "Xeric Radiance Base Unit"
+    AddPara d, "Interfaces", "Heading 1"
+    Table138 d, "Item", "Unit Price", "PLVX", "100"
+    AddPara d, "Introduction", "Heading 1"
+    AddPara d, "The Kestrel Tracking Relay Station (KTRS) meets the plan. The KTRS crew logs the MNWQ data."
+    stage = "check"
+    s = SKW_AcronymQuickCheck() & " ## " & ReportText()
+    CloseReport
+    d.Close SaveChanges:=0
+    TW_FrontLists138 = s
+    Exit Function
+Bad:
+    TW_FrontLists138 = s & " ## ERROR at " & stage & ": " & Err.Number & " " & Err.Description
+    On Error Resume Next
+    CloseReport
+    d.Close SaveChanges:=0
+End Function
