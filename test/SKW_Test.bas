@@ -3849,9 +3849,10 @@ Public Function TW_Mixed139() As String
     AddPara d, "Kestrel Continuous Monitoring (ConMon) covers the site. ConMon reports go to the DevSecOps desk."
     AddPara d, "The DoD sets the PoP. Slides are in PowerPoint and the viewer is in JavaScript."
     AddPara d, "Mr. McKay and Ms. DeVos review it. ThE draft is typed fast."
+    AddPara d, "The No-Op case is logged on the Wi-Fi desk. We will Re-Do it with Co-Op staff."
     stage = "check"
     s = "words: " & MixedTerm("ConMon") & MixedTerm("DevSecOps") & MixedTerm("PoP") & MixedTerm("SoW") & MixedTerm("FedRAMP") & _
-        MixedTerm("PowerPoint") & MixedTerm("McKay") & MixedTerm("ThE") & MixedTerm("DOD")
+        MixedTerm("PowerPoint") & MixedTerm("McKay") & MixedTerm("ThE") & MixedTerm("DOD") & " hy: " & HyphenTerm("No-Op") & HyphenTerm("Wi-Fi") & HyphenTerm("Re-Do") & HyphenTerm("Co-Op") & HyphenTerm("Pre-Bid")
     s = s & " ## " & SKW_AcronymQuickCheck() & " ## " & ReportText()
     CloseReport
     d.Close SaveChanges:=0

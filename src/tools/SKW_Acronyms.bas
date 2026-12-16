@@ -386,6 +386,22 @@ Public Function MixedTerm(ByVal t As String) As Boolean
     MixedTerm = InStr(NAMES, "|" & re.Execute(t)(0).Value & "|") = 0
 End Function
 
+' 1.39.0 (app 4.210.0): a hyphenated name is a term (Wi-Fi, No-Op) unless it is a prefix before an ordinary word: Re-Do
+' and Co-Op (redo and coop are words), Pre-Bid (bid is one; a piece of two letters such as Op is not checked).
+Public Function HyphenTerm(ByVal t As String) As Boolean
+    Const PREFIXES As String = "|re|co|un|de|in|on|no|to|up|pre|non|mid|sub|bi|tri|ex|by|at|as|so|do|go|of|or|an|if|is|it|my|we|he|us|be|add|all|one|two|off|out|set|top|end|low|new|old|big|day|run|per|"
+    Dim i As Long, first As String, rest As String
+    i = InStr(t, "-")
+    If i < 2 Then Exit Function
+    first = Left$(t, i - 1): rest = Mid$(t, i + 1)
+    HyphenTerm = True
+    If InStr(PREFIXES, "|" & LCase$(first) & "|") = 0 Then Exit Function
+    If Application.CheckSpelling(LCase$(first & rest)) Then HyphenTerm = False: Exit Function
+    If Len(rest) >= 3 Then
+        If Application.CheckSpelling(LCase$(rest)) Then HyphenTerm = False
+    End If
+End Function
+
 Public Function SKW_AcronymQuickCheck() As String
     Dim d As Object, msg As String, list As Object, ign As Collection, f As Object, t As String, info As Object, k As Variant
     Dim rows As New Collection, lastStart As Long, inTable As Boolean, heading As Boolean, e As Variant, n As Long
@@ -401,11 +417,11 @@ Public Function SKW_AcronymQuickCheck() As String
     Set lists = CreateObject("Scripting.Dictionary")    ' 1.38.0 (FL-A): the document's own list tables
     textStart = FuTextStart(d)                   ' 1.35.0 (app 4.194.0, FU2): the cover and title pages never count
     ' term -> Array(count, first page (running text), defined at that first use, defined anywhere, first page anywhere)
-    For pass = 1 To 2                            ' 1.39.0 (app 4.210.0): pass 2 finds mixed case (DoD, PoP, ConMon, DevSecOps)
+    For pass = 1 To 3                            ' 1.39.0 (app 4.210.0): pass 2 finds mixed case (DoD, PoP, ConMon), pass 3 No-Op, Wi-Fi
     Set f = d.Content.Duplicate
     With f.Find
         .ClearFormatting
-        .Text = IIf(pass = 1, "<[A-Z][A-Z0-9&]{1,9}>", "<[A-Z][a-z]{1,3}[A-Z][A-Za-z]{0,9}>")
+        .Text = Choose(pass, "<[A-Z][A-Z0-9&]{1,9}>", "<[A-Z][a-z]{1,3}[A-Z][A-Za-z]{0,9}>", "<[A-Z][a-z]{1,2}-[A-Z][a-z]{1,2}>")
         .MatchWildcards = True
         .Format = False
         .Forward = True
@@ -416,7 +432,11 @@ Public Function SKW_AcronymQuickCheck() As String
         If f.Start = lastStart Then Exit Do
         lastStart = f.Start
         t = f.Text
-        If pass = 1 Then ok = t Like "*[A-Z]*[A-Z]*" And Not IsRoman(t) Else ok = MixedTerm(t)
+        Select Case pass
+            Case 1: ok = t Like "*[A-Z]*[A-Z]*" And Not IsRoman(t)
+            Case 2: ok = MixedTerm(t)
+            Case Else: ok = HyphenTerm(t)
+        End Select
         If ok And Not SKW_InList(ign, t) Then
             If CfInListTable(f, lists) Then t = "": nList = nList + 1
         Else

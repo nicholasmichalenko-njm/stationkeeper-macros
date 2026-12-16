@@ -84,7 +84,8 @@ STATIONKEEPER TOOLS (checks and fixes for Word documents)
 MIXED-CASE TERMS: CONMON, DEVSECOPS, DOD, POP (1.39.0)
    Goes with Stationkeeper 4.210.0. Acronym Quick Check also finds terms
    written in mixed case: DoD, PhD, PoP, SoW, and short capitalised pieces
-   joined, such as ConMon or DevSecOps. Before, it found only words in
+   joined, such as ConMon or DevSecOps, and hyphenated names such as No-Op
+   and Wi-Fi (not Re-Do or Co-Op). Before, it found only words in
    capitals. Ordinary joined words (PowerPoint, JavaScript) and names
    (McKay, DeVos) are left out.
 

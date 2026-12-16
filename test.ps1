@@ -785,6 +785,8 @@ try {
         Write-Output "MIXED139: $mx"
         Check '1.39.0: the word rule takes ConMon, DevSecOps, PoP, SoW and FedRAMP and leaves PowerPoint, McKay, ThE and DOD' ($mx -match '^words: TrueTrueTrueTrueTrueFalseFalseFalseFalse') $mx
         Check '1.39.0: Quick Check lists ConMon twice, spelled out at its first use, and DevSecOps, DoD and PoP' (($mx -match '\| ConMon \| 2 \| \d+ \| Yes') -and ($mx -match '\| DevSecOps \| 1 \|') -and ($mx -match '\| DoD \| 1 \|') -and ($mx -match '\| PoP \| 1 \|') -and ($mx -notmatch 'ERROR')) $mx
+        Check '1.39.0: the hyphen rule takes No-Op and Wi-Fi and leaves Re-Do, Co-Op and Pre-Bid' ($mx -match ' hy: TrueTrueFalseFalseFalse') $mx
+        Check '1.39.0: Quick Check lists No-Op and Wi-Fi, not Re-Do or Co-Op' (($mx -match '\| No-Op \| 1 \|') -and ($mx -match '\| Wi-Fi \| 1 \|') -and ($mx -notmatch '\| (Re-Do|Co-Op) \|')) $mx
         Check '1.39.0: PowerPoint, JavaScript, McKay, DeVos and ThE are not listed' (($mx -notmatch '\| (PowerPoint|JavaScript|McKay|DeVos|ThE) \|')) $mx
         # 12l. 1.20.0: Stationkeeper Admins: one menu, the admin tools hidden from a person not on the workbook's list.
         $ad = RunW $word 'SKW_Test.TW_Admin' "$capStd|$admStd"
