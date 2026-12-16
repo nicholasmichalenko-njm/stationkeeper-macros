@@ -231,10 +231,6 @@ End Function
 ' =====================================================================
 
 ' Opens the First Use form (1.36.0; this name is kept for shortcuts made before).
-Public Sub ApplyFirstUseFixes()
-    FirstUse                                    ' 1.36.0 (M-FU2): the First Use form; its Fix all answered Fix applies them all
-End Sub
-
 ' The first_use_fixes.json for this document: in the Stationkeeper Data folder of the effort folder it sits in
 ' (it or one up to eight folders above), else in the linked effort's.
 Public Function SKW_FirstUseFile(ByVal d As Object) As String
@@ -385,7 +381,7 @@ Public Function SKW_ApplyFirstUseFixes(ByVal mode As String, Optional ByVal volu
     If Len(msg) > 0 Then SKW_ApplyFirstUseFixes = msg: Exit Function
     Set fixes = New Collection
     For Each fx In items
-        If FuGet(fx, "answer") = "fix" Then fixes.Add fx
+        If FuGet(fx, "answer") = "fix" Or FuGet(fx, "answer") = "fixed" Then fixes.Add fx   ' fixed: counted as already done where it is
     Next
     If fixes.Count = 0 Then
         SKW_ApplyFirstUseFixes = "NO|No finding of " & vname & " is answered Fix in the Stationkeeper app or on the First Use form (checked " & FuGet(vol, "checked") & ", " & _

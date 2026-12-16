@@ -177,7 +177,7 @@ End Sub
 ' ---- for the tests ----
 Public Function TestState() As String
     TestState = "count=" & lblCount.Caption & " | term=" & lblTerm.Caption & " | kind=" & lblKind.Caption & " | change=" & _
-        Replace(lblChange.Caption, vbCr, " / ") & " | " & lblAnswer.Caption & " | status=" & lblStatus.Caption & _
+        Replace(Replace(Replace(lblChange.Caption, vbCrLf, " / "), vbCr, " / "), vbLf, " / ") & " | " & lblAnswer.Caption & " | status=" & lblStatus.Caption & _
         " | back=" & btnBack.Enabled & " next=" & btnNext.Enabled & " vols=" & cboVol.ListCount
 End Function
 

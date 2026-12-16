@@ -88,8 +88,8 @@ FIRST USE: A WINDOW BESIDE THE DOCUMENT, ONE SET OF ANSWERS WITH THE APP (1.36.0
    Leave as it is keeps it; Back and Next move; Fix all answered Fix makes the
    ones answered Fix in the app or here. An answer given here shows in the app,
    and one given in the app shows here; the later one wins. Nothing is saved:
-   save the document yourself. Apply First-Use Fixes opens this window; the
-   type-a-number box is gone.
+   save the document yourself. First Use takes the place of Apply First-Use
+   Fixes in the menu; the type-a-number box is gone.
 
 ACRONYM QUICK CHECK COUNTS FIRST USE AS THE APP DOES (1.35.0)
    First use is counted from the first Heading 1, as Stationkeeper 4.194.0 counts it.
