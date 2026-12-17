@@ -3663,6 +3663,67 @@ Bad:
     SK_SetLinkFolder prevLink
 End Function
 
+' 1.41.0 (M-UO, app 4.216.0 UO-B; his answers of 2026-12-16, UO1 "Kept, marked Written out", UO2 "Ask each place, no
+' default"): a Used once finding's buttons are Write it out here and Keep the acronym; Write it out here makes the app's
+' change; Keep the acronym on a bare one spells it out there ("Meaning (TERM)"); a picture's one says so and changes nothing.
+' Fictional (Kestrel) words.
+Public Function TW_UsedOnce141(ByVal arg As String) As String
+    Dim s As String, stage As String, fso As Object, eff As String, dataDir As String, j As String, d As Object, w As String
+    Dim prevLink As String, r As Object
+    SKW_Quiet = True
+    On Error GoTo Bad
+    stage = "setup"
+    prevLink = SK_LinkFolder(): SK_SetLinkFolder ""
+    Set fso = CreateObject("Scripting.FileSystemObject")
+    eff = arg & "\Kestrel Once"
+    If fso.FolderExists(eff) Then fso.DeleteFolder eff, True
+    fso.CreateFolder eff: fso.CreateFolder eff & "\Drafts"
+    dataDir = eff & "\Stationkeeper Data"
+    fso.CreateFolder dataDir
+    j = "{""format"": 2, ""written"": ""2026-12-17 10:00"", ""volumes"": {""Volume 1"": {""draft"": ""Kestrel Volume 1.docx"", " & _
+        """checked"": ""2026-12-17 10:00"", ""findings"": [" & _
+        FuTestFind("once|FDL|f1", "FDL", "field data log", "once", 4, _
+            FuTestEdit(4, "The field data log (FDL) is kept", "field data log (FDL)", "field data log"), "", "") & ", " & _
+        FuTestFind("once|OLM|o1", "OLM", "Osprey Link Module", "once", 6, _
+            FuTestEdit(6, "The OLM notes are filed.", "OLM", "Osprey Link Module"), "", "") & ", " & _
+        FuTestFind("before|KRI|k1", "KRI", "Kestrel Range Instrument", "before", 1, _
+            FuTestEdit(1, "The KRI records each pass", "KRI", "Kestrel Range Instrument (KRI)"), "", "") & ", " & _
+        FuTestFind("once|ZRT|z1", "ZRT", "Zone Relay Tower", "once", 1, "", "", "") & _
+        "]}}}"
+    SKW_WriteUtf8 dataDir & "\first_use_fixes.json", j
+    Set d = FuTestDoc(eff & "\Drafts\Kestrel Volume 1.docx")
+    Set r = d.Paragraphs(6).Range: r.MoveEnd 1, -1: r.Text = "The OLM notes are filed."
+    stage = "open"
+    s = "open: [" & SKW_FuOpen("") & "] kinds=" & SKW_FuKindWords(1) & "/" & SKW_FuKindWords(3) & _
+        " buttons=" & SKW_FuButtonWords(1) & "/" & SKW_FuButtonWords(3)
+    Load frmSKWFirstUse
+    s = s & " ## first: " & frmSKWFirstUse.TestState()
+    stage = "write"
+    s = s & " ## write: " & frmSKWFirstUse.TestPress("fix")
+    stage = "keep"
+    s = s & " ## keep: " & frmSKWFirstUse.TestPress("leave")
+    stage = "picture"
+    s = s & " ## shown: " & frmSKWFirstUse.TestPress("next")
+    s = s & " ## picture: " & frmSKWFirstUse.TestPress("fix")
+    Unload frmSKWFirstUse
+    w = SKW_ReadUtf8(dataDir & "\first_use_word.json")
+    s = s & " ## word=" & (InStr(w, """once|FDL|f1"": {""answer"": ""fixed""") > 0) & "," & (InStr(w, """once|OLM|o1"": {""answer"": ""leave""") > 0) & _
+        "," & (InStr(w, """once|ZRT|z1""") = 0)
+    s = s & " ## answers: " & SKW_FuAnswerWords(1) & " / " & SKW_FuAnswerWords(2) & " / " & SKW_FuAnswerWords(4)
+    d.Revisions.AcceptAll
+    s = s & " ## text=[" & FuTestText(d) & "]"
+    d.Close False
+    SK_SetLinkFolder prevLink
+    TW_UsedOnce141 = s
+    Exit Function
+Bad:
+    TW_UsedOnce141 = s & " ## ERROR at " & stage & ": " & Err.Number & " " & Err.Description
+    On Error Resume Next
+    Unload frmSKWFirstUse
+    If Not d Is Nothing Then d.Close False
+    SK_SetLinkFolder prevLink
+End Function
+
 ' 1.37.0 (M-XS, app 4.201.0 XS-B): Not a term here and Add to exclusion list on selected text. Not a term here goes
 ' to not_here_word.json in the effort's Stationkeeper Data (and to no workbook); Add to exclusion list writes the row
 ' straight into the effort's workbook (This effort) or Exclusion Lists.xlsx beside the Global Standards (Every effort);

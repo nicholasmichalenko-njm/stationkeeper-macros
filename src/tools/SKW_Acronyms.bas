@@ -370,7 +370,7 @@ Public Function SKW_AcronymQuickCheck() As String
     Dim d As Object, msg As String, list As Object, ign As Collection, f As Object, t As String, info As Object, k As Variant
     Dim rows As New Collection, lastStart As Long, inTable As Boolean, heading As Boolean, e As Variant, n As Long
     Dim nTerms As Long, nNotDef As Long, nUnknown As Long, firstPg As String, defFirst As String, onList As String
-    Dim textStart As Long, lists As Object, nList As Long
+    Dim textStart As Long, lists As Object, nList As Long, nOnce As Long
     Set SKW_LastReport = Nothing
     msg = SKW_Begin("Acronym quick check", False)
     If Len(msg) > 0 Then SKW_AcronymQuickCheck = msg: Exit Function
@@ -433,16 +433,18 @@ Public Function SKW_AcronymQuickCheck() As String
         If Len(firstPg) = 0 Then firstPg = "only outside the running text (first seen page " & e(4) & ")": defFirst = "-"
         If list.Exists(k) Then onList = list(k) Else onList = "": nUnknown = nUnknown + 1
         If defFirst = "No" Then nNotDef = nNotDef + 1
+        If e(0) = 1 Then nOnce = nOnce + 1          ' 1.41.0 (M-UO, app 4.216.0 UO-B): used once, a place to write it out
         rows.Add SKW_Row(k, e(0), firstPg, defFirst & IIf(defFirst = "No" And e(3), " (spelled out later)", ""), _
-            IIf(list.Exists(k), "Yes", "No"), onList)
+            IIf(list.Exists(k), "Yes", "No"), onList, IIf(e(0) = 1, "Yes", ""))
     Next
     SKW_Finish
     SKW_Report "Acronym Quick Check (text only)", "Text only: pictures and images are not scanned, so acronyms inside them are not listed. " & _
         "For pictures, customer lists and the master database, use the Stationkeeper app. " & nTerms & " acronym(s); " & nNotDef & _
         " not spelled out at their first use in running text (" & FuStartWords(d, textStart) & "; tables, headings, captions, the table of contents, headers and footers do not count); " & _
-        IIf(nList > 0, nList & " place(s) in the document's own list tables (Acronyms, Abbreviations, Units, Symbols) left out; ", "") & nUnknown & " not on the team list (" & list.Count & _
+        IIf(nList > 0, nList & " place(s) in the document's own list tables (Acronyms, Abbreviations, Units, Symbols) left out; ", "") & _
+        nOnce & " used only once (write it out there or keep the acronym: First Use, after the app's check); " & nUnknown & " not on the team list (" & list.Count & _
         " meanings from the Acronyms sheet" & IIf(Len(SKW_Setting("AcronymList", "")) > 0, " and the app's export", "") & "). Changes nothing.", _
-        Array("Acronym", "Uses", "First use in running text (page)", "Spelled out there", "On the team list", "Team meaning"), rows
+        Array("Acronym", "Uses", "First use in running text (page)", "Spelled out there", "On the team list", "Team meaning", "Used once"), rows
     SKW_AcronymQuickCheck = nTerms & " acronym(s), " & nNotDef & " not spelled out at first use, " & nUnknown & " not on the team list (text only)."
 End Function
 
@@ -511,7 +513,7 @@ Private Function FuKind(ByVal k As String) As String
     Select Case k
         Case "before": FuKind = "Used before it is spelled out"
         Case "again": FuKind = "Spelled out again"
-        Case "once": FuKind = "Never used again"
+        Case "once": FuKind = "Used once"           ' 1.41.0 (M-UO, app 4.216.0 UO-B): the app's words
         Case Else: FuKind = k
     End Select
 End Function
@@ -908,14 +910,21 @@ Public Function SKW_FuKindWords(ByVal i As Long) As String
     If Not SKW_FuItem(i) Is Nothing Then SKW_FuKindWords = FuKind(FuGet(SKW_FuItem(i), "kind"))
 End Function
 
+' 1.41.0 (M-UO, app 4.216.0 UO-B; his answer UO2, 2026-12-16, "Ask each place, no default"): the two buttons' words for
+' finding i, as "Fix|Leave as it is"; a Used once finding's are Write it out here and Keep the acronym, as in the app.
+Public Function SKW_FuButtonWords(ByVal i As Long) As String
+    If FuGet(SKW_FuItem(i), "kind") = "once" Then SKW_FuButtonWords = "Write it out here|Keep the acronym" Else SKW_FuButtonWords = "Fix|Leave as it is"
+End Function
+
 Public Function SKW_FuAnswerWords(ByVal i As Long) As String
-    Dim x As Object
+    Dim x As Object, once As Boolean
     Set x = SKW_FuItem(i)
     If x Is Nothing Then Exit Function
+    once = (FuGet(x, "kind") = "once")
     Select Case FuGet(x, "answer")
-        Case "fix": SKW_FuAnswerWords = "Fix"
-        Case "leave": SKW_FuAnswerWords = "Leave as it is"
-        Case "fixed": SKW_FuAnswerWords = "Fixed in Word"
+        Case "fix": SKW_FuAnswerWords = IIf(once, "Write it out here", "Fix")
+        Case "leave": SKW_FuAnswerWords = IIf(once, "Keep the acronym", "Leave as it is")
+        Case "fixed": SKW_FuAnswerWords = IIf(once, "Written out in Word", "Fixed in Word")
         Case Else: SKW_FuAnswerWords = "Not answered yet"
     End Select
     If Len(FuGet(x, "answer")) > 0 Then SKW_FuAnswerWords = SKW_FuAnswerWords & IIf(FuGet(x, "from") = "word", " (in Word)", " (in the app)")
@@ -925,6 +934,9 @@ End Function
 Public Function SKW_FuChange(ByVal i As Long) As String
     Dim e As Object, s As String
     If SKW_FuItem(i) Is Nothing Then Exit Function
+    If FuGet(SKW_FuItem(i), "kind") = "once" And FuList(SKW_FuItem(i), "edits").Count = 0 Then   ' 1.41.0 (M-UO)
+        SKW_FuChange = "Its one use is in a picture: write it out there, or keep the acronym.": Exit Function
+    End If
     For Each e In FuList(SKW_FuItem(i), "edits")
         s = s & IIf(Len(s) > 0, vbCr, "") & """" & Left$(FuGet(e, "find"), 80) & """ becomes """ & Left$(FuGet(e, "replace"), 80) & """"
     Next
@@ -936,6 +948,7 @@ Public Function SKW_FuShow(ByVal i As Long) As String
     Dim r As Object, why As String, edits As Collection
     If SKW_FuItem(i) Is Nothing Or mFuDoc Is Nothing Then Exit Function
     Set edits = FuList(SKW_FuItem(i), "edits")
+    If edits.Count = 0 And FuGet(SKW_FuItem(i), "kind") = "once" Then Exit Function    ' 1.41.0: a picture's; its change says so
     If edits.Count = 0 Then SKW_FuShow = "Nothing to find for this one.": Exit Function
     On Error Resume Next
     Set r = FuLocate(mFuDoc, edits(1), why)
@@ -951,19 +964,32 @@ End Function
 
 ' Fix: makes finding i's change now, as tracked changes, and keeps Fixed in Word. Says what was done.
 Public Function SKW_FuFix(ByVal i As Long) As String
-    Dim x As Object, e As Object, r As Object, why As String, plan As New Collection, item As Variant, track As Boolean, msg As String
-    Dim n As Long, done As Long, first As Boolean
+    Dim x As Object, n As Long, done As Long, msg As String, once As Boolean
     Set x = SKW_FuItem(i)
     If x Is Nothing Then Exit Function
+    once = (FuGet(x, "kind") = "once")
+    If once And FuList(x, "edits").Count = 0 Then      ' 1.41.0 (M-UO): its one use is in a picture
+        SKW_FuFix = "Its one use is in a picture: write it out there. Nothing was changed.": Exit Function
+    End If
+    msg = FuMake(x, FuList(x, "edits"), n, done)
+    If Len(msg) > 0 Then SKW_FuFix = msg: Exit Function
+    x("answer") = "fixed": x("from") = "word"
+    FuRecord mFuFile, mFuVol, FuGet(x, "key"), "fixed"
+    SKW_FuFix = IIf(once, "Written out: ", "Fixed: ") & n & " tracked change(s)" & IIf(done > 0, ", " & done & " already done", "") & "."
+End Function
+
+' Makes finding x's edits as tracked changes: n made, done already there. Returns "" or why nothing was made.
+Private Function FuMake(ByVal x As Object, ByVal edits As Collection, ByRef n As Long, ByRef done As Long) As String
+    Dim e As Object, r As Object, why As String, plan As New Collection, item As Variant, track As Boolean, msg As String, first As Boolean
     first = True
-    For Each e In FuList(x, "edits")
+    For Each e In edits
         Set r = Nothing
         Set r = FuLocate(mFuDoc, e, why)
         If r Is Nothing Then
             If why = "already" Then
                 done = done + 1
             ElseIf first And FuGet(x, "kind") = "before" Then
-                SKW_FuFix = "Not fixed: the text where it is first used changed since the app's check. Fix it by hand, or check the draft again in the app."
+                FuMake = "Not fixed: the text where it is first used changed since the app's check. Fix it by hand, or check the draft again in the app."
                 Exit Function
             End If
         Else
@@ -971,39 +997,52 @@ Public Function SKW_FuFix(ByVal i As Long) As String
         End If
         first = False
     Next
-    If plan.Count = 0 And done = 0 Then SKW_FuFix = "Not fixed: the text here changed since the app's check.": Exit Function
-    If plan.Count > 0 Then
-        msg = SKW_Begin("First Use: fix " & FuGet(x, "term"), True)
-        If Len(msg) > 0 Then SKW_FuFix = msg: Exit Function
-        track = mFuDoc.TrackRevisions
-        On Error GoTo Fail
-        mFuDoc.TrackRevisions = True
-        For Each item In plan
-            FuApply mFuDoc, item(0), item(1), item(2)
-            n = n + 1
-        Next
-        mFuDoc.TrackRevisions = track
-        SKW_Finish
-    End If
-    x("answer") = "fixed": x("from") = "word"
-    FuRecord mFuFile, mFuVol, FuGet(x, "key"), "fixed"
-    SKW_FuFix = "Fixed: " & n & " tracked change(s)" & IIf(done > 0, ", " & done & " already done", "") & "."
+    If plan.Count = 0 And done = 0 Then FuMake = "Not changed: the text here changed since the app's check.": Exit Function
+    If plan.Count = 0 Then Exit Function
+    msg = SKW_Begin("First Use: " & FuGet(x, "term"), True)
+    If Len(msg) > 0 Then FuMake = msg: Exit Function
+    track = mFuDoc.TrackRevisions
+    On Error GoTo Fail
+    mFuDoc.TrackRevisions = True
+    For Each item In plan
+        FuApply mFuDoc, item(0), item(1), item(2)
+        n = n + 1
+    Next
+    mFuDoc.TrackRevisions = track
+    SKW_Finish
     Exit Function
 Fail:
     msg = Err.Description
     On Error Resume Next
     mFuDoc.TrackRevisions = track
     SKW_Finish
-    SKW_FuFix = "Stopped: " & msg
+    FuMake = "Stopped: " & msg
 End Function
 
-' Leave as it is: kept for the app too.
+' Leave as it is: kept for the app too. 1.41.0 (M-UO): Keep the acronym on a Used once finding where the acronym stands
+' alone (its write-out replaces the acronym) spells it out there, "Meaning (TERM)", as the app's copy does.
 Public Function SKW_FuLeave(ByVal i As Long) As String
-    Dim x As Object
+    Dim x As Object, e As Object, k As Object, kk As Variant, keep As New Collection, n As Long, done As Long, msg As String
+    Dim es As Collection
     Set x = SKW_FuItem(i)
     If x Is Nothing Then Exit Function
+    Set es = FuList(x, "edits")
+    If FuGet(x, "kind") = "once" And es.Count > 0 Then
+        Set e = es(1)
+        If FuGet(e, "find") = FuGet(x, "term") Then
+            Set k = CreateObject("Scripting.Dictionary")
+            For Each kk In e.Keys
+                If Not IsObject(e(kk)) Then k(kk) = e(kk)
+            Next
+            k("replace") = FuGet(e, "replace") & " (" & FuGet(x, "term") & ")"
+            keep.Add k
+            msg = FuMake(x, keep, n, done)
+            If Len(msg) > 0 Then SKW_FuLeave = Replace(msg, "Not changed:", "Not spelled out:"): Exit Function
+        End If
+    End If
     x("answer") = "leave": x("from") = "word"
-    If FuRecord(mFuFile, mFuVol, FuGet(x, "key"), "leave") Then SKW_FuLeave = "Left as it is." Else SKW_FuLeave = "Left as it is here; the answer could not be kept for the app."
+    If FuGet(x, "kind") = "once" Then msg = "Acronym kept" & IIf(n + done > 0, ", spelled out here", "") & "." Else msg = "Left as it is."
+    If FuRecord(mFuFile, mFuVol, FuGet(x, "key"), "leave") Then SKW_FuLeave = msg Else SKW_FuLeave = msg & " The answer could not be kept for the app."
 End Function
 
 ' Fix all answered Fix: the ones answered Fix (in the app or here), one tracked change each.
@@ -1012,7 +1051,7 @@ Public Function SKW_FuFixAll() As String
     For i = 1 To SKW_FuCount()
         If FuGet(SKW_FuItem(i), "answer") = "fix" Then
             r = SKW_FuFix(i)
-            If Left$(r, 6) = "Fixed:" Then n = n + 1 Else s = s & vbCr & FuGet(SKW_FuItem(i), "term") & ": " & r
+            If Left$(r, 6) = "Fixed:" Or Left$(r, 12) = "Written out:" Then n = n + 1 Else s = s & vbCr & FuGet(SKW_FuItem(i), "term") & ": " & r
         End If
     Next
     SKW_FuFixAll = n & " finding(s) answered Fix are fixed as tracked changes." & s

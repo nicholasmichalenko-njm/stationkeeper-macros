@@ -141,6 +141,8 @@ Private Sub ShowAt(ByVal i As Long)
     lblWhere.Caption = "..." & x("where") & "..."
     lblChange.Caption = SKW_FuChange(i)
     lblAnswer.Caption = "Answer: " & SKW_FuAnswerWords(i)
+    btnFix.Caption = Split(SKW_FuButtonWords(i), "|")(0)       ' 1.41.0 (M-UO): Used once is Write it out here / Keep the acronym
+    btnLeave.Caption = Split(SKW_FuButtonWords(i), "|")(1)
     why = SKW_FuShow(i)
     If Len(why) > 0 Then lblStatus.Caption = why
 End Sub
@@ -178,7 +180,8 @@ End Sub
 Public Function TestState() As String
     TestState = "count=" & lblCount.Caption & " | term=" & lblTerm.Caption & " | kind=" & lblKind.Caption & " | change=" & _
         Replace(Replace(Replace(lblChange.Caption, vbCrLf, " / "), vbCr, " / "), vbLf, " / ") & " | " & lblAnswer.Caption & " | status=" & lblStatus.Caption & _
-        " | back=" & btnBack.Enabled & " next=" & btnNext.Enabled & " vols=" & cboVol.ListCount
+         | back=" & btnBack.Enabled & " next=" & btnNext.Enabled & " vols=" & cboVol.ListCount & _
+        " buttons=" & btnFix.Caption & "/" & btnLeave.Caption
 End Function
 
 Public Function TestPress(ByVal what As String) As String
