@@ -180,7 +180,7 @@ End Sub
 Public Function TestState() As String
     TestState = "count=" & lblCount.Caption & " | term=" & lblTerm.Caption & " | kind=" & lblKind.Caption & " | change=" & _
         Replace(Replace(Replace(lblChange.Caption, vbCrLf, " / "), vbCr, " / "), vbLf, " / ") & " | " & lblAnswer.Caption & " | status=" & lblStatus.Caption & _
-         | back=" & btnBack.Enabled & " next=" & btnNext.Enabled & " vols=" & cboVol.ListCount & _
+        " | back=" & btnBack.Enabled & " next=" & btnNext.Enabled & " vols=" & cboVol.ListCount & _
         " buttons=" & btnFix.Caption & "/" & btnLeave.Caption
 End Function
 
