@@ -4015,6 +4015,7 @@ Private Function HsTestDoc() As Object
     sh.Name = "Page box"
     sh.TextFrame.TextRange.Text = "Page "
     Set r = sh.TextFrame.TextRange
+    r.MoveEnd wdCharacter, -1
     r.Collapse 0
     r.Fields.Add r, wdFieldPage
     Set sh = hf.Shapes.AddTextEffect(msoTextEffect1, "DRAFT", "Calibri", 40, False, False, 100, 300, hf.Range)

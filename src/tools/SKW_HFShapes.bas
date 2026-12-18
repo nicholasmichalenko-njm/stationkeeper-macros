@@ -39,9 +39,10 @@ Public Function SKW_HfFloats(ByVal hf As Object) As Collection
             Set sh = Nothing
             Set sh = sr.Item(i)
             If Not sh Is Nothing Then
-                ast = -1
+                ast = -1: inside = False
                 ast = sh.Anchor.StoryType
-                If ast = st Then c.Add sh
+                inside = sh.Anchor.InRange(hf.Range)
+                If ast = st And inside Then c.Add sh
             End If
         Next
     Else
@@ -484,6 +485,7 @@ Public Function SKW_HsRemove() As String
     Next
     msg = SKW_Begin("Remove header and footer shapes", True)
     If Len(msg) > 0 Then SKW_HsRemove = msg: Exit Function
+    On Error GoTo Fail
     ' This section: a linked header or footer is given its own copy first, so earlier sections keep theirs.
     For Each v In unl.Keys
         Set hf = unl(v)
@@ -505,7 +507,7 @@ Public Function SKW_HsRemove() As String
                 failed = failed + 1
             End If
             Err.Clear
-            On Error GoTo 0
+            On Error GoTo Fail
         End If
     Next
     SKW_Finish
@@ -517,6 +519,12 @@ Public Function SKW_HsRemove() As String
     If kept > 0 Then msg = msg & " Kept " & kept & " that hold" & IIf(kept = 1, "s", "") & " a page number or other field."
     If Len(unlinked) > 0 Then msg = msg & " Unlinked first from the section before: " & unlinked & "."
     msg = msg & " One Ctrl+Z puts them all back."
+    SKW_HsScan mScope
+    SKW_HsRemove = msg
+    Exit Function
+Fail:
+    msg = "Word stopped the removal (" & Err.Description & ") after " & gone & " shape(s). One Ctrl+Z puts back what was done."
+    SKW_Finish
     SKW_HsScan mScope
     SKW_HsRemove = msg
 End Function
