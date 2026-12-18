@@ -3663,7 +3663,7 @@ Bad:
     SK_SetLinkFolder prevLink
 End Function
 
-' 1.41.0 (M-UO, app 4.216.0 UO-B; his answers of 2026-12-16, UO1 "Kept, marked Written out", UO2 "Ask each place, no
+' 1.41.0 (M-UO, app 4.211.1 UO-B; his answers of 2026-12-16, UO1 "Kept, marked Written out", UO2 "Ask each place, no
 ' default"): a Used once finding's buttons are Write it out here and Keep the acronym; Write it out here makes the app's
 ' change; Keep the acronym on a bare one spells it out there ("Meaning (TERM)"); a picture's one says so and changes nothing.
 ' Fictional (Kestrel) words.
@@ -3895,6 +3895,65 @@ Private Sub Table138(ByVal d As Object, ParamArray cells() As Variant)
         t.Cell(i \ 2 + 1, i Mod 2 + 1).Range.Text = cells(i)
     Next
 End Sub
+
+' 1.39.0 (app 4.210.0): Quick Check finds mixed-case terms: ConMon in brackets and bare, DevSecOps, DoD, PoP; not PowerPoint,
+' JavaScript, McKay, DeVos or the slip ThE. Fictional Kestrel text.
+Public Function TW_Mixed139() As String
+    Dim d As Object, s As String, stage As String
+    SKW_Quiet = True
+    On Error GoTo Bad
+    stage = "setup"
+    Set d = Documents.Add(Template:=ThisDocument.FullName)
+    d.TrackRevisions = False
+    d.Content.Delete
+    AddPara d, "Introduction", "Heading 1"
+    AddPara d, "Kestrel Continuous Monitoring (ConMon) covers the site. ConMon reports go to the DevSecOps desk."
+    AddPara d, "The DoD sets the PoP. Slides are in PowerPoint and the viewer is in JavaScript."
+    AddPara d, "Mr. McKay and Ms. DeVos review it. ThE draft is typed fast."
+    AddPara d, "The No-Op case is logged on the Wi-Fi desk. We will Re-Do it with Co-Op staff."
+    stage = "check"
+    s = "words: " & MixedTerm("ConMon") & MixedTerm("DevSecOps") & MixedTerm("PoP") & MixedTerm("SoW") & MixedTerm("FedRAMP") & _
+        MixedTerm("PowerPoint") & MixedTerm("McKay") & MixedTerm("ThE") & MixedTerm("DOD") & " hy: " & HyphenTerm("No-Op") & HyphenTerm("Wi-Fi") & HyphenTerm("Re-Do") & HyphenTerm("Co-Op") & HyphenTerm("Pre-Bid")
+    s = s & " ## " & SKW_AcronymQuickCheck() & " ## " & ReportText()
+    CloseReport
+    d.Close SaveChanges:=0
+    TW_Mixed139 = s
+    Exit Function
+Bad:
+    TW_Mixed139 = s & " ## ERROR at " & stage & ": " & Err.Number & " " & Err.Description
+    On Error Resume Next
+    CloseReport
+    d.Close SaveChanges:=0
+End Function
+
+' 1.40.0 (app 4.211.0, the first-use golden test): Quick Check reads a plural as a use (RFPs is RFP), keeps the earliest
+' first use although plurals are found in a later pass, takes "(SOWs)" as spelled out, and Find takes Word's own line
+' break, non-breaking hyphen and tab in the app's edits. Fictional Kestrel text.
+Public Function TW_Plural140() As String
+    Dim d As Object, s As String, stage As String
+    SKW_Quiet = True
+    On Error GoTo Bad
+    stage = "setup"
+    Set d = Documents.Add(Template:=ThisDocument.FullName)
+    d.TrackRevisions = False
+    d.Content.Delete
+    AddPara d, "Introduction", "Heading 1"
+    AddPara d, "We read the KRFPs closely."
+    AddPara d, "The Kestrel Request for Proposal (KRFP) asks for a plan. Each KRFP is long."
+    AddPara d, "The Kestrel Statements of Work (KSOWs) name each task. Each KSOW is priced."
+    stage = "check"
+    s = "find: " & SKW_FuFindText("a" & Chr$(11) & "b" & Chr$(30) & "c" & vbTab & "d^e")
+    s = s & " ## " & SKW_AcronymQuickCheck() & " ## " & ReportText()
+    CloseReport
+    d.Close SaveChanges:=0
+    TW_Plural140 = s
+    Exit Function
+Bad:
+    TW_Plural140 = s & " ## ERROR at " & stage & ": " & Err.Number & " " & Err.Description
+    On Error Resume Next
+    CloseReport
+    d.Close SaveChanges:=0
+End Function
 
 Public Function TW_FrontLists138() As String
     Dim d As Object, s As String, stage As String

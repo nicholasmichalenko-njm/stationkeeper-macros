@@ -366,11 +366,47 @@ Private Function DefinedHere(ByVal d As Object, ByVal r As Object) As Boolean
     If b.Text = "(" And (a.Text = ")" Or (a.Text = "s" And d.Range(r.End + 1, r.End + 2).Text = ")")) Then DefinedHere = True
 End Function
 
+' 1.39.0 (app 4.210.0): a mixed-case word is a term as the app finds one: DoD, PhD, DoDAF and PoP, SoW, DoE (not a slip
+' of the keys such as ThE or AnD), or short capitalised pieces joined: ConMon, DevSecOps, FedRAMP (not PowerPoint or
+' JavaScript, a piece too long, nor a name such as McKay, DeVos, LaRue or MacBook).
+Public Function MixedTerm(ByVal t As String) As Boolean
+    Const SLIPS As String = "|the|and|for|but|not|you|are|was|has|had|his|her|its|our|can|all|one|any|she|him|who|how|why|yes|may|new|now|out|see|two|use|get|own|off|too|few|did|per|via|yet|nor|"
+    Const NAMES As String = "|Mc|Mac|De|Di|Da|Du|Del|La|Le|Lo|Van|Von|Ten|Ter|St|"
+    Dim re As Object
+    Set re = CreateObject("VBScript.RegExp")
+    re.IgnoreCase = False
+    re.Pattern = "^([A-Z][a-z]?[A-Z][A-Za-z]{0,2}[A-Z]|[A-Z][a-z][A-Z])$"
+    If re.Test(t) Then
+        MixedTerm = (t <> UCase$(t)) And InStr(SLIPS, "|" & LCase$(t) & "|") = 0
+        Exit Function
+    End If
+    re.Pattern = "^(([A-Z][a-z]{1,3}){2,4}|([A-Z][a-z]{1,3}){1,3}[A-Z]{2,6})$"
+    If Not re.Test(t) Then Exit Function
+    re.Pattern = "^[A-Z][a-z]*"
+    MixedTerm = InStr(NAMES, "|" & re.Execute(t)(0).Value & "|") = 0
+End Function
+
+' 1.39.0 (app 4.210.0): a hyphenated name is a term (Wi-Fi, No-Op) unless it is a prefix before an ordinary word: Re-Do
+' and Co-Op (redo and coop are words), Pre-Bid (bid is one; a piece of two letters such as Op is not checked).
+Public Function HyphenTerm(ByVal t As String) As Boolean
+    Const PREFIXES As String = "|re|co|un|de|in|on|no|to|up|pre|non|mid|sub|bi|tri|ex|by|at|as|so|do|go|of|or|an|if|is|it|my|we|he|us|be|add|all|one|two|off|out|set|top|end|low|new|old|big|day|run|per|"
+    Dim i As Long, first As String, rest As String
+    i = InStr(t, "-")
+    If i < 2 Then Exit Function
+    first = Left$(t, i - 1): rest = Mid$(t, i + 1)
+    HyphenTerm = True
+    If InStr(PREFIXES, "|" & LCase$(first) & "|") = 0 Then Exit Function
+    If Application.CheckSpelling(LCase$(first & rest)) Then HyphenTerm = False: Exit Function
+    If Len(rest) >= 3 Then
+        If Application.CheckSpelling(LCase$(rest)) Then HyphenTerm = False
+    End If
+End Function
+
 Public Function SKW_AcronymQuickCheck() As String
     Dim d As Object, msg As String, list As Object, ign As Collection, f As Object, t As String, info As Object, k As Variant
     Dim rows As New Collection, lastStart As Long, inTable As Boolean, heading As Boolean, e As Variant, n As Long
     Dim nTerms As Long, nNotDef As Long, nUnknown As Long, firstPg As String, defFirst As String, onList As String
-    Dim textStart As Long, lists As Object, nList As Long, nOnce As Long
+    Dim textStart As Long, lists As Object, nList As Long, pass As Long, ok As Boolean, g As Object, nOnce As Long
     Set SKW_LastReport = Nothing
     msg = SKW_Begin("Acronym quick check", False)
     If Len(msg) > 0 Then SKW_AcronymQuickCheck = msg: Exit Function
@@ -380,11 +416,16 @@ Public Function SKW_AcronymQuickCheck() As String
     Set info = CreateObject("Scripting.Dictionary")
     Set lists = CreateObject("Scripting.Dictionary")    ' 1.38.0 (FL-A): the document's own list tables
     textStart = FuTextStart(d)                   ' 1.35.0 (app 4.194.0, FU2): the cover and title pages never count
-    ' term -> Array(count, first page (running text), defined at that first use, defined anywhere, first page anywhere)
-    Set f = d.Content.Duplicate
+    ' term -> Array(count, first page (running text), defined at that first use, defined anywhere, first page anywhere,
+    '               where that first use starts, where the first use anywhere starts)
+    ' 1.40.0 (app 4.211.0): the passes do not run in the document's order, so the earliest place found is kept.
+    For pass = 1 To 5                            ' 1.39.0 (app 4.210.0): passes 2 and 3 find mixed case (DoD, PoP, ConMon), pass 4 No-Op, Wi-Fi
+                                                 ' 1.40.0 (app 4.211.0): pass 5 finds plurals (RFPs is a use of RFP)
+    Set f = d.Content.Duplicate                  ' Word's wildcard Find refuses {0,n} (run-time error 5560), so the mixed case is two patterns
     With f.Find
         .ClearFormatting
-        .Text = "<[A-Z][A-Z0-9&]{1,9}>"
+        .Text = Choose(pass, "<[A-Z][A-Z0-9&]{1,9}>", "<[A-Z][a-z]{1,3}[A-Z]>", "<[A-Z][a-z]{1,3}[A-Z][A-Za-z]{1,9}>", "<[A-Z][a-z]{1,2}-[A-Z][a-z]{1,2}>", _
+                       "<[A-Z][A-Z0-9&]{1,9}s>")
         .MatchWildcards = True
         .Format = False
         .Forward = True
@@ -394,30 +435,39 @@ Public Function SKW_AcronymQuickCheck() As String
     Do While f.Find.Execute
         If f.Start = lastStart Then Exit Do
         lastStart = f.Start
-        t = f.Text
-        If t Like "*[A-Z]*[A-Z]*" And Not IsRoman(t) And Not SKW_InList(ign, t) Then
-            If CfInListTable(f, lists) Then t = "": nList = nList + 1
+        Set g = f.Duplicate
+        If pass = 5 Then g.MoveEnd wdCharacter, -1          ' the term without its plural s
+        t = g.Text
+        Select Case pass
+            Case 1, 5: ok = t Like "*[A-Z]*[A-Z]*" And Not IsRoman(t)
+            Case 2, 3: ok = MixedTerm(t)
+            Case Else: ok = HyphenTerm(t)
+        End Select
+        If ok And Not SKW_InList(ign, t) Then
+            If CfInListTable(g, lists) Then t = "": nList = nList + 1
         Else
             t = ""
         End If
         If Len(t) > 0 Then
             If Not info.Exists(t) Then
                 If info.Count >= 2000 Then Exit Do
-                info(t) = Array(0, "", "", False, SKW_Page(f))
+                info(t) = Array(0, "", "", False, SKW_Page(g), -1, g.Start)
             End If
             e = info(t)
             e(0) = e(0) + 1
-            If DefinedHere(d, f) Then e(3) = True
-            If Len(e(1)) = 0 Then
-                inTable = f.Information(wdWithInTable)
+            If DefinedHere(d, g) Then e(3) = True
+            If g.Start < e(6) Then e(4) = SKW_Page(g): e(6) = g.Start
+            If Len(e(1)) = 0 Or g.Start < e(5) Then
+                inTable = g.Information(wdWithInTable)
                 heading = False
                 On Error Resume Next
-                heading = (f.Paragraphs(1).Format.OutlineLevel <= 9)
+                heading = (g.Paragraphs(1).Format.OutlineLevel <= 9)
                 On Error GoTo 0
-                If Not inTable And Not heading And f.Start >= textStart Then heading = Not FuRunningText(d, f.Paragraphs(1))
-                If Not inTable And Not heading And f.Start >= textStart Then
-                    e(1) = SKW_Page(f)
-                    e(2) = IIf(DefinedHere(d, f), "Yes", "No")
+                If Not inTable And Not heading And g.Start >= textStart Then heading = Not FuRunningText(d, g.Paragraphs(1))
+                If Not inTable And Not heading And g.Start >= textStart Then
+                    e(1) = SKW_Page(g)
+                    e(2) = IIf(DefinedHere(d, g), "Yes", "No")
+                    e(5) = g.Start
                 End If
             End If
             info(t) = e
@@ -426,6 +476,7 @@ Public Function SKW_AcronymQuickCheck() As String
         n = n + 1
         If n Mod 200 = 0 Then SKW_Status "Acronym quick check: " & info.Count & " term(s)..."
     Loop
+    Next pass
     For Each k In info.Keys
         e = info(k)
         nTerms = nTerms + 1
@@ -433,7 +484,7 @@ Public Function SKW_AcronymQuickCheck() As String
         If Len(firstPg) = 0 Then firstPg = "only outside the running text (first seen page " & e(4) & ")": defFirst = "-"
         If list.Exists(k) Then onList = list(k) Else onList = "": nUnknown = nUnknown + 1
         If defFirst = "No" Then nNotDef = nNotDef + 1
-        If e(0) = 1 Then nOnce = nOnce + 1          ' 1.41.0 (M-UO, app 4.216.0 UO-B): used once, a place to write it out
+        If e(0) = 1 Then nOnce = nOnce + 1          ' 1.41.0 (M-UO, app 4.211.1 UO-B): used once, a place to write it out
         rows.Add SKW_Row(k, e(0), firstPg, defFirst & IIf(defFirst = "No" And e(3), " (spelled out later)", ""), _
             IIf(list.Exists(k), "Yes", "No"), onList, IIf(e(0) = 1, "Yes", ""))
     Next
@@ -513,13 +564,23 @@ Private Function FuKind(ByVal k As String) As String
     Select Case k
         Case "before": FuKind = "Used before it is spelled out"
         Case "again": FuKind = "Spelled out again"
-        Case "once": FuKind = "Used once"           ' 1.41.0 (M-UO, app 4.216.0 UO-B): the app's words
+        Case "once": FuKind = "Used once"           ' 1.41.0 (M-UO, app 4.211.1 UO-B): the app's words
         Case Else: FuKind = k
     End Select
 End Function
 
 Private Function FuEsc(ByVal s As String) As String
-    FuEsc = Replace(s, "^", "^^")
+    FuEsc = SKW_FuFindText(s)
+End Function
+
+' 1.40.0 (app 4.211.0): text as Word's Find takes it. The app writes Word's own characters for a line break (11), a
+' non-breaking hyphen (30) and a tab, as Range.Text gives them; Find needs its codes for them (^l, ^~, ^t).
+Public Function SKW_FuFindText(ByVal s As String) As String
+    s = Replace(s, "^", "^^")
+    s = Replace(s, Chr$(11), "^l")
+    s = Replace(s, Chr$(30), "^~")
+    s = Replace(s, vbTab, "^t")
+    SKW_FuFindText = s
 End Function
 
 ' Where an edit's text is now: the range of find, or Nothing. why says what was found instead.
@@ -910,7 +971,7 @@ Public Function SKW_FuKindWords(ByVal i As Long) As String
     If Not SKW_FuItem(i) Is Nothing Then SKW_FuKindWords = FuKind(FuGet(SKW_FuItem(i), "kind"))
 End Function
 
-' 1.41.0 (M-UO, app 4.216.0 UO-B; his answer UO2, 2026-12-16, "Ask each place, no default"): the two buttons' words for
+' 1.41.0 (M-UO, app 4.211.1 UO-B; his answer UO2, 2026-12-16, "Ask each place, no default"): the two buttons' words for
 ' finding i, as "Fix|Leave as it is"; a Used once finding's are Write it out here and Keep the acronym, as in the app.
 Public Function SKW_FuButtonWords(ByVal i As Long) As String
     If FuGet(SKW_FuItem(i), "kind") = "once" Then SKW_FuButtonWords = "Write it out here|Keep the acronym" Else SKW_FuButtonWords = "Fix|Leave as it is"

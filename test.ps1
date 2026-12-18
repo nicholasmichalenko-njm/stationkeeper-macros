@@ -781,6 +781,20 @@ try {
         Write-Output "FRONTLISTS138: $fl"
         Check '1.38.0: terms only in the Acronyms and Units tables are not listed; a table of other words still is' (($fl -notmatch '\| QZVF \|') -and ($fl -notmatch '\| XRBU \|') -and ($fl -match '\| PLVX \|') -and ($fl -match '\| MNWQ \|') -and ($fl -notmatch 'ERROR')) $fl
         Check '1.38.0: a term in the list table counts only its uses in the text, and the report says what it left out' (($fl -match '\| KTRS \| 2 \|') -and ($fl -match "3 place\(s\) in the document's own list tables")) $fl
+        # 12k4. 1.39.0 (app 4.210.0): Quick Check finds mixed-case terms (ConMon, DevSecOps, DoD, PoP), not ordinary joined words or names.
+        $mx = RunW $word 'SKW_Test.TW_Mixed139'
+        Write-Output "MIXED139: $mx"
+        Check '1.39.0: the word rule takes ConMon, DevSecOps, PoP, SoW and FedRAMP and leaves PowerPoint, McKay, ThE and DOD' ($mx -match '^words: TrueTrueTrueTrueTrueFalseFalseFalseFalse') $mx
+        Check '1.39.0: Quick Check lists ConMon twice, spelled out at its first use, and DevSecOps, DoD and PoP' (($mx -match '\| ConMon \| 2 \| \d+ \| Yes') -and ($mx -match '\| DevSecOps \| 1 \|') -and ($mx -match '\| DoD \| 1 \|') -and ($mx -match '\| PoP \| 1 \|') -and ($mx -notmatch 'ERROR')) $mx
+        Check '1.39.0: the hyphen rule takes No-Op and Wi-Fi and leaves Re-Do, Co-Op and Pre-Bid' ($mx -match ' hy: TrueTrueFalseFalseFalse') $mx
+        Check '1.39.0: Quick Check lists No-Op and Wi-Fi, not Re-Do or Co-Op' (($mx -match '\| No-Op \| 1 \|') -and ($mx -match '\| Wi-Fi \| 1 \|') -and ($mx -notmatch '\| (Re-Do|Co-Op) \|')) $mx
+        Check '1.39.0: PowerPoint, JavaScript, McKay, DeVos and ThE are not listed' (($mx -notmatch '\| (PowerPoint|JavaScript|McKay|DeVos|ThE) \|')) $mx
+        # 12k5. 1.40.0 (app 4.211.0, the first-use golden test): plurals are uses, the earliest first use is kept, Find takes Word's own characters.
+        $pl = RunW $word 'SKW_Test.TW_Plural140'
+        Write-Output "PLURAL140: $pl"
+        Check '1.40.0: the app edits find Word line breaks, non-breaking hyphens and tabs' ($pl -match '^find: a\^lb\^~c\^td\^\^e') $pl
+        Check '1.40.0: KRFPs before the spelled-out KRFP is its first use, not spelled out there; all three are uses' (($pl -match '\| KRFP \| 3 \| \d+ \| No \(spelled out later\)') -and ($pl -notmatch 'ERROR')) $pl
+        Check '1.40.0: Statements of Work (KSOWs) spells KSOW out at its first use' (($pl -match '\| KSOW \| 2 \| \d+ \| Yes') -and ($pl -notmatch '\| KRFPs \|') -and ($pl -notmatch '\| KSOWs \|')) $pl
         # 12l. 1.20.0: Stationkeeper Admins: one menu, the admin tools hidden from a person not on the workbook's list.
         $ad = RunW $word 'SKW_Test.TW_Admin' "$capStd|$admStd"
         Write-Output "ADMIN: $ad"
@@ -986,7 +1000,7 @@ try {
         Check '1.36.0: the fixes are kept as Fixed in Word in the window''s own file; the app''s file is never written' (($f6 -match '## wordfixed=True,True') -and ($f6 -match '## appsame=True')) $f6
         Check '1.36.0: the text after accepting, and the answers read back' (($f6 -match '## text=\[The Kestrel Range Instrument \(KRI\) records each pass over the range\. / Each KRI is checked before the survey\. / The Kestrel Range Instrument \(KRI\) is calibrated again at the end\. / The field data log \(FDL\) is kept for a year\. / The Survey Planning Board \(SPB\) meets weekly\. The SPB reviews the SPB notes\. / The Osprey Link Module notes are filed\.\]') -and ($f6 -match '## reopened: Fixed in Word \(in Word\) / Keep the acronym \(in Word\) / Fixed in Word \(in Word\)')) $f6
         Check '1.36.0: the window wears the Stationkeeper look' ($f6 -match '## brand: [^#]*modeless') $f6
-        # 12w3. 1.41.0 (M-UO, app 4.216.0 UO-B): a Used once finding is Write it out here or Keep the acronym (his answers UO1, UO2 of 2026-12-16).
+        # 12w3. 1.41.0 (M-UO, app 4.211.1 UO-B): a Used once finding is Write it out here or Keep the acronym (his answers UO1, UO2 of 2026-12-16).
         $uo = RunW $word 'SKW_Test.TW_UsedOnce141' $fuf
         Write-Output "USEDONCE141: $uo"
         Check '1.41.0: a Used once finding says Used once, and its buttons are Write it out here and Keep the acronym; other kinds keep Fix and Leave as it is' (($uo -match '^open: \[\] kinds=Used once/Used before it is spelled out buttons=Write it out here\|Keep the acronym/Fix\|Leave as it is') -and ($uo -match '## first: count=1 of 4 [^#]* buttons=Write it out here/Keep the acronym') -and ($uo -notmatch 'ERROR')) $uo

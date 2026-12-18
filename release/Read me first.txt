@@ -82,12 +82,27 @@ STATIONKEEPER TOOLS (checks and fixes for Word documents)
      and table style. Fill in DeckFooterText, DeckMarking and DeckTableStyle on Settings.
 
 ACRONYMS USED ONCE (1.41.0)
-   Goes with Stationkeeper 4.216.0. On the First Use window a finding the
+   Goes with Stationkeeper 4.211.1. On the First Use window a finding the
    app calls Used once has two buttons: Write it out here (the app's change,
    as a tracked change) and Keep the acronym (an acronym standing alone is
    spelled out there as Meaning (TERM)). Each place is answered on its own.
    The app marks a term written out as Written out on the effort list.
    Acronym Quick Check marks each term used only once.
+
+PLURALS COUNT IN THE ACRONYM QUICK CHECK (1.40.0)
+   Goes with Stationkeeper 4.211.0. "The RFPs" before "Request for
+   Proposal (RFP)" is now the first use of RFP (it was missed), and
+   "(SOWs)" spells SOW out. First Use finds its place around a line
+   break, a non-breaking hyphen or a tab.
+
+MIXED-CASE TERMS: CONMON, DEVSECOPS, DOD, POP (1.39.0)
+   Goes with Stationkeeper 4.210.0. Acronym Quick Check also finds terms
+   written in mixed case: DoD, PhD, PoP, SoW, and short capitalised pieces
+   joined, such as ConMon or DevSecOps, and hyphenated names such as No-Op
+   and Wi-Fi (not Re-Do or Co-Op). Before, it found only words in
+   capitals. Ordinary joined words (PowerPoint, JavaScript) and names
+   (McKay, DeVos) are left out.
+
 SEVERAL FORMS IN ONE CELL, AND THE LISTS AT THE FRONT (1.38.0)
    Goes with Stationkeeper 4.206.0. Acronym Quick Check reads a term cell of
    the team list as the app does: DEV (Dev), DEV/Dev, DEV, Dev, DEV; Dev,
