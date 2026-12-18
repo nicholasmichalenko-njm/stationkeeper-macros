@@ -417,11 +417,11 @@ Public Function SKW_AcronymQuickCheck() As String
     Set lists = CreateObject("Scripting.Dictionary")    ' 1.38.0 (FL-A): the document's own list tables
     textStart = FuTextStart(d)                   ' 1.35.0 (app 4.194.0, FU2): the cover and title pages never count
     ' term -> Array(count, first page (running text), defined at that first use, defined anywhere, first page anywhere)
-    For pass = 1 To 3                            ' 1.39.0 (app 4.210.0): pass 2 finds mixed case (DoD, PoP, ConMon), pass 3 No-Op, Wi-Fi
-    Set f = d.Content.Duplicate
+    For pass = 1 To 4                            ' 1.39.0 (app 4.210.0): passes 2 and 3 find mixed case (DoD, PoP, ConMon), pass 4 No-Op, Wi-Fi
+    Set f = d.Content.Duplicate                  ' Word's wildcard Find refuses {0,n} (run-time error 5560), so the mixed case is two patterns
     With f.Find
         .ClearFormatting
-        .Text = Choose(pass, "<[A-Z][A-Z0-9&]{1,9}>", "<[A-Z][a-z]{1,3}[A-Z][A-Za-z]{0,9}>", "<[A-Z][a-z]{1,2}-[A-Z][a-z]{1,2}>")
+        .Text = Choose(pass, "<[A-Z][A-Z0-9&]{1,9}>", "<[A-Z][a-z]{1,3}[A-Z]>", "<[A-Z][a-z]{1,3}[A-Z][A-Za-z]{1,9}>", "<[A-Z][a-z]{1,2}-[A-Z][a-z]{1,2}>")
         .MatchWildcards = True
         .Format = False
         .Forward = True
@@ -434,7 +434,7 @@ Public Function SKW_AcronymQuickCheck() As String
         t = f.Text
         Select Case pass
             Case 1: ok = t Like "*[A-Z]*[A-Z]*" And Not IsRoman(t)
-            Case 2: ok = MixedTerm(t)
+            Case 2, 3: ok = MixedTerm(t)
             Case Else: ok = HyphenTerm(t)
         End Select
         If ok And Not SKW_InList(ign, t) Then
