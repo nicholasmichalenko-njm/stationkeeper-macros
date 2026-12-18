@@ -1,4 +1,4 @@
-STATIONKEEPER MACROS 1.41.0
+STATIONKEEPER MACROS 1.42.0
 A menu and a bookshelf for the macros in a Word template. It never edits your code.
 
 1. TRY IT ON A COPY OF YOUR TEMPLATE FIRST.
@@ -80,6 +80,15 @@ STATIONKEEPER TOOLS (checks and fixes for Word documents)
    - 1.5.0 adds checks and fixes for acronyms at first use, the footer and marking (CUI),
      text that does not fit, titles that moved, pictures, colors, proofing language, links
      and table style. Fill in DeckFooterText, DeckMarking and DeckTableStyle on Settings.
+
+REMOVE SHAPES FROM HEADERS AND FOOTERS (1.42.0)
+   A Layout tool. A window lists the shapes in the headers and footers in
+   five groups: Pictures, Watermarks, Text boxes, Drawn shapes and lines,
+   Charts and objects. Items opens a group to each shape, with Show. Shapes
+   holding a page number are listed apart and left unticked. Whole document
+   or This section (a linked header is unlinked first). Tick and Remove:
+   one Ctrl+Z puts them all back. The Header and Footer Map now counts each
+   header's own floating objects (it counted the whole document's).
 
 ACRONYMS USED ONCE (1.41.0)
    Goes with Stationkeeper 4.211.1. On the First Use window a finding the

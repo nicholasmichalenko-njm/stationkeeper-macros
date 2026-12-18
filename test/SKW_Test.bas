@@ -3983,3 +3983,146 @@ Bad:
     CloseReport
     d.Close SaveChanges:=0
 End Function
+
+' ---------------------------------------------------------------------
+' 1.42.0 (M-HS, open item 190; his seven answers of 2026-12-18): Remove Shapes from Headers and Footers, and
+' D36 (each header's own count of floating objects). A fictional Kestrel document of three sections:
+'   section 1 header: a picture "Kestrel logo", a text box "Draft for review", a text box holding a PAGE field,
+'                     a Word text watermark (PowerPlusWaterMarkObject1, "DRAFT"), a line
+'   section 1 footer: a picture and a horizontal line, in line with text
+'   section 2 header: its own, a rectangle "Band"; its first-page header (first page off) a picture "Hidden logo"
+'   section 3: every header and footer linked to section 2's
+' ---------------------------------------------------------------------
+Private Function HsTestDoc() As Object
+    Dim d As Object, r As Object, i As Long, hf As Object, sh As Object
+    Set d = Documents.Add(Template:=ThisDocument.FullName)
+    d.TrackRevisions = False
+    d.Content.Delete
+    d.Content.InsertAfter "The Kestrel survey plan." & vbCr & "The range schedule." & vbCr & "The field data log."
+    For i = 3 To 2 Step -1
+        Set r = d.Paragraphs(i).Range
+        r.Collapse wdCollapseStart
+        r.InsertBreak wdSectionBreakNextPage
+    Next
+    Set hf = d.Sections(1).Headers(wdHeaderFooterPrimary)
+    hf.Range.Text = "Kestrel Survey Plan"
+    Set sh = hf.Shapes.AddPicture(TinyBmp(), False, True, 400, 20, 40, 40, hf.Range)
+    sh.Name = "Kestrel logo"
+    Set sh = hf.Shapes.AddTextbox(msoTextOrientationHorizontal, 300, 20, 90, 24, hf.Range)
+    sh.Name = "Draft box"
+    sh.TextFrame.TextRange.Text = "Draft for review"
+    Set sh = hf.Shapes.AddTextbox(msoTextOrientationHorizontal, 500, 20, 60, 24, hf.Range)
+    sh.Name = "Page box"
+    sh.TextFrame.TextRange.Text = "Page "
+    Set r = sh.TextFrame.TextRange
+    r.Collapse 0
+    r.Fields.Add r, wdFieldPage
+    Set sh = hf.Shapes.AddTextEffect(msoTextEffect1, "DRAFT", "Calibri", 40, False, False, 100, 300, hf.Range)
+    sh.Name = "PowerPlusWaterMarkObject1"
+    Set sh = hf.Shapes.AddLine(72, 60, 540, 60, hf.Range)
+    sh.Name = "Rule"
+    Set hf = d.Sections(1).Footers(wdHeaderFooterPrimary)
+    hf.Range.Text = "Fictional footer"
+    Set r = hf.Range
+    r.MoveEnd wdCharacter, -1
+    r.Collapse 0
+    d.InlineShapes.AddPicture TinyBmp(), False, True, r
+    Set r = hf.Range
+    r.Collapse wdCollapseStart
+    hf.Range.InlineShapes.AddHorizontalLineStandard r
+    Set hf = d.Sections(2).Headers(wdHeaderFooterPrimary)
+    hf.LinkToPrevious = False
+    hf.Range.Text = ""
+    Set sh = hf.Shapes.AddShape(msoShapeRectangle, 72, 20, 200, 20, hf.Range)
+    sh.Name = "Band"
+    Set hf = d.Sections(2).Headers(wdHeaderFooterFirstPage)
+    hf.LinkToPrevious = False
+    Set sh = hf.Shapes.AddPicture(TinyBmp(), False, True, 72, 20, 30, 30, hf.Range)
+    sh.Name = "Hidden logo"
+    d.Sections(2).PageSetup.DifferentFirstPageHeaderFooter = False
+    Set HsTestDoc = d
+End Function
+
+Private Function HsCounts(ByVal d As Object) As String
+    HsCounts = SKW_HfFloatCount(d.Sections(1).Headers(wdHeaderFooterPrimary)) & "/" & SKW_HfFloatCount(d.Sections(1).Footers(wdHeaderFooterPrimary)) & "/" & _
+        SKW_HfFloatCount(d.Sections(2).Headers(wdHeaderFooterPrimary)) & "/" & SKW_HfFloatCount(d.Sections(2).Headers(wdHeaderFooterFirstPage)) & "/" & _
+        SKW_HfFloatCount(d.Sections(3).Headers(wdHeaderFooterPrimary)) & " inline=" & d.Sections(1).Footers(wdHeaderFooterPrimary).Range.InlineShapes.Count & _
+        " all=" & d.Sections(1).Headers(wdHeaderFooterPrimary).Shapes.Count & " link3=" & d.Sections(3).Headers(wdHeaderFooterPrimary).LinkToPrevious
+End Function
+
+Public Function TW_HeaderShapes142() As String
+    Dim d As Object, s As String, stage As String, i As Long
+    SKW_Quiet = True
+    On Error GoTo Bad
+    stage = "setup"
+    Set d = HsTestDoc()
+    d.Range(0, 0).Select
+    stage = "counts"
+    s = "counts=" & HsCounts(d)
+    stage = "map"
+    s = s & " ## map: " & SKW_HeaderMap() & " ## " & ReportText()
+    CloseReport
+    d.Activate
+    d.Range(0, 0).Select
+    stage = "scan"
+    s = s & " ## scan: " & SKW_HsScan("doc") & " groups=" & Replace(SKW_HsGroups(), vbLf, " ; ")
+    Load frmSKWHFShapes
+    s = s & " ## first: " & frmSKWHFShapes.TestState()
+    stage = "group"
+    s = s & " ## pictures: " & frmSKWHFShapes.TestPress("group:1")
+    s = s & " ## row0: " & frmSKWHFShapes.TestPress("row:0")
+    stage = "show"
+    s = s & " ## showhidden: " & frmSKWHFShapes.TestPress("show:2")
+    s = s & " ## show: " & frmSKWHFShapes.TestPress("show:1") & " sel=" & Selection.StoryType
+    stage = "all"
+    s = s & " ## all: " & frmSKWHFShapes.TestPress("all")
+    s = s & " ## allagain: " & frmSKWHFShapes.TestPress("all")
+    stage = "pick"
+    frmSKWHFShapes.TestPress "group:2"                     ' Watermarks
+    frmSKWHFShapes.TestPress "group:3"                     ' Text boxes
+    frmSKWHFShapes.TestPress "open:1"                      ' Pictures
+    frmSKWHFShapes.TestPress "row:1"                       ' the footer's picture
+    frmSKWHFShapes.TestPress "row:2"                       ' the hidden one
+    s = s & " ## picked: " & frmSKWHFShapes.TestState()
+    stage = "remove"
+    s = s & " ## remove: " & frmSKWHFShapes.TestPress("remove")
+    s = s & " ## after=" & HsCounts(d)
+    stage = "undo"
+    d.Undo 1
+    s = s & " ## undone=" & HsCounts(d)
+    Unload frmSKWHFShapes
+    stage = "section"
+    d.Activate
+    d.Sections(3).Range.Paragraphs(1).Range.Select
+    Selection.Collapse
+    s = s & " ## sec: " & SKW_HsScan("section") & " groups=" & Replace(SKW_HsGroups(), vbLf, " ; ") & " notes=" & Replace(SKW_HsNotes(), vbCr, " / ")
+    Load frmSKWHFShapes
+    s = s & " ## secform: " & frmSKWHFShapes.TestState()
+    SKW_HsTick "3|h|1|F|1", True
+    s = s & " ## secremove: " & SKW_HsRemove() & " ## secafter=" & HsCounts(d)
+    stage = "brand"
+    s = s & " ## brand: " & frmSKWHFShapes.TestBrand()
+    Unload frmSKWHFShapes
+    stage = "empty"
+    d.Undo 1
+    d.Sections(1).Range.Paragraphs(1).Range.Select
+    Selection.Collapse
+    For i = d.Sections(1).Headers(wdHeaderFooterPrimary).Shapes.Count To 1 Step -1
+        d.Sections(1).Headers(wdHeaderFooterPrimary).Shapes(i).Delete
+    Next
+    For i = d.Sections(1).Footers(wdHeaderFooterPrimary).Range.InlineShapes.Count To 1 Step -1
+        d.Sections(1).Footers(wdHeaderFooterPrimary).Range.InlineShapes(i).Delete
+    Next
+    s = s & " ## empty: " & SKW_HsScan("doc")
+    Load frmSKWHFShapes
+    s = s & " ## emptyform: " & frmSKWHFShapes.TestState()
+    Unload frmSKWHFShapes
+    d.Close SaveChanges:=0
+    TW_HeaderShapes142 = s
+    Exit Function
+Bad:
+    TW_HeaderShapes142 = s & " ## ERROR at " & stage & ": " & Err.Number & " " & Err.Description
+    On Error Resume Next
+    Unload frmSKWHFShapes
+    d.Close SaveChanges:=0
+End Function

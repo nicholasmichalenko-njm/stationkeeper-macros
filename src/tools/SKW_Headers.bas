@@ -67,7 +67,7 @@ Public Function SKW_PageKinds() As String
 End Function
 
 Private Function HfText(ByVal hf As Object) As String
-    Dim s As String
+    Dim s As String, n As Long
     On Error Resume Next
     s = hf.Range.Text
     s = Replace(Replace(Replace(s, vbCr, " / "), vbTab, " "), Chr$(7), "")
@@ -75,7 +75,8 @@ Private Function HfText(ByVal hf As Object) As String
         s = Left$(s, Len(s) - 3)
     Loop
     If Len(s) = 0 Then
-        If hf.Shapes.Count > 0 Then s = "(" & hf.Shapes.Count & " floating object(s))" Else s = "(empty)"
+        n = SKW_HfFloatCount(hf)   ' 1.42.0 (D36): this header's own; hf.Shapes.Count is every header's and footer's
+        If n > 0 Then s = "(" & n & " floating object(s))" Else s = "(empty)"
     End If
     HfText = s
 End Function
@@ -214,8 +215,9 @@ Private Function Fill(ByVal hf As Object, ByVal srcHf As Object, ByVal block As 
         hf.Range.Paragraphs.Last.Style = srcHf.Range.Paragraphs.Last.Style
         hf.Range.Paragraphs.Last.Format = srcHf.Range.Paragraphs.Last.Format
         On Error GoTo Fail
-        If srcHf.Shapes.Count > 0 And hf.Shapes.Count < srcHf.Shapes.Count Then
-            Fill = (srcHf.Shapes.Count - hf.Shapes.Count) & " floating object(s) of the source (a text box, a picture set to float) were not carried"
+        ' 1.42.0 (D36): each header's own floating objects, not the document's total.
+        If SKW_HfFloatCount(srcHf) > 0 And SKW_HfFloatCount(hf) < SKW_HfFloatCount(srcHf) Then
+            Fill = (SKW_HfFloatCount(srcHf) - SKW_HfFloatCount(hf)) & " floating object(s) of the source (a text box, a picture set to float) were not carried"
         End If
     End If
     Exit Function
@@ -307,7 +309,7 @@ Private Function Work(ByVal d As Object, ByVal kind As String, ByVal src As Stri
                             Else
                                 If isHeader Then Set sHf = srcSec.Headers(idx) Else Set sHf = srcSec.Footers(idx)
                                 act = "Takes section " & srcIndex & "'s"
-                                If HfText(hf) = HfText(sHf) And hf.Shapes.Count = sHf.Shapes.Count Then act = "Reads the same already; set again so it is its own"
+                                If HfText(hf) = HfText(sHf) And SKW_HfFloatCount(hf) = SKW_HfFloatCount(sHf) Then act = "Reads the same already; set again so it is its own"   ' 1.42.0 (D36): each one's own count
                             End If
                             If idx = wdHeaderFooterPrimary Then
                                 rows.Add SKW_Row(i, FirstPageOf(sec), KindOf(sec), IIf(isHeader, "Header", "Footer"), SKW_Excerpt(HfText(hf), 50), act)

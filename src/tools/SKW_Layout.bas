@@ -466,7 +466,7 @@ NextInline:
     Next
     SKW_Finish
     SKW_Report "Graphics Audit", i & " graphic(s). No alt text " & nNoAlt & ", wider than the margins " & nWide & ", missing linked files " & nLink & _
-        ", floating " & nFloat & ". Shapes in headers and footers are not listed. Changes nothing.", Array("#", "Kind", "Size", "Page", "Notes", "Alt text"), rows
+        ", floating " & nFloat & ". Shapes in headers and footers are not listed here: Remove Shapes from Headers and Footers lists them. Changes nothing.", Array("#", "Kind", "Size", "Page", "Notes", "Alt text"), rows
     SKW_GraphicsAudit = i & " graphic(s): no alt text " & nNoAlt & ", too wide " & nWide & ", missing links " & nLink & ", floating " & nFloat & "."
 End Function
 
