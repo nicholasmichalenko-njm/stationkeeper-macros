@@ -408,7 +408,7 @@ Public Function SKW_AcronymQuickCheck() As String
     Dim nTerms As Long, nNotDef As Long, nUnknown As Long, firstPg As String, defFirst As String, onList As String
     Dim textStart As Long, lists As Object, nList As Long, pass As Long, ok As Boolean, g As Object, nOnce As Long
     Dim running As Boolean, need As Long, nBelow As Long
-    need = Val(SKW_Setting("FirstUseNumber", "3"))       ' 1.43.0 (M-FT, app FT-A): uses in the running text before first use
+    need = Val(SKW_Setting("FirstUseNumber", "3"))       ' 1.44.0 (M-FT, app FT-A): uses in the running text before first use
     If need < 1 Or need > 9 Then need = 3
     Set SKW_LastReport = Nothing
     msg = SKW_Begin("Acronym quick check", False)
@@ -467,7 +467,7 @@ Public Function SKW_AcronymQuickCheck() As String
             On Error GoTo 0
             If Not inTable And Not heading And g.Start >= textStart Then heading = Not FuRunningText(d, g.Paragraphs(1))
             running = (Not inTable And Not heading And g.Start >= textStart)
-            If running Then e(7) = e(7) + 1               ' 1.43.0 (M-FT): uses in the running text
+            If running Then e(7) = e(7) + 1               ' 1.44.0 (M-FT): uses in the running text
             If running And (Len(e(1)) = 0 Or g.Start < e(5)) Then
                 e(1) = SKW_Page(g)
                 e(2) = IIf(DefinedHere(d, g), "Yes", "No")
@@ -486,7 +486,7 @@ Public Function SKW_AcronymQuickCheck() As String
         firstPg = e(1): defFirst = e(2)
         If Len(firstPg) = 0 Then firstPg = "only outside the running text (first seen page " & e(4) & ")": defFirst = "-"
         If list.Exists(k) Then onList = list(k) Else onList = "": nUnknown = nUnknown + 1
-        If e(7) > 0 And e(7) < need Then          ' 1.43.0 (M-FT): below the number, no first use
+        If e(7) > 0 And e(7) < need Then          ' 1.44.0 (M-FT): below the number, no first use
             nBelow = nBelow + 1
         ElseIf defFirst = "No" Then
             nNotDef = nNotDef + 1
@@ -575,13 +575,13 @@ Private Function FuKind(ByVal k As String) As String
         Case "before": FuKind = "Used before it is spelled out"
         Case "again": FuKind = "Spelled out again"
         Case "once": FuKind = "Used once"           ' 1.41.0 (M-UO, app 4.211.1 UO-B): the app's words
-        Case "few": FuKind = "Below the first-use number"     ' 1.43.0 (M-FT, app 4.232.0 FT-A)
+        Case "few": FuKind = "Below the first-use number"     ' 1.44.0 (M-FT, app 4.232.0 FT-A)
         Case "differs": FuKind = "Spelled out differently"
         Case Else: FuKind = k
     End Select
 End Function
 
-' 1.43.0 (M-FT, app 4.232.0 FT-A; his answer FT3, "Effort setting, default 3, per volume"): a finding written out at
+' 1.44.0 (M-FT, app 4.232.0 FT-A; his answer FT3, "Effort setting, default 3, per volume"): a finding written out at
 ' each place, Used once or below the first-use number, answered Write it out here or Keep the acronym.
 Private Function FuWrites(ByVal x As Object) As Boolean
     Dim k As String

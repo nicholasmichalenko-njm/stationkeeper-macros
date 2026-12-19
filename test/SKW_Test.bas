@@ -3926,11 +3926,11 @@ Bad:
     d.Close SaveChanges:=0
 End Function
 
-' 1.43.0 (M-FT, app 4.232.0 FT-A, open item 198; his answers FT1 and FT3 of 2026-12-18): a finding below the first-use
+' 1.44.0 (M-FT, app 4.232.0 FT-A, open item 198; his answers FT1 and FT3 of 2026-12-18): a finding below the first-use
 ' number is Write it out here or Keep the acronym, and Keep changes nothing; Spelled out differently is Fix or Leave as
 ' it is, and Fix puts the list's words in place of the draft's. Acronym Quick Check counts the uses in the running text
 ' and holds a term to first use only at the number (the setting FirstUseNumber, 3). Fictional (Kestrel) words.
-Public Function TW_FirstTight143(ByVal arg As String) As String
+Public Function TW_FirstTight144(ByVal arg As String) As String
     Dim s As String, stage As String, fso As Object, eff As String, dataDir As String, j As String, d As Object
     Dim prevLink As String
     SKW_Quiet = True
@@ -3975,10 +3975,10 @@ Public Function TW_FirstTight143(ByVal arg As String) As String
     CloseReport
     d.Close SaveChanges:=0
     SK_SetLinkFolder prevLink
-    TW_FirstTight143 = s
+    TW_FirstTight144 = s
     Exit Function
 Bad:
-    TW_FirstTight143 = s & " ## ERROR at " & stage & ": " & Err.Number & " " & Err.Description
+    TW_FirstTight144 = s & " ## ERROR at " & stage & ": " & Err.Number & " " & Err.Description
     On Error Resume Next
     Unload frmSKWFirstUse
     CloseReport
