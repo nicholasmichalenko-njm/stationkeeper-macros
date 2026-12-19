@@ -386,6 +386,11 @@ Public Function T_SkPublish(ByVal arg As String) As String
             """edit_rules"": [{""rule"": ""capitals"", ""finds"": ""Capitals mid-sentence"", ""on"": true}, {""rule"": ""percent"", ""finds"": ""% and percent mixed"", ""on"": false}], " & _
             """keep_together"": [{""text"": ""Kestrel Survey Plan"", ""kind"": ""Document name""}, {""text"": ""C2/ISR"", ""kind"": ""Acronym""}, {""text"": ""Night Watch"", ""kind"": ""Term""}], " & _
             """proper_nouns"": [{""word"": ""Kestrel"", ""source"": ""Acronym meaning""}]"
+        ' 1.45.0 (RU4): "ru" adds the Rules list as Stationkeeper 4.246.0 writes it: capitals off on the Rules page, percent a value.
+        If a(4) = "ru" Then rules = rules & ", ""edit_rules"": [{""rule"": ""capitals"", ""finds"": ""Capitals mid-sentence"", ""on"": true}], " & _
+            """rules"": [{""id"": ""capitals"", ""tab"": ""Writing"", ""group"": ""Capitals"", ""rule"": ""Capitals mid-sentence"", ""value"": """", ""kind"": ""Can turn off"", ""on"": ""No"", ""source"": ""This effort"", ""chicago"": ""8.1"", ""kept by"": ""Technical Editing check""}, " & _
+            "{""id"": ""percent"", ""tab"": ""Writing"", ""group"": ""Numbers"", ""rule"": ""Percent"", ""value"": ""percent"", ""kind"": ""A value to choose"", ""on"": ""Yes"", ""source"": ""Global Standards"", ""chicago"": ""9.20"", ""kept by"": ""Technical Editing check""}, " & _
+            "{""id"": ""L-body_size"", ""tab"": ""Look"", ""group"": ""Body text"", ""rule"": ""Body text size"", ""value"": ""12"", ""kind"": ""A value to choose"", ""on"": ""Yes"", ""source"": ""Customer"", ""chicago"": """", ""kept by"": ""The template""}]"
     End If
     rules = rules & "}"
     SK_WriteUtf8 dd & "\rules\rules.json", rules
