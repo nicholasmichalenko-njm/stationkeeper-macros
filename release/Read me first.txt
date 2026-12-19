@@ -1,4 +1,4 @@
-STATIONKEEPER MACROS 1.42.0
+STATIONKEEPER MACROS 1.43.0
 A menu and a bookshelf for the macros in a Word template. It never edits your code.
 
 1. TRY IT ON A COPY OF YOUR TEMPLATE FIRST.
@@ -80,6 +80,16 @@ STATIONKEEPER TOOLS (checks and fixes for Word documents)
    - 1.5.0 adds checks and fixes for acronyms at first use, the footer and marking (CUI),
      text that does not fit, titles that moved, pictures, colors, proofing language, links
      and table style. Fill in DeckFooterText, DeckMarking and DeckTableStyle on Settings.
+
+TECHNICAL EDIT (1.43.0)
+   Goes with Stationkeeper 4.227.0. A new menu category. Typography Sweep,
+   Typed Lists Finder and Banned Phrases Review move into it. Keep Together
+   lists places a line should not break (10 kg, E. B., Section L.4, names
+   from the effort); tick and Join makes the spaces non-breaking, one
+   Ctrl+Z puts them back. Fix Capitals makes capitals mid-sentence lower
+   case as tracked changes, asking first; Make Lower Case Here and Add as a
+   Proper Noun are on the right-click. Technical Edit Lists shows what the
+   tools read from the app's Style Sheet page.
 
 REMOVE SHAPES FROM HEADERS AND FOOTERS (1.42.0)
    A Layout tool. A window lists the shapes in the headers and footers in
