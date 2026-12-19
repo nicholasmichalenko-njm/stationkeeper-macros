@@ -354,6 +354,7 @@ Public Function SKW_KtJoin() As String
             Next
         End If
     Next
+    If edits.Count = 0 Then SKW_KtJoin = "Nothing ticked has a space or slash left to join.": Exit Function
     ' From the last back in each story, so earlier places keep their positions.
     ReDim arr(1 To edits.Count)
     For i = 1 To edits.Count
