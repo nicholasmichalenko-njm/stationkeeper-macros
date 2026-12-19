@@ -4130,7 +4130,7 @@ End Function
 
 ' ---------------------------------------------------------------------
 ' 1.43.0 (TE1, TE2, TE4 of claude/stationkeeper-technical-editing-direction.md). Run with Effort B linked at revision 7,
-' published with the Style sheet's lists ("te"). Fictional Kestrel text only.
+' published with the Style Sheet's lists ("te"). Fictional Kestrel text only.
 ' ---------------------------------------------------------------------
 Private Function TeCount(ByVal d As Object, ByVal ch As String) As Long
     TeCount = Len(d.Content.Text) - Len(Replace(d.Content.Text, ch, ""))

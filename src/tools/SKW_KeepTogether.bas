@@ -8,7 +8,7 @@ Attribute VB_Name = "SKW_KeepTogether"
 '                   ticked at the start. Tick and press Join: each space becomes a non-breaking space and each slash
 '                   gets a no-width non-break after it, as plain edits (not tracked), in one Undo step.
 ' The body, footnotes and endnotes are read. The lists come from the effort's Keep together list (the Stationkeeper
-' app's Style sheet page: document names, acronyms with a space or slash, the editor's own words), or, with no effort
+' app's Style Sheet page: document names, acronyms with a space or slash, the editor's own words), or, with no effort
 ' linked, the Global Standards workbook's Keep together sheet and the acronym list.
 ' The window (frmSKWKeep) calls the functions here; the tests call them too.
 ' =====================================================================

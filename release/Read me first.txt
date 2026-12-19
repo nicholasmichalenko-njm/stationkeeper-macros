@@ -82,7 +82,7 @@ STATIONKEEPER TOOLS (checks and fixes for Word documents)
      and table style. Fill in DeckFooterText, DeckMarking and DeckTableStyle on Settings.
 
 TECHNICAL EDIT (1.43.0)
-   Goes with Stationkeeper 4.227.0. A new menu category. Typography Sweep,
+   Goes with Stationkeeper 4.229.0. A new menu category. Typography Sweep,
    Typed Lists Finder and Banned Phrases Review move into it. Keep Together
    lists places a line should not break (10 kg, E. B., Section L.4, names
    from the effort); tick and Join makes the spaces non-breaking, one

@@ -5,7 +5,7 @@ Attribute VB_Name = "SKW_TechEdit"
 ' Figure 3 keep their capital; "the section" is lower case); "Tracked for words, plain for marks".
 '   TechnicalEditLists     report: the lists the technical edit tools read (style terms, known words, edit rules,
 '                          keep together, proper nouns) and where each comes from: the linked effort (written by
-'                          the Stationkeeper app's Style sheet page) or the Global Standards workbook.
+'                          the Stationkeeper app's Style Sheet page) or the Global Standards workbook.
 '   MakeLowerCaseHere      the capitalized word at the cursor (or each one in the selection) made lower case as a
 '                          tracked change, with a comment naming the rule.
 '   FixCapitals            finds capitals mid-sentence on words that are not proper nouns, asks, then makes them lower
@@ -44,7 +44,7 @@ Public Sub FixCapitals()
     SKW_Say SKW_FixCapitals(True)
 End Sub
 
-' Adds the word at the cursor to the effort's proper nouns, so the capitals tools leave it alone. The Stationkeeper app takes it in on its Style sheet page.
+' Adds the word at the cursor to the effort's proper nouns, so the capitals tools leave it alone. The Stationkeeper app takes it in on its Style Sheet page.
 Public Sub AddAsProperNoun()
     SKW_Say SKW_AddAsProperNoun()
 End Sub
@@ -109,7 +109,7 @@ Public Function SKW_TechnicalEditLists() As String
     rows.Add SKW_Row("Percent", SKW_Setting("PercentStyle", "%"), "Settings", "Numerals with %; the app flags a draft that mixes % and percent")
     SKW_Finish
     summary = Left$(summary, Len(summary) - 2) & "."
-    SKW_Report "Technical Edit Lists", "What Keep Together, Fix Capitals and the other technical edit tools read. The Stationkeeper app writes them on its Style sheet page " & _
+    SKW_Report "Technical Edit Lists", "What Keep Together, Fix Capitals and the other technical edit tools read. The Stationkeeper app writes them on its Style Sheet page " & _
         "into the effort's data; with no effort linked, the Global Standards workbook's sheets of the same names are read. " & summary & " Changes nothing.", _
         Array("List", "Count", "From", "What is on it"), rows
     SKW_TechnicalEditLists = summary
@@ -353,7 +353,7 @@ Public Function SKW_FixCapitals(ByVal ask As Boolean) As String
     Dim d As Object, msg As String, hits As Collection, x As Object, i As Long, track As Boolean, lst As String, n As Long
     If Documents.Count = 0 Then SKW_FixCapitals = "Open a document first.": Exit Function
     If Not SKW_TeRuleOn("capitals") Then
-        SKW_FixCapitals = "The capitals rule is off in this effort's style sheet (Stationkeeper: Technical Editing > Style sheet), so nothing was checked."
+        SKW_FixCapitals = "The capitals rule is off in this effort's style sheet (Stationkeeper: Technical Editing > Style Sheet), so nothing was checked."
         Exit Function
     End If
     Set d = ActiveDocument
@@ -508,7 +508,7 @@ Public Function SKW_AddAsProperNoun() As String
     End If
     If mAdded Is Nothing Then Set mAdded = CreateObject("Scripting.Dictionary")
     mAdded(LCase$(w)) = 1
-    SKW_AddAsProperNoun = w & ": " & IIf(seen, "already", "added") & " as a proper noun. Fix Capitals leaves it alone, and the Stationkeeper app takes it in on its Style sheet page."
+    SKW_AddAsProperNoun = w & ": " & IIf(seen, "already", "added") & " as a proper noun. Fix Capitals leaves it alone, and the Stationkeeper app takes it in on its Style Sheet page."
     Exit Function
 Fail:
     SKW_AddAsProperNoun = "The word could not be written (" & Err.Description & "). Nothing was changed."

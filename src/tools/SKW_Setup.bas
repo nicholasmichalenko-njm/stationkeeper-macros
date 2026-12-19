@@ -495,10 +495,10 @@ Public Function SKW_ToolList() As String
         "Makes the capitalized word at the cursor, or each capitalized word in the selection, lower case as a tracked change with a comment naming the rule. One Ctrl+Z undoes it.", _
         "capitals, lower case, word, selection, chicago, technical edit, track", "Text, Comments and tracking", "Selection", "Yes")
     s = s & "," & T("SKW_TechEdit.AddAsProperNoun", "Add as a Proper Noun", "Technical Edit", _
-        "Adds the word at the cursor to the effort's proper nouns, so Fix Capitals and the Stationkeeper app's Capitals check leave it alone. The app takes it in on its Style sheet page.", _
+        "Adds the word at the cursor to the effort's proper nouns, so Fix Capitals and the Stationkeeper app's Capitals check leave it alone. The app takes it in on its Style Sheet page.", _
         "proper noun, name, capitals, style sheet, stationkeeper, technical edit", "Text", "Selection", "No, it writes to the effort's data")
     s = s & "," & T("SKW_TechEdit.TechnicalEditLists", "Technical Edit Lists", "Technical Edit", _
-        "Report of the lists the technical edit tools read: the style sheet's terms, known words, edit rules, keep-together words and proper nouns, each with its count and where it comes from (the linked effort, written by the Stationkeeper app's Style sheet page, or the Global Standards workbook). Changes nothing.", _
+        "Report of the lists the technical edit tools read: the style sheet's terms, known words, edit rules, keep-together words and proper nouns, each with its count and where it comes from (the linked effort, written by the Stationkeeper app's Style Sheet page, or the Global Standards workbook). Changes nothing.", _
         "style sheet, technical edit, lists, proper nouns, keep together, rules, stationkeeper", "Text", "Whole document", "No, it only reports")
     s = s & "," & T("SKW_Text.LoadTeamDictionaries", "Load Team Dictionaries", "Tools setup", _
         "Adds the team's custom dictionaries (Dictionaries sheet) to Word on this PC, so team words are not marked as misspelled.", _
