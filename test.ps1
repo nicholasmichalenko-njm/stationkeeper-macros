@@ -1011,7 +1011,7 @@ try {
         $ft = RunW $word 'SKW_Test.TW_FirstTight144' $fuf
         Write-Output "FIRSTTIGHT144: $ft"
         Check '1.44.0: below the number is Write it out here or Keep the acronym; Spelled out differently is Fix or Leave as it is' (($ft -match '^open: \[\] kinds=Below the first-use number/Spelled out differently buttons=Write it out here\|Keep the acronym/Fix\|Leave as it is') -and ($ft -notmatch 'ERROR')) $ft
-        Check '1.44.0: Keep the acronym below the number changes nothing; Fix on Spelled out differently puts the list''s words in' (($ft -match '## keep: [^#]*status=Acronym kept\. revs=0') -and ($ft -match '## fix: [^#]*status=Fixed: 1 tracked change\(s\)\.') -and ($ft -match '## text=\[[^\]]*The Survey Planning Group \(SPB\) meets weekly\.')) $ft
+        Check '1.44.0: Keep the acronym below the number changes nothing; Fix on Spelled out differently puts the list''s words in' (($ft -match '## keep: [^#]*status=Acronym kept\. \|[^#]* revs=0') -and ($ft -match '## fix: [^#]*status=Fixed: 1 tracked change\(s\)\.') -and ($ft -match '## text=\[[^\]]*The Survey Planning Group \(SPB\) meets weekly\.')) $ft
         Check '1.44.0: Acronym Quick Check: 2 uses in the running text is below the number 3 (no first use); 3 uses needs it' (($ft -match '## quick: 2 acronym\(s\), 1 not spelled out at first use') -and ($ft -match '\| KZQV \| 2 \| [^#]*\| 2 \| No, below 3 \|') -and ($ft -match '\| KXRT \| 3 \| [^#]*\| 3 \| Yes \|') -and ($ft -match '1 used fewer than 3 times in the running text')) $ft
         # 12w4. 1.42.0 (M-HS, open item 190; his answers of 2026-12-18): Remove Shapes from Headers and Footers, and D36.
         $hs = RunW $word 'SKW_Test.TW_HeaderShapes142'
