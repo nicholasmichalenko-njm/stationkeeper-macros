@@ -404,6 +404,9 @@ Public Function SKW_ToolList() As String
     s = s & "," & T("SKW_Headers.ReplaceHeadersByPageSize", "Replace Headers and Footers (by Page Size)", "Layout", _
         "Gives every section of one page size and orientation the same header and footer: the ones of the section at the cursor, or a Quick Part. Reports first, then works on a copy. No section break or page number setting is changed, and the page count is compared before and after.", _
         "headers, footers, sections, page size, landscape, orientation, replace, quick part, pagination", "Headers and footers, Pages and sections", "Whole document", "No, it reports; the fix works on a copy")
+    s = s & "," & T("SKW_HFShapes.RemoveHeaderFooterShapes", "Remove Shapes from Headers and Footers", "Layout", _
+        "Lists the shapes in the headers and footers in five groups (Pictures, Watermarks, Text boxes, Drawn shapes and lines, Charts and objects), each opening to its shapes with Show, for the whole document or this section. Tick and press Remove: they go from the open document. Shapes holding a page number stay unless ticked. One Ctrl+Z puts them all back.", _
+        "headers, footers, shapes, pictures, logo, watermark, text box, wordart, remove, delete", "Headers and footers, Figures", "Whole document or this section", "Yes; one Undo puts it back")
     s = s & "," & T("SKW_Headers.PageNumberChapters", "Page Numbers: Chapter Numbers On or Off", "Layout", _
         "Sets every section's page numbers to include the chapter number (1-3) or to leave it out (3), in one action. The heading level and separator start from the Global Standards' Captions sheet. Reports first, then works on a copy. Restart, start at and number format are not changed.", _
         "page numbers, chapter, chapter number, sections, footers, separator, heading level, pagination", "Pages and sections, Headers and footers", "Whole document", "No, it reports; the fix works on a copy")
