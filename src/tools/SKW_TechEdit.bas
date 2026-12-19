@@ -1,6 +1,8 @@
 Attribute VB_Name = "SKW_TechEdit"
 ' =====================================================================
 ' Stationkeeper Tools: Technical Edit (1.43.0; TE1 and TE4 of claude/stationkeeper-technical-editing-direction.md).
+'   RulesInUse (1.44.0)    report: the rules in use (the app's Rules page; RU4 of claude/stationkeeper-rules-direction.md)
+'                          and which set they came from: the linked effort or the Global Standards workbook's Rules tab.
 ' His answers of 2026-12-18: "App finds, Word fixes, one list"; "Capitalized when numbered" (Section L.4, Volume II,
 ' Figure 3 keep their capital; "the section" is lower case); "Tracked for words, plain for marks".
 '   TechnicalEditLists     report: the lists the technical edit tools read (style terms, known words, edit rules,
@@ -32,6 +34,11 @@ Private mSpell As Object             ' lower-case word -> Word spells it (True/F
 ' Lists what the technical edit tools read: the style sheet's terms, known words, edit rules, keep-together list and proper nouns, each with its count and where it comes from (the linked effort or the Global Standards workbook), and the effort's settings. Changes nothing.
 Public Sub TechnicalEditLists()
     SKW_Show SKW_TechnicalEditLists()
+End Sub
+
+' Lists the rules in use, writing and look, as the Stationkeeper app's Rules page keeps them: each rule's value, whether it is on, where its value came from, and which set this is (the linked effort, or the Global Standards workbook's Rules tab). Changes nothing.
+Public Sub RulesInUse()
+    SKW_Show SKW_RulesInUse()
 End Sub
 
 ' Makes the capitalized word at the cursor, or each capitalized word in the selection, lower case as a tracked change with a comment naming the rule. One Ctrl+Z undoes it.
@@ -115,6 +122,32 @@ Public Function SKW_TechnicalEditLists() As String
     SKW_TechnicalEditLists = summary
 End Function
 
+' 1.44.0 (RU4 of claude/stationkeeper-rules-direction.md): the rules in use and which set they came from.
+Public Function SKW_RulesInUse() As String
+    Dim rows As New Collection, r As Object, msg As String, n As Long, offN As Long, src As String, v As String
+    Set SKW_LastReport = Nothing
+    msg = SKW_Begin("Rules in use", False)
+    If Len(msg) > 0 Then SKW_RulesInUse = msg: Exit Function
+    src = SKW_TeFrom("Rules")
+    For Each r In SKW_Rows("Rules")
+        If Len(Fld(r, "id")) > 0 Then
+            n = n + 1
+            v = Fld(r, "value")
+            If Len(v) = 0 Then v = Fld(r, "on")
+            If Len(Fld(r, "on")) > 0 And Not SKW_IsYes(Fld(r, "on")) Then offN = offN + 1
+            rows.Add SKW_Row(Fld(r, "tab"), Fld(r, "rule"), v, Fld(r, "source"))
+        End If
+    Next
+    SKW_Finish
+    If n = 0 Then
+        SKW_RulesInUse = "No rules yet: link an effort, or choose the Global Standards workbook (its Rules tab)."
+        Exit Function
+    End If
+    SKW_Report "Rules in Use", "The rules the tools follow, as the Stationkeeper app's Rules page keeps them. From: " & src & ". " & _
+        n & " rules, " & offN & " off. Changes nothing.", Array("Tab", "Rule", "Value or on", "From"), rows
+    SKW_RulesInUse = n & " rules from " & src & ", " & offN & " off."
+End Function
+
 ' The proper nouns the capitals tools leave alone: lower-case word -> where it is from.
 Public Function SKW_TeProper() As Object
     Dim m As Object, r As Object, w As String, acr As Object, k As Variant, x As Variant, dd As String, data As Object, a As Variant
@@ -176,10 +209,17 @@ Private Sub AddCapWord(ByVal m As Object, ByVal w As String, ByVal src As String
     If Not m.Exists(LCase$(w)) Then m(LCase$(w)) = src
 End Sub
 
-' False when the effort's style sheet turns the rule off.
+' False when the rule is not in use: off on the Rules tab (1.44.0, Stationkeeper 4.246.0: for every effort or this
+' one, or a fixed rule set aside as the customer asks), else off on the effort's style sheet.
 Public Function SKW_TeRuleOn(ByVal ruleId As String) As Boolean
     Dim r As Object
     SKW_TeRuleOn = True
+    For Each r In SKW_Rows("Rules")
+        If LCase$(Fld(r, "id")) = LCase$(ruleId) Then
+            If Len(Fld(r, "on")) > 0 Then SKW_TeRuleOn = SKW_IsYes(Fld(r, "on")): Exit Function
+            Exit For
+        End If
+    Next
     For Each r In SKW_Rows("Edit rules")
         If LCase$(Fld(r, "rule")) = LCase$(ruleId) Then
             If Len(Fld(r, "on")) > 0 Then SKW_TeRuleOn = SKW_IsYes(Fld(r, "on"))
@@ -353,7 +393,7 @@ Public Function SKW_FixCapitals(ByVal ask As Boolean) As String
     Dim d As Object, msg As String, hits As Collection, x As Object, i As Long, track As Boolean, lst As String, n As Long
     If Documents.Count = 0 Then SKW_FixCapitals = "Open a document first.": Exit Function
     If Not SKW_TeRuleOn("capitals") Then
-        SKW_FixCapitals = "The capitals rule is off in this effort's style sheet (Stationkeeper: Technical Editing > Style Sheet), so nothing was checked."
+        SKW_FixCapitals = "The capitals rule is off for this effort (Stationkeeper: Rules, Writing), so nothing was checked."
         Exit Function
     End If
     Set d = ActiveDocument
