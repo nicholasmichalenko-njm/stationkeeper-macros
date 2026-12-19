@@ -4066,7 +4066,8 @@ Public Function TW_HeaderShapes142() As String
     d.Activate
     d.Range(0, 0).Select
     stage = "scan"
-    s = s & " ## scan: " & SKW_HsScan("doc") & " groups=" & Replace(SKW_HsGroups(), vbLf, " ; ")
+    s = s & " ## scan: " & SKW_HsScan("doc")             ' its own statement: VBA read SKW_HsGroups before the scan ran
+    s = s & " groups=" & Replace(SKW_HsGroups(), vbLf, " ; ")
     Load frmSKWHFShapes
     s = s & " ## first: " & frmSKWHFShapes.TestState()
     stage = "group"
@@ -4096,7 +4097,8 @@ Public Function TW_HeaderShapes142() As String
     d.Activate
     d.Sections(3).Range.Paragraphs(1).Range.Select
     Selection.Collapse
-    s = s & " ## sec: " & SKW_HsScan("section") & " groups=" & Replace(SKW_HsGroups(), vbLf, " ; ") & " notes=" & Replace(SKW_HsNotes(), vbCr, " / ")
+    s = s & " ## sec: " & SKW_HsScan("section")
+    s = s & " groups=" & Replace(SKW_HsGroups(), vbLf, " ; ") & " notes=" & Replace(SKW_HsNotes(), vbCr, " / ")
     Load frmSKWHFShapes
     s = s & " ## secform: " & frmSKWHFShapes.TestState()
     SKW_HsTick "3|h|1|F|1", True
