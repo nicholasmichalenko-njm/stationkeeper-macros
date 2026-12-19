@@ -13,7 +13,7 @@ Attribute VB_Name = "SKW_TechEdit"
 '   AddAsProperNoun        the word at the cursor goes on the effort's proper nouns (proper_nouns_word.json beside the
 '                          effort's data; the app takes it in), so neither tool flags it again.
 ' The capitals rule, here and in the app (techcaps.py): a word of one capital and small letters, in running text (not a
-' heading, caption, table of contents or table), not first in its sentence (or after a colon or a list mark), not "I",
+' heading, caption, table of contents or table), not first in its sentence (or after a colon, a list mark or an enumerator such as (a)), not "I",
 ' not beside another capitalized word (a name like "Night Watch Office", "of", "and", "the", "for" between), not a
 ' proper noun or an acronym on the lists, not a numbered part (Section, Volume, Vol., Figure, Table, Attachment,
 ' Appendix, Exhibit, Chapter followed by its number or letter), whose lower case is an ordinary word, and not a word
@@ -229,6 +229,9 @@ Private Function SentenceFirst(ByVal pre As String) As Boolean
     End If
     Set re = CreateObject("VBScript.RegExp")
     re.Pattern = "^\s*(\(?[0-9a-zA-Z]{1,3}[.)]|[" & ChrW(8226) & ChrW(9642) & ChrW(8211) & "*-])\s*$"
+    If re.Test(pre) Then SentenceFirst = True: Exit Function
+    ' After an enumerator such as "(a)" inside a paragraph.
+    re.Pattern = "(^|\s)\(?[0-9a-z]{1,3}\)$"
     SentenceFirst = re.Test(pre)
 End Function
 
