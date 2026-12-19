@@ -4051,6 +4051,19 @@ Private Function HsCounts(ByVal d As Object) As String
         " all=" & d.Sections(1).Headers(wdHeaderFooterPrimary).Shapes.Count & " link3=" & d.Sections(3).Headers(wdHeaderFooterPrimary).LinkToPrevious
 End Function
 
+' Each section's main header: the names of its own floating shapes, to see which ones a step took (the PC's first run).
+Private Function HsNames(ByVal d As Object) As String
+    Dim i As Long, sh As Object, t As String
+    For i = 1 To d.Sections.Count
+        t = t & " [" & i & ":"
+        For Each sh In SKW_HfFloats(d.Sections(i).Headers(wdHeaderFooterPrimary))
+            t = t & sh.Name & ","
+        Next
+        t = t & "]"
+    Next
+    HsNames = Mid$(t, 2)
+End Function
+
 Public Function TW_HeaderShapes142() As String
     Dim d As Object, s As String, stage As String, i As Long
     SKW_Quiet = True
@@ -4066,7 +4079,8 @@ Public Function TW_HeaderShapes142() As String
     d.Activate
     d.Range(0, 0).Select
     stage = "scan"
-    s = s & " ## scan: " & SKW_HsScan("doc") & " groups=" & Replace(SKW_HsGroups(), vbLf, " ; ")
+    s = s & " ## scan: " & SKW_HsScan("doc")             ' its own statement: VBA read SKW_HsGroups before the scan ran
+    s = s & " groups=" & Replace(SKW_HsGroups(), vbLf, " ; ")
     Load frmSKWHFShapes
     s = s & " ## first: " & frmSKWHFShapes.TestState()
     stage = "group"
@@ -4096,11 +4110,13 @@ Public Function TW_HeaderShapes142() As String
     d.Activate
     d.Sections(3).Range.Paragraphs(1).Range.Select
     Selection.Collapse
-    s = s & " ## sec: " & SKW_HsScan("section") & " groups=" & Replace(SKW_HsGroups(), vbLf, " ; ") & " notes=" & Replace(SKW_HsNotes(), vbCr, " / ")
+    s = s & " ## sec: " & SKW_HsScan("section")
+    s = s & " groups=" & Replace(SKW_HsGroups(), vbLf, " ; ") & " notes=" & Replace(SKW_HsNotes(), vbCr, " / ")
     Load frmSKWHFShapes
     s = s & " ## secform: " & frmSKWHFShapes.TestState()
     SKW_HsTick "3|h|1|F|1", True
-    s = s & " ## secremove: " & SKW_HsRemove() & " ## secafter=" & HsCounts(d)
+    s = s & " ## secbefore=" & HsNames(d)
+    s = s & " ## secremove: " & SKW_HsRemove() & " ## secafter=" & HsCounts(d) & " names=" & HsNames(d)
     stage = "brand"
     s = s & " ## brand: " & frmSKWHFShapes.TestBrand()
     Unload frmSKWHFShapes
@@ -4153,7 +4169,8 @@ Public Function TW_TechEdit143() As String
     stage = "lists"
     Set d = Documents.Add(Template:=ThisDocument.FullName)
     d.Content.Text = "A fictional Kestrel page."
-    s = "lists=" & SKW_TechnicalEditLists() & " ## report=" & Left$(ReportText(), 900)
+    s = "lists=" & SKW_TechnicalEditLists()
+    s = s & " ## report=" & Left$(ReportText(), 900)
     CloseReport
     s = s & " ## rules=" & SKW_TeRuleOn("capitals") & "/" & SKW_TeRuleOn("percent")
     d.Close SaveChanges:=0
@@ -4165,7 +4182,8 @@ Public Function TW_TechEdit143() As String
         "E. B. White wrote (a) items . . . and C2/ISR links the Night Watch desk."
     d.TrackRevisions = True
     d.Range(0, 0).Select
-    s = s & " ## kt: " & SKW_KtScan() & " groups=" & Replace(SKW_KtGroups(), vbLf, " ; ")
+    s = s & " ## kt: " & SKW_KtScan()
+    s = s & " groups=" & Replace(SKW_KtGroups(), vbLf, " ; ")
     Load frmSKWKeep
     s = s & " ## first: " & frmSKWKeep.TestState()
     s = s & " ## parts: " & frmSKWKeep.TestPress("open:5")
