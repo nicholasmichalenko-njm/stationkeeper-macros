@@ -3926,6 +3926,66 @@ Bad:
     d.Close SaveChanges:=0
 End Function
 
+' 1.44.0 (M-FT, app 4.232.0 FT-A, open item 198; his answers FT1 and FT3 of 2026-12-18): a finding below the first-use
+' number is Write it out here or Keep the acronym, and Keep changes nothing; Spelled out differently is Fix or Leave as
+' it is, and Fix puts the list's words in place of the draft's. Acronym Quick Check counts the uses in the running text
+' and holds a term to first use only at the number (the setting FirstUseNumber, 3). Fictional (Kestrel) words.
+Public Function TW_FirstTight144(ByVal arg As String) As String
+    Dim s As String, stage As String, fso As Object, eff As String, dataDir As String, j As String, d As Object
+    Dim prevLink As String
+    SKW_Quiet = True
+    On Error GoTo Bad
+    stage = "setup"
+    prevLink = SK_LinkFolder(): SK_SetLinkFolder ""
+    Set fso = CreateObject("Scripting.FileSystemObject")
+    eff = arg & "\Kestrel Tight"
+    If fso.FolderExists(eff) Then fso.DeleteFolder eff, True
+    fso.CreateFolder eff: fso.CreateFolder eff & "\Drafts"
+    dataDir = eff & "\Stationkeeper Data"
+    fso.CreateFolder dataDir
+    j = "{""format"": 2, ""written"": ""2026-12-19 10:00"", ""volumes"": {""Volume 1"": {""draft"": ""Kestrel Volume 1.docx"", " & _
+        """checked"": ""2026-12-19 10:00"", ""findings"": [" & _
+        FuTestFind("few|FDL|f1", "FDL", "field data log", "few", 4, _
+            FuTestEdit(4, "The field data log (FDL) is kept", "field data log (FDL)", "field data log"), "", "") & ", " & _
+        FuTestFind("differs|SPB|s1", "SPB", "Survey Planning Group", "differs", 5, _
+            FuTestEdit(5, "The Survey Planning Board (SPB) meets weekly.", "Survey Planning Board", "Survey Planning Group"), "", "") & _
+        "]}}}"
+    SKW_WriteUtf8 dataDir & "\first_use_fixes.json", j
+    Set d = FuTestDoc(eff & "\Drafts\Kestrel Volume 1.docx")
+    stage = "open"
+    s = "open: [" & SKW_FuOpen("") & "] kinds=" & SKW_FuKindWords(1) & "/" & SKW_FuKindWords(2) & _
+        " buttons=" & SKW_FuButtonWords(1) & "/" & SKW_FuButtonWords(2)
+    Load frmSKWFirstUse
+    stage = "keep"
+    s = s & " ## keep: " & frmSKWFirstUse.TestPress("leave") & " revs=" & d.Revisions.Count
+    stage = "differs"
+    s = s & " ## fix: " & frmSKWFirstUse.TestPress("fix")
+    Unload frmSKWFirstUse
+    d.Revisions.AcceptAll
+    s = s & " ## text=[" & FuTestText(d) & "]"
+    d.Close False
+    stage = "quick"
+    Set d = Documents.Add(Template:=ThisDocument.FullName)
+    d.TrackRevisions = False
+    d.Content.Delete
+    AddPara d, "Approach", "Heading 1"
+    AddPara d, "The KZQV is ready. The KZQV is done."
+    AddPara d, "The KXRT is ready. The KXRT is done. The KXRT is filed."
+    s = s & " ## quick: " & SKW_AcronymQuickCheck() & " ## " & ReportText()
+    CloseReport
+    d.Close SaveChanges:=0
+    SK_SetLinkFolder prevLink
+    TW_FirstTight144 = s
+    Exit Function
+Bad:
+    TW_FirstTight144 = s & " ## ERROR at " & stage & ": " & Err.Number & " " & Err.Description
+    On Error Resume Next
+    Unload frmSKWFirstUse
+    CloseReport
+    If Not d Is Nothing Then d.Close False
+    SK_SetLinkFolder prevLink
+End Function
+
 ' 1.40.0 (app 4.211.0, the first-use golden test): Quick Check reads a plural as a use (RFPs is RFP), keeps the earliest
 ' first use although plurals are found in a later pass, takes "(SOWs)" as spelled out, and Find takes Word's own line
 ' break, non-breaking hyphen and tab in the app's edits. Fictional Kestrel text.

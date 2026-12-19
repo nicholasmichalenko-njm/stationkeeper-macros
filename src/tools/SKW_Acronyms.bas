@@ -407,6 +407,9 @@ Public Function SKW_AcronymQuickCheck() As String
     Dim rows As New Collection, lastStart As Long, inTable As Boolean, heading As Boolean, e As Variant, n As Long
     Dim nTerms As Long, nNotDef As Long, nUnknown As Long, firstPg As String, defFirst As String, onList As String
     Dim textStart As Long, lists As Object, nList As Long, pass As Long, ok As Boolean, g As Object, nOnce As Long
+    Dim running As Boolean, need As Long, nBelow As Long
+    need = Val(SKW_Setting("FirstUseNumber", "3"))       ' 1.44.0 (M-FT, app FT-A): uses in the running text before first use
+    If need < 1 Or need > 9 Then need = 3
     Set SKW_LastReport = Nothing
     msg = SKW_Begin("Acronym quick check", False)
     If Len(msg) > 0 Then SKW_AcronymQuickCheck = msg: Exit Function
@@ -451,24 +454,24 @@ Public Function SKW_AcronymQuickCheck() As String
         If Len(t) > 0 Then
             If Not info.Exists(t) Then
                 If info.Count >= 2000 Then Exit Do
-                info(t) = Array(0, "", "", False, SKW_Page(g), -1, g.Start)
+                info(t) = Array(0, "", "", False, SKW_Page(g), -1, g.Start, 0)
             End If
             e = info(t)
             e(0) = e(0) + 1
             If DefinedHere(d, g) Then e(3) = True
             If g.Start < e(6) Then e(4) = SKW_Page(g): e(6) = g.Start
-            If Len(e(1)) = 0 Or g.Start < e(5) Then
-                inTable = g.Information(wdWithInTable)
-                heading = False
-                On Error Resume Next
-                heading = (g.Paragraphs(1).Format.OutlineLevel <= 9)
-                On Error GoTo 0
-                If Not inTable And Not heading And g.Start >= textStart Then heading = Not FuRunningText(d, g.Paragraphs(1))
-                If Not inTable And Not heading And g.Start >= textStart Then
-                    e(1) = SKW_Page(g)
-                    e(2) = IIf(DefinedHere(d, g), "Yes", "No")
-                    e(5) = g.Start
-                End If
+            inTable = g.Information(wdWithInTable)
+            heading = False
+            On Error Resume Next
+            heading = (g.Paragraphs(1).Format.OutlineLevel <= 9)
+            On Error GoTo 0
+            If Not inTable And Not heading And g.Start >= textStart Then heading = Not FuRunningText(d, g.Paragraphs(1))
+            running = (Not inTable And Not heading And g.Start >= textStart)
+            If running Then e(7) = e(7) + 1               ' 1.44.0 (M-FT): uses in the running text
+            If running And (Len(e(1)) = 0 Or g.Start < e(5)) Then
+                e(1) = SKW_Page(g)
+                e(2) = IIf(DefinedHere(d, g), "Yes", "No")
+                e(5) = g.Start
             End If
             info(t) = e
         End If
@@ -483,19 +486,26 @@ Public Function SKW_AcronymQuickCheck() As String
         firstPg = e(1): defFirst = e(2)
         If Len(firstPg) = 0 Then firstPg = "only outside the running text (first seen page " & e(4) & ")": defFirst = "-"
         If list.Exists(k) Then onList = list(k) Else onList = "": nUnknown = nUnknown + 1
-        If defFirst = "No" Then nNotDef = nNotDef + 1
+        If e(7) > 0 And e(7) < need Then          ' 1.44.0 (M-FT): below the number, no first use
+            nBelow = nBelow + 1
+        ElseIf defFirst = "No" Then
+            nNotDef = nNotDef + 1
+        End If
         If e(0) = 1 Then nOnce = nOnce + 1          ' 1.41.0 (M-UO, app 4.211.1 UO-B): used once, a place to write it out
         rows.Add SKW_Row(k, e(0), firstPg, defFirst & IIf(defFirst = "No" And e(3), " (spelled out later)", ""), _
-            IIf(list.Exists(k), "Yes", "No"), onList, IIf(e(0) = 1, "Yes", ""))
+            IIf(list.Exists(k), "Yes", "No"), onList, IIf(e(0) = 1, "Yes", ""), e(7), IIf(e(7) >= need, "Yes", IIf(e(7) > 0, "No, below " & need, "-")))
     Next
     SKW_Finish
     SKW_Report "Acronym Quick Check (text only)", "Text only: pictures and images are not scanned, so acronyms inside them are not listed. " & _
         "For pictures, customer lists and the master database, use the Stationkeeper app. " & nTerms & " acronym(s); " & nNotDef & _
         " not spelled out at their first use in running text (" & FuStartWords(d, textStart) & "; tables, headings, captions, the table of contents, headers and footers do not count); " & _
         IIf(nList > 0, nList & " place(s) in the document's own list tables (Acronyms, Abbreviations, Units, Symbols) left out; ", "") & _
-        nOnce & " used only once (write it out there or keep the acronym: First Use, after the app's check); " & nUnknown & " not on the team list (" & list.Count & _
+        nOnce & " used only once (write it out there or keep the acronym: First Use, after the app's check); " & _
+        nBelow & " used fewer than " & need & " times in the running text, so no first use (the first-use number: the Stationkeeper setting FirstUseNumber); " & _
+        nUnknown & " not on the team list (" & list.Count & _
         " meanings from the Acronyms sheet" & IIf(Len(SKW_Setting("AcronymList", "")) > 0, " and the app's export", "") & "). Changes nothing.", _
-        Array("Acronym", "Uses", "First use in running text (page)", "Spelled out there", "On the team list", "Team meaning", "Used once"), rows
+        Array("Acronym", "Uses", "First use in running text (page)", "Spelled out there", "On the team list", "Team meaning", "Used once", _
+              "Uses in running text", "Needs first use"), rows
     SKW_AcronymQuickCheck = nTerms & " acronym(s), " & nNotDef & " not spelled out at first use, " & nUnknown & " not on the team list (text only)."
 End Function
 
@@ -565,8 +575,18 @@ Private Function FuKind(ByVal k As String) As String
         Case "before": FuKind = "Used before it is spelled out"
         Case "again": FuKind = "Spelled out again"
         Case "once": FuKind = "Used once"           ' 1.41.0 (M-UO, app 4.211.1 UO-B): the app's words
+        Case "few": FuKind = "Below the first-use number"     ' 1.44.0 (M-FT, app 4.232.0 FT-A)
+        Case "differs": FuKind = "Spelled out differently"
         Case Else: FuKind = k
     End Select
+End Function
+
+' 1.44.0 (M-FT, app 4.232.0 FT-A; his answer FT3, "Effort setting, default 3, per volume"): a finding written out at
+' each place, Used once or below the first-use number, answered Write it out here or Keep the acronym.
+Private Function FuWrites(ByVal x As Object) As Boolean
+    Dim k As String
+    k = FuGet(x, "kind")
+    FuWrites = (k = "once" Or k = "few")
 End Function
 
 Private Function FuEsc(ByVal s As String) As String
@@ -974,14 +994,14 @@ End Function
 ' 1.41.0 (M-UO, app 4.211.1 UO-B; his answer UO2, 2026-12-16, "Ask each place, no default"): the two buttons' words for
 ' finding i, as "Fix|Leave as it is"; a Used once finding's are Write it out here and Keep the acronym, as in the app.
 Public Function SKW_FuButtonWords(ByVal i As Long) As String
-    If FuGet(SKW_FuItem(i), "kind") = "once" Then SKW_FuButtonWords = "Write it out here|Keep the acronym" Else SKW_FuButtonWords = "Fix|Leave as it is"
+    If FuWrites(SKW_FuItem(i)) Then SKW_FuButtonWords = "Write it out here|Keep the acronym" Else SKW_FuButtonWords = "Fix|Leave as it is"
 End Function
 
 Public Function SKW_FuAnswerWords(ByVal i As Long) As String
     Dim x As Object, once As Boolean
     Set x = SKW_FuItem(i)
     If x Is Nothing Then Exit Function
-    once = (FuGet(x, "kind") = "once")
+    once = FuWrites(x)
     Select Case FuGet(x, "answer")
         Case "fix": SKW_FuAnswerWords = IIf(once, "Write it out here", "Fix")
         Case "leave": SKW_FuAnswerWords = IIf(once, "Keep the acronym", "Leave as it is")
@@ -1028,7 +1048,7 @@ Public Function SKW_FuFix(ByVal i As Long) As String
     Dim x As Object, n As Long, done As Long, msg As String, once As Boolean
     Set x = SKW_FuItem(i)
     If x Is Nothing Then Exit Function
-    once = (FuGet(x, "kind") = "once")
+    once = FuWrites(x)
     If once And FuList(x, "edits").Count = 0 Then      ' 1.41.0 (M-UO): its one use is in a picture
         SKW_FuFix = "Its one use is in a picture: write it out there. Nothing was changed.": Exit Function
     End If
@@ -1102,7 +1122,7 @@ Public Function SKW_FuLeave(ByVal i As Long) As String
         End If
     End If
     x("answer") = "leave": x("from") = "word"
-    If FuGet(x, "kind") = "once" Then msg = "Acronym kept" & IIf(n + done > 0, ", spelled out here", "") & "." Else msg = "Left as it is."
+    If FuWrites(x) Then msg = "Acronym kept" & IIf(n + done > 0, ", spelled out here", "") & "." Else msg = "Left as it is."
     If FuRecord(mFuFile, mFuVol, FuGet(x, "key"), "leave") Then SKW_FuLeave = msg Else SKW_FuLeave = msg & " The answer could not be kept for the app."
 End Function
 
