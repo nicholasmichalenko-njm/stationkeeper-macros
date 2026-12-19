@@ -4051,6 +4051,19 @@ Private Function HsCounts(ByVal d As Object) As String
         " all=" & d.Sections(1).Headers(wdHeaderFooterPrimary).Shapes.Count & " link3=" & d.Sections(3).Headers(wdHeaderFooterPrimary).LinkToPrevious
 End Function
 
+' Each section's main header: the names of its own floating shapes, to see which ones a step took (the PC's first run).
+Private Function HsNames(ByVal d As Object) As String
+    Dim i As Long, sh As Object, t As String
+    For i = 1 To d.Sections.Count
+        t = t & " [" & i & ":"
+        For Each sh In SKW_HfFloats(d.Sections(i).Headers(wdHeaderFooterPrimary))
+            t = t & sh.Name & ","
+        Next
+        t = t & "]"
+    Next
+    HsNames = Mid$(t, 2)
+End Function
+
 Public Function TW_HeaderShapes142() As String
     Dim d As Object, s As String, stage As String, i As Long
     SKW_Quiet = True
@@ -4102,7 +4115,8 @@ Public Function TW_HeaderShapes142() As String
     Load frmSKWHFShapes
     s = s & " ## secform: " & frmSKWHFShapes.TestState()
     SKW_HsTick "3|h|1|F|1", True
-    s = s & " ## secremove: " & SKW_HsRemove() & " ## secafter=" & HsCounts(d)
+    s = s & " ## secbefore=" & HsNames(d)
+    s = s & " ## secremove: " & SKW_HsRemove() & " ## secafter=" & HsCounts(d) & " names=" & HsNames(d)
     stage = "brand"
     s = s & " ## brand: " & frmSKWHFShapes.TestBrand()
     Unload frmSKWHFShapes

@@ -198,7 +198,7 @@ Private Sub Refresh(Optional ByVal keepList As Boolean = False)
         n = 0
         For Each r In Split(rows, vbLf)
             If Len(r) > 0 Then
-                b = Split(r, "|")
+                b = Split(r, vbTab)
                 lstItems.AddItem b(0)
                 lstItems.List(n, 1) = b(1)
                 lstItems.List(n, 2) = b(2)
