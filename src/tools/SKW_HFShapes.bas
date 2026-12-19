@@ -76,8 +76,12 @@ Public Function SKW_HsGroupName(ByVal grp As String) As String
     End Select
 End Function
 
+' A length in points as inches, with a period whatever the PC's settings say, and a 0 before it under an inch ("0.56").
 Private Function InchText(ByVal pts As Single) As String
-    InchText = Trim$(Str$(Round(pts / 72, 2)))
+    Dim s As String
+    s = Trim$(Str$(Round(pts / 72, 2)))
+    If Left$(s, 1) = "." Then s = "0" & s
+    InchText = s
 End Function
 
 Private Function WhereText(ByVal secIdx As Long, ByVal isHeader As Boolean, ByVal idx As Long) As String
@@ -462,7 +466,7 @@ End Function
 
 Public Function SKW_HsRemove() As String
     Dim x As Object, y As Object, fresh As Collection, ticked As Object, msg As String, i As Long, g As Variant, per As Object
-    Dim unl As Object, v As Variant, hf As Object, done As String, kept As Long, gone As Long, failed As Long, unlinked As String
+    Dim unl As Object, v As Variant, hf As Object, done As String, kept As Long, gone As Long, failed As Long, unlinked As String, pw As Single
     If mItems Is Nothing Or mDoc Is Nothing Then SKW_HsRemove = "Nothing is listed yet.": Exit Function
     If SKW_HsTickedCount() = 0 Then SKW_HsRemove = "Tick what to remove first.": Exit Function
     On Error Resume Next
@@ -495,6 +499,11 @@ Public Function SKW_HsRemove() As String
     On Error GoTo Fail
     ' This section: a linked header or footer is given its own copy first, so earlier sections keep theirs.
     For Each v In unl.Keys
+        ' Word fault (the PC, 2026-12-19): once a section's PageSetup has been read (the scan's Hidden does, and so
+        ' can the person or another tool), setting LinkToPrevious = False on that section's header links the section
+        ' before instead and leaves this one linked. Reading another section's PageSetup first clears it; a linked
+        ' header is never in section 1, so section 1 is always another.
+        pw = mDoc.Sections(1).PageSetup.PageWidth
         Set hf = HfOf(mDoc, CLng(Split(v, "|")(0)), Split(v, "|")(1) = "h", CLng(Split(v, "|")(2)))
         hf.LinkToPrevious = False
         If hf.LinkToPrevious Then Err.Raise vbObjectError + 1, , WhereText(CLng(Split(v, "|")(0)), Split(v, "|")(1) = "h", CLng(Split(v, "|")(2))) & " could not be unlinked"
