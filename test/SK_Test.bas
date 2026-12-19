@@ -379,7 +379,15 @@ Public Function T_SkPublish(ByVal arg As String) As String
     rules = "{""schema_version"": ""1.0"", ""manifest_revision"": " & a(2) & ", " & _
         """settings"": {""CaptionStyle"": """ & a(3) & """, ""TableLabel"": null, ""CaptionInFirstRow"": true}, " & _
         """banned_phrases"": [{""phrase"": ""leverage"", ""replacement"": ""use"", ""rule_id"": ""EF-1"", ""reason"": ""Effort rule"", ""match_case"": false, ""whole_word"": true}], " & _
-        """placeholders"": []" & IIf(UBound(a) >= 4, ", ""table_types"": [{""type"": ""Effort Type"", ""table_style"": ""Table Grid"", ""header_row_repeats"": true}]", "") & "}"
+        """placeholders"": []" & IIf(UBound(a) >= 4, ", ""table_types"": [{""type"": ""Effort Type"", ""table_style"": ""Table Grid"", ""header_row_repeats"": true}]", "")
+    ' 1.43.0 (TE1): "te" publishes the Style Sheet's lists as Stationkeeper 4.229.0 writes them.
+    If UBound(a) >= 4 Then
+        If a(4) = "te" Then rules = rules & ", ""style_terms"": [{""written"": ""web site"", ""write"": ""website""}], ""known_words"": [{""word"": ""geofence""}], " & _
+            """edit_rules"": [{""rule"": ""capitals"", ""finds"": ""Capitals mid-sentence"", ""on"": true}, {""rule"": ""percent"", ""finds"": ""% and percent mixed"", ""on"": false}], " & _
+            """keep_together"": [{""text"": ""Kestrel Survey Plan"", ""kind"": ""Document name""}, {""text"": ""C2/ISR"", ""kind"": ""Acronym""}, {""text"": ""Night Watch"", ""kind"": ""Term""}], " & _
+            """proper_nouns"": [{""word"": ""Kestrel"", ""source"": ""Acronym meaning""}]"
+    End If
+    rules = rules & "}"
     SK_WriteUtf8 dd & "\rules\rules.json", rules
     SK_WriteUtf8 dd & "\templates\effort.dotx", "stand-in template, revision " & a(1)
     SK_WriteUtf8 dd & "\dictionaries\effort.dic", "Effortword" & vbCrLf & "Stationkeeper"

@@ -16,7 +16,7 @@ Attribute VB_Name = "SK_Install"
 Option Explicit
 
 Private Const KIT_ITEMS As String = "SK_Macros|frmSKMenu|frmSKAdmin|frmSKBrand"
-Private Const TOOL_ITEMS As String = "SKW_Lib|SKW_Setup|SKW_Fields|SKW_Review|SKW_Styles|SKW_Tables|SKW_Layout|SKW_Captions|SKW_Headers|SKW_Lists|SKW_Acronyms|SKW_Text|SKW_Output|SKW_Utils|SKP_Deck|SKP_Fix|SKP_Tidy|frmSKPMedia|frmSKWBrand|frmSKWProgress|frmSKWRemap|frmSKWFirstUse|SKW_Quick|SKW_Capture|SKX_Book|SKW_Proof|SKW_Workbooks"
+Private Const TOOL_ITEMS As String = "SKW_Lib|SKW_Setup|SKW_Fields|SKW_Review|SKW_Styles|SKW_Tables|SKW_Layout|SKW_Captions|SKW_Headers|SKW_Lists|SKW_Acronyms|SKW_Text|SKW_Output|SKW_Utils|SKP_Deck|SKP_Fix|SKP_Tidy|frmSKPMedia|frmSKWBrand|frmSKWProgress|frmSKWRemap|frmSKWFirstUse|SKW_HFShapes|frmSKWHFShapes|SKW_TechEdit|SKW_KeepTogether|frmSKWKeep|SKW_Quick|SKW_Capture|SKX_Book|SKW_Proof|SKW_Workbooks"
 Private Const RIBBON_FILE As String = "Stationkeeper Ribbon.dotm"
 Public SK_RibbonStartup As String   ' tests: a stand-in for Word's Startup folder
 

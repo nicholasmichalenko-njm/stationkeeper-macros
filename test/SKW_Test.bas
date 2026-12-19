@@ -4043,3 +4043,274 @@ Bad:
     CloseReport
     d.Close SaveChanges:=0
 End Function
+
+' ---------------------------------------------------------------------
+' 1.42.0 (M-HS, open item 190; his seven answers of 2026-12-18): Remove Shapes from Headers and Footers, and
+' D36 (each header's own count of floating objects). A fictional Kestrel document of three sections:
+'   section 1 header: a picture "Kestrel logo", a text box "Draft for review", a text box holding a PAGE field,
+'                     a Word text watermark (PowerPlusWaterMarkObject1, "DRAFT"), a line
+'   section 1 footer: a picture and a horizontal line, in line with text
+'   section 2 header: its own, a rectangle "Band"; its first-page header (first page off) a picture "Hidden logo"
+'   section 3: every header and footer linked to section 2's
+' ---------------------------------------------------------------------
+Private Function HsTestDoc() As Object
+    Dim d As Object, r As Object, i As Long, hf As Object, sh As Object
+    Set d = Documents.Add(Template:=ThisDocument.FullName)
+    d.TrackRevisions = False
+    d.Content.Delete
+    d.Content.InsertAfter "The Kestrel survey plan." & vbCr & "The range schedule." & vbCr & "The field data log."
+    For i = 3 To 2 Step -1
+        Set r = d.Paragraphs(i).Range
+        r.Collapse wdCollapseStart
+        r.InsertBreak wdSectionBreakNextPage
+    Next
+    Set hf = d.Sections(1).Headers(wdHeaderFooterPrimary)
+    hf.Range.Text = "Kestrel Survey Plan"
+    Set sh = hf.Shapes.AddPicture(TinyBmp(), False, True, 400, 20, 40, 40, hf.Range)
+    sh.Name = "Kestrel logo"
+    Set sh = hf.Shapes.AddTextbox(msoTextOrientationHorizontal, 300, 20, 90, 24, hf.Range)
+    sh.Name = "Draft box"
+    sh.TextFrame.TextRange.Text = "Draft for review"
+    Set sh = hf.Shapes.AddTextbox(msoTextOrientationHorizontal, 500, 20, 60, 24, hf.Range)
+    sh.Name = "Page box"
+    sh.TextFrame.TextRange.Text = "Page "
+    Set r = sh.TextFrame.TextRange
+    r.MoveEnd wdCharacter, -1
+    r.Collapse 0
+    r.Fields.Add r, wdFieldPage
+    Set sh = hf.Shapes.AddTextEffect(msoTextEffect1, "DRAFT", "Calibri", 40, False, False, 100, 300, hf.Range)
+    sh.Name = "PowerPlusWaterMarkObject1"
+    Set sh = hf.Shapes.AddLine(72, 60, 540, 60, hf.Range)
+    sh.Name = "Rule"
+    Set hf = d.Sections(1).Footers(wdHeaderFooterPrimary)
+    hf.Range.Text = "Fictional footer"
+    Set r = hf.Range
+    r.MoveEnd wdCharacter, -1
+    r.Collapse 0
+    d.InlineShapes.AddPicture TinyBmp(), False, True, r
+    Set r = hf.Range
+    r.Collapse wdCollapseStart
+    hf.Range.InlineShapes.AddHorizontalLineStandard r
+    Set hf = d.Sections(2).Headers(wdHeaderFooterPrimary)
+    hf.LinkToPrevious = False
+    hf.Range.Text = ""
+    Set sh = hf.Shapes.AddShape(msoShapeRectangle, 72, 20, 200, 20, hf.Range)
+    sh.Name = "Band"
+    Set hf = d.Sections(2).Headers(wdHeaderFooterFirstPage)
+    hf.LinkToPrevious = False
+    Set sh = hf.Shapes.AddPicture(TinyBmp(), False, True, 72, 20, 30, 30, hf.Range)
+    sh.Name = "Hidden logo"
+    d.Sections(2).PageSetup.DifferentFirstPageHeaderFooter = False
+    Set HsTestDoc = d
+End Function
+
+Private Function HsCounts(ByVal d As Object) As String
+    HsCounts = SKW_HfFloatCount(d.Sections(1).Headers(wdHeaderFooterPrimary)) & "/" & SKW_HfFloatCount(d.Sections(1).Footers(wdHeaderFooterPrimary)) & "/" & _
+        SKW_HfFloatCount(d.Sections(2).Headers(wdHeaderFooterPrimary)) & "/" & SKW_HfFloatCount(d.Sections(2).Headers(wdHeaderFooterFirstPage)) & "/" & _
+        SKW_HfFloatCount(d.Sections(3).Headers(wdHeaderFooterPrimary)) & " inline=" & d.Sections(1).Footers(wdHeaderFooterPrimary).Range.InlineShapes.Count & _
+        " all=" & d.Sections(1).Headers(wdHeaderFooterPrimary).Shapes.Count & " link3=" & d.Sections(3).Headers(wdHeaderFooterPrimary).LinkToPrevious
+End Function
+
+' Each section's main header: the names of its own floating shapes, to see which ones a step took (the PC's first run).
+Private Function HsNames(ByVal d As Object) As String
+    Dim i As Long, sh As Object, t As String
+    For i = 1 To d.Sections.Count
+        t = t & " [" & i & ":"
+        For Each sh In SKW_HfFloats(d.Sections(i).Headers(wdHeaderFooterPrimary))
+            t = t & sh.Name & ","
+        Next
+        t = t & "]"
+    Next
+    HsNames = Mid$(t, 2)
+End Function
+
+Public Function TW_HeaderShapes142() As String
+    Dim d As Object, s As String, stage As String, i As Long
+    SKW_Quiet = True
+    On Error GoTo Bad
+    stage = "setup"
+    Set d = HsTestDoc()
+    d.Range(0, 0).Select
+    stage = "counts"
+    s = "counts=" & HsCounts(d)
+    stage = "map"
+    s = s & " ## map: " & SKW_HeaderMap() & " ## " & ReportText()
+    CloseReport
+    d.Activate
+    d.Range(0, 0).Select
+    stage = "scan"
+    s = s & " ## scan: " & SKW_HsScan("doc")             ' its own statement: VBA read SKW_HsGroups before the scan ran
+    s = s & " groups=" & Replace(SKW_HsGroups(), vbLf, " ; ")
+    Load frmSKWHFShapes
+    s = s & " ## first: " & frmSKWHFShapes.TestState()
+    stage = "group"
+    s = s & " ## pictures: " & frmSKWHFShapes.TestPress("group:1")
+    s = s & " ## row0: " & frmSKWHFShapes.TestPress("row:0")
+    stage = "show"
+    s = s & " ## showhidden: " & frmSKWHFShapes.TestPress("show:2")
+    s = s & " ## show: " & frmSKWHFShapes.TestPress("show:1") & " sel=" & Selection.StoryType
+    stage = "all"
+    s = s & " ## all: " & frmSKWHFShapes.TestPress("all")
+    s = s & " ## allagain: " & frmSKWHFShapes.TestPress("all")
+    stage = "pick"
+    frmSKWHFShapes.TestPress "group:2"                     ' Watermarks
+    frmSKWHFShapes.TestPress "group:3"                     ' Text boxes
+    frmSKWHFShapes.TestPress "open:1"                      ' Pictures
+    frmSKWHFShapes.TestPress "row:1"                       ' the footer's picture
+    frmSKWHFShapes.TestPress "row:2"                       ' the hidden one
+    s = s & " ## picked: " & frmSKWHFShapes.TestState()
+    stage = "remove"
+    s = s & " ## remove: " & frmSKWHFShapes.TestPress("remove")
+    s = s & " ## after=" & HsCounts(d)
+    stage = "undo"
+    d.Undo 1
+    s = s & " ## undone=" & HsCounts(d)
+    Unload frmSKWHFShapes
+    stage = "section"
+    d.Activate
+    d.Sections(3).Range.Paragraphs(1).Range.Select
+    Selection.Collapse
+    s = s & " ## sec: " & SKW_HsScan("section")
+    s = s & " groups=" & Replace(SKW_HsGroups(), vbLf, " ; ") & " notes=" & Replace(SKW_HsNotes(), vbCr, " / ")
+    Load frmSKWHFShapes
+    s = s & " ## secform: " & frmSKWHFShapes.TestState()
+    SKW_HsTick "3|h|1|F|1", True
+    s = s & " ## secbefore=" & HsNames(d)
+    s = s & " ## secremove: " & SKW_HsRemove() & " ## secafter=" & HsCounts(d) & " names=" & HsNames(d)
+    stage = "brand"
+    s = s & " ## brand: " & frmSKWHFShapes.TestBrand()
+    Unload frmSKWHFShapes
+    stage = "empty"
+    d.Undo 1
+    d.Sections(1).Range.Paragraphs(1).Range.Select
+    Selection.Collapse
+    For i = d.Sections(1).Headers(wdHeaderFooterPrimary).Shapes.Count To 1 Step -1
+        d.Sections(1).Headers(wdHeaderFooterPrimary).Shapes(i).Delete
+    Next
+    For i = d.Sections(1).Footers(wdHeaderFooterPrimary).Range.InlineShapes.Count To 1 Step -1
+        d.Sections(1).Footers(wdHeaderFooterPrimary).Range.InlineShapes(i).Delete
+    Next
+    s = s & " ## empty: " & SKW_HsScan("doc")
+    Load frmSKWHFShapes
+    s = s & " ## emptyform: " & frmSKWHFShapes.TestState()
+    Unload frmSKWHFShapes
+    d.Close SaveChanges:=0
+    TW_HeaderShapes142 = s
+    Exit Function
+Bad:
+    TW_HeaderShapes142 = s & " ## ERROR at " & stage & ": " & Err.Number & " " & Err.Description
+    On Error Resume Next
+    Unload frmSKWHFShapes
+    d.Close SaveChanges:=0
+End Function
+
+' ---------------------------------------------------------------------
+' 1.43.0 (TE1, TE2, TE4 of claude/stationkeeper-technical-editing-direction.md). Run with Effort B linked at revision 7,
+' published with the Style Sheet's lists ("te"). Fictional Kestrel text only.
+' ---------------------------------------------------------------------
+Private Function TeCount(ByVal d As Object, ByVal ch As String) As Long
+    TeCount = Len(d.Content.Text) - Len(Replace(d.Content.Text, ch, ""))
+End Function
+
+Private Function TeCaps(ByVal d As Object) As String
+    Dim x As Object, s As String
+    For Each x In SKW_TeCapitals(d)
+        s = s & IIf(Len(s) > 0, ",", "") & x("word")
+    Next
+    TeCaps = s
+End Function
+
+Public Function TW_TechEdit143() As String
+    Dim d As Object, s As String, stage As String, r As Object, dd As String, t As Object, i As Long, txt As String
+    SKW_Quiet = True
+    SKW_ForgetEffort
+    SKW_TeForget
+    On Error GoTo Bad
+    stage = "lists"
+    Set d = Documents.Add(Template:=ThisDocument.FullName)
+    d.Content.Text = "A fictional Kestrel page."
+    s = "lists=" & SKW_TechnicalEditLists()
+    s = s & " ## report=" & Left$(ReportText(), 900)
+    CloseReport
+    s = s & " ## rules=" & SKW_TeRuleOn("capitals") & "/" & SKW_TeRuleOn("percent")
+    d.Close SaveChanges:=0
+    ' Keep Together
+    stage = "keep"
+    Set d = Documents.Add(Template:=ThisDocument.FullName)
+    d.TrackRevisions = False
+    d.Content.Text = "The Kestrel Survey Plan gives 10 kg and 5 MHz in Section L.4, Figure 3 and Table 2 of Vol. II." & vbCr & _
+        "E. B. White wrote (a) items . . . and C2/ISR links the Night Watch desk."
+    d.TrackRevisions = True
+    d.Range(0, 0).Select
+    s = s & " ## kt: " & SKW_KtScan()
+    s = s & " groups=" & Replace(SKW_KtGroups(), vbLf, " ; ")
+    Load frmSKWKeep
+    s = s & " ## first: " & frmSKWKeep.TestState()
+    s = s & " ## parts: " & frmSKWKeep.TestPress("open:5")
+    frmSKWKeep.TestPress "open:1"
+    s = s & " ## show: " & frmSKWKeep.TestPress("show:0")
+    s = s & " ## brand: " & frmSKWKeep.TestBrand()
+    frmSKWKeep.TestPress "all"
+    s = s & " ## join: " & frmSKWKeep.TestPress("join")
+    s = s & " ## after: nbsp=" & TeCount(d, ChrW(160)) & " zwj=" & TeCount(d, ChrW(8205)) & " revs=" & d.Revisions.Count & " left=" & Val(SKW_KtScan())
+    Unload frmSKWKeep
+    d.Undo 1
+    s = s & " ## undone: nbsp=" & TeCount(d, ChrW(160)) & " zwj=" & TeCount(d, ChrW(8205))
+    stage = "changed"
+    SKW_KtScan
+    SKW_KtTickAll True
+    d.Range(0, 0).InsertBefore "Now "
+    s = s & " ## changed: " & SKW_KtJoin()
+    d.Close SaveChanges:=0
+    ' Capitals
+    stage = "caps"
+    Set d = Documents.Add(Template:=ThisDocument.FullName)
+    d.TrackRevisions = False
+    d.Content.Text = "Program Overview" & vbCr & _
+        "The Kestrel team met. Our Program will grow in Section L.4 and the Section below." & vbCr & _
+        "The Night Watch Office said the Schedule is late. NASA helps." & vbCr & _
+        "We sell the Widget. We ship the Widget. We fix the Widget." & vbCr & _
+        "Send the Report now." & vbCr & "x"
+    d.Paragraphs(1).Style = d.Styles(wdStyleHeading1)
+    Set t = d.Tables.Add(d.Paragraphs(6).Range, 1, 1)
+    t.Cell(1, 1).Range.Text = "See the Budget line."
+    dd = SKW_XsDataDir(d)
+    If Len(dd) > 0 Then
+        If Len(Dir$(dd & "\proper_nouns_word.json")) > 0 Then Kill dd & "\proper_nouns_word.json"
+    End If
+    s = s & " ## caps=" & TeCaps(d) & " ##"
+    stage = "proper"
+    Set r = d.Paragraphs(3).Range
+    i = InStr(r.Text, "Schedule")
+    d.Range(r.Start + i + 1, r.Start + i + 1).Select
+    s = s & " ## proper: " & SKW_AddAsProperNoun()
+    If Len(dd) > 0 Then
+        txt = SKW_ReadUtf8(dd & "\proper_nouns_word.json")
+        s = s & " ## file=format=" & IIf(InStr(txt, """format"": 1") > 0, "1", "?") & " word=" & IIf(InStr(txt, """word"": ""Schedule""") > 0, "Schedule", "?")
+    Else
+        s = s & " ## file=no data folder"
+    End If
+    s = s & " ## caps2=" & TeCaps(d) & " ##"
+    stage = "fix"
+    s = s & " ## fix: " & Replace(SKW_FixCapitals(False), vbCr, " / ")
+    s = s & " ## fixed: revs=" & d.Revisions.Count & " comments=" & d.Comments.Count
+    If d.Comments.Count > 0 Then s = s & " note=" & d.Comments(1).Range.Text
+    d.Revisions.AcceptAll
+    s = s & " text=" & Replace(d.Content.Text, vbCr, " / ")
+    d.Close SaveChanges:=0
+    stage = "here"
+    Set d = Documents.Add(Template:=ThisDocument.FullName)
+    d.TrackRevisions = False
+    d.Content.Text = "Send the Report now."
+    d.Range(11, 11).Select
+    s = s & " ## here: " & SKW_MakeLowerCaseHere() & " revs=" & d.Revisions.Count
+    d.Close SaveChanges:=0
+    SKW_TeForget
+    TW_TechEdit143 = s
+    Exit Function
+Bad:
+    TW_TechEdit143 = s & " ## ERROR at " & stage & ": " & Err.Number & " " & Err.Description
+    On Error Resume Next
+    Unload frmSKWKeep
+    d.Close SaveChanges:=0
+End Function

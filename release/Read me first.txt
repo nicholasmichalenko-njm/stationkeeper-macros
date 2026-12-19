@@ -88,6 +88,24 @@ FIRST USE TIGHTENED (1.44.0)
    the acronym) and Spelled out differently (Fix puts the list's words in).
    Acronym Quick Check counts uses in the running text against the setting
    FirstUseNumber.
+TECHNICAL EDIT (1.43.0)
+   Goes with Stationkeeper 4.229.0. A new menu category. Typography Sweep,
+   Typed Lists Finder and Banned Phrases Review move into it. Keep Together
+   lists places a line should not break (10 kg, E. B., Section L.4, names
+   from the effort); tick and Join makes the spaces non-breaking, one
+   Ctrl+Z puts them back. Fix Capitals makes capitals mid-sentence lower
+   case as tracked changes, asking first; Make Lower Case Here and Add as a
+   Proper Noun are on the right-click. Technical Edit Lists shows what the
+   tools read from the app's Style Sheet page.
+
+REMOVE SHAPES FROM HEADERS AND FOOTERS (1.42.0)
+   A Layout tool. A window lists the shapes in the headers and footers in
+   five groups: Pictures, Watermarks, Text boxes, Drawn shapes and lines,
+   Charts and objects. Items opens a group to each shape, with Show. Shapes
+   holding a page number are listed apart and left unticked. Whole document
+   or This section (a linked header is unlinked first). Tick and Remove:
+   one Ctrl+Z puts them all back. The Header and Footer Map now counts each
+   header's own floating objects (it counted the whole document's).
 
 ACRONYMS USED ONCE (1.41.0)
    Goes with Stationkeeper 4.211.1. On the First Use window a finding the
