@@ -76,12 +76,8 @@ Public Function SKW_HsGroupName(ByVal grp As String) As String
     End Select
 End Function
 
-' A length in points as inches, with a period whatever the PC's settings say, and a 0 before it under an inch ("0.56").
 Private Function InchText(ByVal pts As Single) As String
-    Dim s As String
-    s = Trim$(Str$(Round(pts / 72, 2)))
-    If Left$(s, 1) = "." Then s = "0" & s
-    InchText = s
+    InchText = Trim$(Str$(Round(pts / 72, 2)))
 End Function
 
 Private Function WhereText(ByVal secIdx As Long, ByVal isHeader As Boolean, ByVal idx As Long) As String
@@ -367,15 +363,14 @@ Public Function SKW_HsGroupState(ByVal grp As String) As Long
     End If
 End Function
 
-' A group's items: one line each, key, kind, where, name, size, words and ticked (1 or 0), apart by tabs.
+' A group's items: one line each, "key|kind|where|name|size|words|ticked".
 Public Function SKW_HsItems(ByVal grp As String) As String
     Dim x As Object, s As String
     If mItems Is Nothing Then Exit Function
     For Each x In mItems
         If x("grp") = grp Then
-            ' 1.42.0 fix: fields apart by a tab, since the key itself holds "|" (the PC's first run split it).
-            s = s & IIf(Len(s) > 0, vbLf, "") & x("key") & vbTab & x("kind") & vbTab & x("where") & IIf(x("hidden"), " (not shown on any page)", "") & vbTab & _
-                Replace(x("name"), vbTab, " ") & vbTab & x("size") & vbTab & x("words") & vbTab & IIf(x("ticked"), "1", "0")
+            s = s & IIf(Len(s) > 0, vbLf, "") & x("key") & "|" & x("kind") & "|" & x("where") & IIf(x("hidden"), " (not shown on any page)", "") & "|" & _
+                Replace(x("name"), "|", "/") & "|" & x("size") & "|" & Replace(x("words"), "|", "/") & "|" & IIf(x("ticked"), "1", "0")
         End If
     Next
     SKW_HsItems = s
@@ -415,12 +410,6 @@ Public Function SKW_HsTickedCount() As Long
     Next
 End Function
 
-' The header or footer itself, fetched afresh from its section: a HeaderFooter kept from a scan can stand for
-' another section's once headers are linked or unlinked (the PC's first run: a kept one unlinked nothing).
-Private Function HfOf(ByVal d As Object, ByVal secIdx As Long, ByVal isHeader As Boolean, ByVal idx As Long) As Object
-    If isHeader Then Set HfOf = d.Sections(secIdx).Headers(idx) Else Set HfOf = d.Sections(secIdx).Footers(idx)
-End Function
-
 Private Function ItemOf(ByVal key As String) As Object
     Dim x As Object
     If mItems Is Nothing Then Exit Function
@@ -444,7 +433,7 @@ Public Function SKW_HsShow(ByVal key As String) As String
     On Error GoTo Fail
     mDoc.Activate
     If ActiveWindow.View.Type <> wdPrintView Then ActiveWindow.View.Type = wdPrintView
-    HfOf(mDoc, x("sec"), x("header"), x("idx")).Range.Select
+    x("hf").Range.Select
     x("obj").Select
     SKW_HsShow = "Shown: " & x("kind") & " in " & x("where") & "."
     Exit Function
@@ -466,7 +455,7 @@ End Function
 
 Public Function SKW_HsRemove() As String
     Dim x As Object, y As Object, fresh As Collection, ticked As Object, msg As String, i As Long, g As Variant, per As Object
-    Dim unl As Object, v As Variant, hf As Object, done As String, kept As Long, gone As Long, failed As Long, unlinked As String, pw As Single
+    Dim unl As Object, v As Variant, hf As Object, done As String, kept As Long, gone As Long, failed As Long, unlinked As String
     If mItems Is Nothing Or mDoc Is Nothing Then SKW_HsRemove = "Nothing is listed yet.": Exit Function
     If SKW_HsTickedCount() = 0 Then SKW_HsRemove = "Tick what to remove first.": Exit Function
     On Error Resume Next
@@ -490,7 +479,7 @@ Public Function SKW_HsRemove() As String
     For Each x In mItems
         If x("ticked") Then
             ticked(x("key")) = x("grp")
-            If x("unlink") Then unl(x("sec") & "|" & IIf(x("header"), "h", "f") & "|" & x("idx")) = True
+            If x("unlink") Then Set unl(x("sec") & "|" & IIf(x("header"), "h", "f") & "|" & x("idx")) = x("hf")
         End If
         If x("grp") = "field" And Not x("ticked") Then kept = kept + 1
     Next
@@ -499,14 +488,8 @@ Public Function SKW_HsRemove() As String
     On Error GoTo Fail
     ' This section: a linked header or footer is given its own copy first, so earlier sections keep theirs.
     For Each v In unl.Keys
-        ' Word fault (the PC, 2026-12-19): once a section's PageSetup has been read (the scan's Hidden does, and so
-        ' can the person or another tool), setting LinkToPrevious = False on that section's header links the section
-        ' before instead and leaves this one linked. Reading another section's PageSetup first clears it; a linked
-        ' header is never in section 1, so section 1 is always another.
-        pw = mDoc.Sections(1).PageSetup.PageWidth
-        Set hf = HfOf(mDoc, CLng(Split(v, "|")(0)), Split(v, "|")(1) = "h", CLng(Split(v, "|")(2)))
+        Set hf = unl(v)
         hf.LinkToPrevious = False
-        If hf.LinkToPrevious Then Err.Raise vbObjectError + 1, , WhereText(CLng(Split(v, "|")(0)), Split(v, "|")(1) = "h", CLng(Split(v, "|")(2))) & " could not be unlinked"
         unlinked = unlinked & IIf(Len(unlinked) > 0, ", ", "") & WhereText(CLng(Split(v, "|")(0)), Split(v, "|")(1) = "h", CLng(Split(v, "|")(2)))
     Next
     If unl.Count > 0 Then Set fresh = Scan(mDoc, mScope, mHere, Nothing)

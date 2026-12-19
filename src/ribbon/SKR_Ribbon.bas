@@ -14,7 +14,7 @@ Attribute VB_Name = "SKR_Ribbon"
 Option Explicit
 
 Private Const APP As String = "Stationkeeper"
-Private Const VER As String = "1.42.0"
+Private Const VER As String = "1.43.0"
 Private mTold As String
 
 Public Sub SKR_Menu(ByVal control As Object)
@@ -41,6 +41,15 @@ End Sub
 
 Public Sub SKR_XsEvery(ByVal control As Object)
     RunWith "SKW_XsExcludeMenu", "every"
+End Sub
+
+' 1.43.0 (TE4): Make lower case here and Add as a proper noun on the right-click (SKW_TechEdit does the work).
+Public Sub SKR_TeLower(ByVal control As Object)
+    RunWith "SKW_TeMenu", "lower"
+End Sub
+
+Public Sub SKR_TeProper(ByVal control As Object)
+    RunWith "SKW_TeMenu", "proper"
 End Sub
 
 Private Sub RunWith(ByVal macro As String, ByVal arg As String)

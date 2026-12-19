@@ -413,7 +413,7 @@ Public Function SKW_ToolList() As String
     s = s & "," & T("SKW_Headers.PageNumberRestart", "Page Numbers: Restart at Each Chapter or Continue", "Layout", _
         "Sets page numbers to start at 1 at each chapter, or to continue through the whole document, in one action. A chapter starts where a section opens with the chapter heading; sections inside a chapter continue. Reports first, then works on a copy. Number format and chapter numbers are not changed.", _
         "page numbers, restart, start at 1, continue, chapter, sections, pagination, numbering", "Pages and sections, Headers and footers", "Whole document", "No, it reports; the fix works on a copy")
-    s = s & "," & T("SKW_Review.BannedPhrasesReview", "Banned Phrases Review", "Before delivery", _
+    s = s & "," & T("SKW_Review.BannedPhrasesReview", "Banned Phrases Review", "Technical Edit", _
         "Finds the team's banned phrases in the selection or the whole body. Ones with a replacement are changed as tracked changes; every finding gets a comment naming the rule. One Ctrl+Z undoes it.", _
         "banned, phrases, plain language, words, wording, style guide, track", "Text, Comments and tracking", "Selection or whole document", "Yes")
     s = s & "," & T("SKW_Fields.StyleCrossReferences", "Style Cross-References", "Fields", _
@@ -464,7 +464,7 @@ Public Function SKW_ToolList() As String
     s = s & "," & T("SKW_Layout.KeepWithNextAudit", "Pagination Check", "Layout", _
         "One report of what moves text between pages: headings and captions that do not keep with what follows, long kept runs, manual page and column breaks, empty paragraphs used as spacing and line breaks ending paragraphs. Changes nothing.", _
         "pagination, keep with next, breaks, page break, empty paragraphs, widow, orphan, spacing", "Pages and sections, Styles", "Whole document", "No, it only reports")
-    s = s & "," & T("SKW_Lists.TypedListsFinder", "Typed Lists Finder", "Lists", _
+    s = s & "," & T("SKW_Lists.TypedListsFinder", "Typed Lists Finder", "Technical Edit", _
         "Report of paragraphs that start with a typed bullet or number instead of a real Word list. Changes nothing.", _
         "lists, bullets, numbering, typed, manual numbers", "Lists", "Whole document", "No, it only reports")
     s = s & "," & T("SKW_Layout.TOCCheck", "TOC Check", "Fields", _
@@ -482,9 +482,24 @@ Public Function SKW_ToolList() As String
     s = s & "," & T("SKW_Acronyms.AddToExclusionList", "Add to exclusion list", "Acronyms", _
         "On selected words: the scan's mistake, never a term (an ordinary word, a misread). Writes the row straight into this effort's Exclusion List or the shared Exclusion Lists beside Global Standards, so the Stationkeeper app never offers it again. Also on the right-click.", _
         "acronyms, exclusion list, exclude, never a term, scan mistake, stationkeeper, right-click", "Acronyms", "Selection", "No, it writes to the workbook")
-    s = s & "," & T("SKW_Text.TypographySweep", "Typography Sweep", "Text", _
+    s = s & "," & T("SKW_Text.TypographySweep", "Typography Sweep", "Technical Edit", _
         "Report of typing slips: double spaces, spaces before punctuation, straight quotes, double or spaced hyphens, three dots and spaces at paragraph ends. Changes nothing.", _
         "typography, double spaces, quotes, dashes, ellipsis, typos", "Text", "Whole document", "No, it only reports")
+    s = s & "," & T("SKW_KeepTogether.KeepTogether", "Keep Together", "Technical Edit", _
+        "A window that lists the places a line could break where it should not, in groups: numbers and units (10 kg), initials (E. B.), enumerators ((a) item), ellipses, numbered parts (Section L.4, Figure 3, Vol. II), acronyms with a space or slash, document names and the effort's keep-together words. Each group opens to its places with Show. Nothing is ticked at the start; tick and press Join: the spaces become non-breaking, as plain edits. One Ctrl+Z puts them back.", _
+        "non-breaking space, keep together, line break, units, initials, section, figure, volume, chicago, technical edit", "Text", "Whole document", "Yes; one Undo puts it back")
+    s = s & "," & T("SKW_TechEdit.FixCapitals", "Fix Capitals", "Technical Edit", _
+        "Finds capitals mid-sentence on words that are not proper nouns, acronyms or numbered parts (Section L.4 keeps its capital; the Section does not), lists them and asks before making them lower case as tracked changes, each with a comment naming the rule. The same rule as the Stationkeeper app's Capitals check. One Ctrl+Z undoes it.", _
+        "capitals, capital letters, lower case, down style, proper nouns, chicago, technical edit, track", "Text, Comments and tracking", "Whole document", "Yes")
+    s = s & "," & T("SKW_TechEdit.MakeLowerCaseHere", "Make Lower Case Here", "Technical Edit", _
+        "Makes the capitalized word at the cursor, or each capitalized word in the selection, lower case as a tracked change with a comment naming the rule. One Ctrl+Z undoes it.", _
+        "capitals, lower case, word, selection, chicago, technical edit, track", "Text, Comments and tracking", "Selection", "Yes")
+    s = s & "," & T("SKW_TechEdit.AddAsProperNoun", "Add as a Proper Noun", "Technical Edit", _
+        "Adds the word at the cursor to the effort's proper nouns, so Fix Capitals and the Stationkeeper app's Capitals check leave it alone. The app takes it in on its Style Sheet page.", _
+        "proper noun, name, capitals, style sheet, stationkeeper, technical edit", "Text", "Selection", "No, it writes to the effort's data")
+    s = s & "," & T("SKW_TechEdit.TechnicalEditLists", "Technical Edit Lists", "Technical Edit", _
+        "Report of the lists the technical edit tools read: the style sheet's terms, known words, edit rules, keep-together words and proper nouns, each with its count and where it comes from (the linked effort, written by the Stationkeeper app's Style Sheet page, or the Global Standards workbook). Changes nothing.", _
+        "style sheet, technical edit, lists, proper nouns, keep together, rules, stationkeeper", "Text", "Whole document", "No, it only reports")
     s = s & "," & T("SKW_Text.LoadTeamDictionaries", "Load Team Dictionaries", "Tools setup", _
         "Adds the team's custom dictionaries (Dictionaries sheet) to Word on this PC, so team words are not marked as misspelled.", _
         "dictionary, spelling, custom dictionary, proofing", "Template", "Template", "No, it changes Word's dictionary list")
@@ -641,7 +656,8 @@ Private Function SkKind(ByVal run As String) As String
         "ConvertToTeamList|InsertAcronymList|DeliveryCheck|DeckTextLeftovers|DeckBannedPhrases|DeckAcronymCheck|DeckFontAudit|" & _
         "DeckSmallText|DeckTemplateCheck|DeckSlideNumberCheck|DeckMarkingCheck|DeckLanguageCheck|DeckTableStyleCheck|DeckColorCheck|" & _
         "DeckDeliveryCheck|BookCheck|TableRolesCheck|ApplyTableRolesHere|AssignTableRole|ShowTableRoles|" & _
-        "QuickTableFormatHere|QuickTableFormatAll|QuickCaptionFormatHere|QuickCaptionFormatAll|CaptionNumberingCheck|FixCaptionNumberHere|PageNumberChapters|PageNumberRestart|"
+        "QuickTableFormatHere|QuickTableFormatAll|QuickCaptionFormatHere|QuickCaptionFormatAll|CaptionNumberingCheck|FixCaptionNumberHere|PageNumberChapters|PageNumberRestart|" & _
+        "KeepTogether|FixCapitals|MakeLowerCaseHere|AddAsProperNoun|TechnicalEditLists|"
     If InStr(1, BUILT, "|" & Mid$(run, InStr(run, ".") + 1) & "|", vbTextCompare) > 0 Then
         SkKind = "Built for Stationkeeper"
     Else

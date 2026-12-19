@@ -27,6 +27,8 @@
         <button id="skXsBookT" label="This effort" onAction="SKR_XsBook" supertip="The Exclusion List tab of this effort's workbook."/>
         <button id="skXsEveryT" label="Every effort" onAction="SKR_XsEvery" supertip="The shared Exclusion Lists workbook, beside Global Standards: every effort, every PC that reads it."/>
       </menu>
+      <button id="skTeLowerT" label="Make lower case here" onAction="SKR_TeLower" supertip="Technical Edit: the capitalized word here made lower case as a tracked change, with a comment naming the rule."/>
+      <button id="skTeProperT" label="Add as a proper noun" onAction="SKR_TeProper" supertip="Technical Edit: the word goes on the effort's proper nouns, so the capitals checks leave it alone."/>
     </contextMenu>
     <contextMenu idMso="ContextMenuTextTable">
       <menuSeparator id="skXsSepB"/>
@@ -38,6 +40,8 @@
         <button id="skXsBookB" label="This effort" onAction="SKR_XsBook" supertip="The Exclusion List tab of this effort's workbook."/>
         <button id="skXsEveryB" label="Every effort" onAction="SKR_XsEvery" supertip="The shared Exclusion Lists workbook, beside Global Standards: every effort, every PC that reads it."/>
       </menu>
+      <button id="skTeLowerB" label="Make lower case here" onAction="SKR_TeLower" supertip="Technical Edit: the capitalized word here made lower case as a tracked change, with a comment naming the rule."/>
+      <button id="skTeProperB" label="Add as a proper noun" onAction="SKR_TeProper" supertip="Technical Edit: the word goes on the effort's proper nouns, so the capitals checks leave it alone."/>
     </contextMenu>
   </contextMenus>
 </customUI>
