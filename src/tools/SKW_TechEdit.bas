@@ -1,7 +1,7 @@
 Attribute VB_Name = "SKW_TechEdit"
 ' =====================================================================
 ' Stationkeeper Tools: Technical Edit (1.43.0; TE1 and TE4 of claude/stationkeeper-technical-editing-direction.md).
-'   RulesInUse (1.44.0)    report: the rules in use (the app's Rules page; RU4 of claude/stationkeeper-rules-direction.md)
+'   RulesInUse (1.45.0)    report: the rules in use (the app's Rules page; RU4 of claude/stationkeeper-rules-direction.md)
 '                          and which set they came from: the linked effort or the Global Standards workbook's Rules tab.
 ' His answers of 2026-12-18: "App finds, Word fixes, one list"; "Capitalized when numbered" (Section L.4, Volume II,
 ' Figure 3 keep their capital; "the section" is lower case); "Tracked for words, plain for marks".
@@ -122,7 +122,7 @@ Public Function SKW_TechnicalEditLists() As String
     SKW_TechnicalEditLists = summary
 End Function
 
-' 1.44.0 (RU4 of claude/stationkeeper-rules-direction.md): the rules in use and which set they came from.
+' 1.45.0 (RU4 of claude/stationkeeper-rules-direction.md): the rules in use and which set they came from.
 Public Function SKW_RulesInUse() As String
     Dim rows As New Collection, r As Object, msg As String, n As Long, offN As Long, src As String, v As String
     Set SKW_LastReport = Nothing
@@ -209,7 +209,7 @@ Private Sub AddCapWord(ByVal m As Object, ByVal w As String, ByVal src As String
     If Not m.Exists(LCase$(w)) Then m(LCase$(w)) = src
 End Sub
 
-' False when the rule is not in use: off on the Rules tab (1.44.0, Stationkeeper 4.246.0: for every effort or this
+' False when the rule is not in use: off on the Rules tab (1.45.0, Stationkeeper 4.246.0: for every effort or this
 ' one, or a fixed rule set aside as the customer asks), else off on the effort's style sheet.
 Public Function SKW_TeRuleOn(ByVal ruleId As String) As Boolean
     Dim r As Object

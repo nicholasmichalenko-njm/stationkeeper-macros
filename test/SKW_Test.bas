@@ -4145,10 +4145,10 @@ Private Function TeCaps(ByVal d As Object) As String
 End Function
 
 ' ---------------------------------------------------------------------
-' 1.44.0 (RU4 of claude/stationkeeper-rules-direction.md). Run with Effort B linked at revision 8, published with the
+' 1.45.0 (RU4 of claude/stationkeeper-rules-direction.md). Run with Effort B linked at revision 8, published with the
 ' Rules list ("ru"): the Rules page's on/off wins over the style sheet's; Rules in Use reports them. Fictional only.
 ' ---------------------------------------------------------------------
-Public Function TW_Rules144() As String
+Public Function TW_Rules145() As String
     Dim d As Object, s As String, stage As String
     SKW_Quiet = True
     SKW_ForgetEffort
@@ -4164,10 +4164,10 @@ Public Function TW_Rules144() As String
     CloseReport
     d.Close SaveChanges:=0
     SKW_TeForget
-    TW_Rules144 = s
+    TW_Rules145 = s
     Exit Function
 Bad:
-    TW_Rules144 = s & " ## ERROR at " & stage & ": " & Err.Number & " " & Err.Description
+    TW_Rules145 = s & " ## ERROR at " & stage & ": " & Err.Number & " " & Err.Description
     On Error Resume Next
     d.Close SaveChanges:=0
 End Function
