@@ -387,6 +387,11 @@ Public Function T_SkPublish(ByVal arg As String) As String
             """keep_together"": [{""text"": ""Kestrel Survey Plan"", ""kind"": ""Document name""}, {""text"": ""C2/ISR"", ""kind"": ""Acronym""}, {""text"": ""Night Watch"", ""kind"": ""Term""}], " & _
             """proper_nouns"": [{""word"": ""Kestrel"", ""source"": ""Acronym meaning""}]"
     End If
+    ' 1.46.0 (M-TF): "tf" publishes the Wall of Truth's right forms as Stationkeeper 4.249.0 writes them.
+    If UBound(a) >= 4 Then
+        If a(4) = "tf" Then rules = rules & ", ""right_forms"": [{""write"": ""PoP"", ""never"": ""POP, Pop"", ""kind"": ""Term""}, " & _
+            "{""write"": ""Kestrel Ground Station"", ""never"": ""Kestral Ground Station"", ""kind"": ""Name""}]"
+    End If
     rules = rules & "}"
     SK_WriteUtf8 dd & "\rules\rules.json", rules
     SK_WriteUtf8 dd & "\templates\effort.dotx", "stand-in template, revision " & a(1)

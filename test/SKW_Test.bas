@@ -3754,9 +3754,12 @@ Public Function TW_Exclude137(ByVal arg As String) As String
     Set wb = xl.Workbooks.Add
     wb.Worksheets(1).Name = "Acronyms, Abbreviations, Units"
     wb.Worksheets(1).Range("A1:F1").Value = Array("Term", "Other forms", "Meaning", "Note", "Added from", "Added")
-    wb.Worksheets.Add(After:=wb.Worksheets(1)).Name = "Terminology"
-    wb.Worksheets(2).Range("A1:F1").Value = Array("Term", "Other forms", "Meaning", "Note", "Added from", "Added")
     wb.SaveAs sharedBook, 51: wb.Close False
+    ' 1.46.0 (open item 197): ordinary words go to their own workbook, as Stationkeeper 4.233.0 keeps them.
+    Set wb = xl.Workbooks.Add
+    wb.Worksheets(1).Name = "Ordinary Words"
+    wb.Worksheets(1).Range("A1:F1").Value = Array("Term", "Other forms", "Meaning", "Note", "Added from", "Added")
+    wb.SaveAs eff & "\Ordinary Words.xlsx", 51: wb.Close False
     xl.Workbooks.Add.SaveAs std, 51: xl.Workbooks(1).Close False
     xl.Quit: Set xl = Nothing
     SKW_SetStandardsPath std
@@ -3784,7 +3787,10 @@ Public Function TW_Exclude137(ByVal arg As String) As String
     s = s & " ## bookrow=" & wb.Worksheets("Exclusion List").Range("A2").Value & "|" & wb.Worksheets("Exclusion List").Range("B2").Value & "|" & (Len(wb.Worksheets("Exclusion List").Range("F2").Value) = 10) & "|" & (Len(wb.Worksheets("Exclusion List").Range("A3").Value) = 0)
     wb.Close False
     Set wb = xl.Workbooks.Open(sharedBook, 0, True)
-    s = s & " ## sharedrows=" & wb.Worksheets("Terminology").Range("A2").Value & "|" & wb.Worksheets("Terminology").Range("E2").Value & "|" & wb.Worksheets("Acronyms, Abbreviations, Units").Range("A2").Value
+    s = s & " ## sharedrows=" & wb.Worksheets("Acronyms, Abbreviations, Units").Range("A2").Value & " tabs=" & wb.Worksheets.Count
+    wb.Close False
+    Set wb = xl.Workbooks.Open(eff & "\Ordinary Words.xlsx", 0, True)
+    s = s & " ## ordinary=" & wb.Worksheets("Ordinary Words").Range("A2").Value & "|" & wb.Worksheets("Ordinary Words").Range("E2").Value
     wb.Close False
     stage = "held"
     f = FreeFile
@@ -4312,5 +4318,59 @@ Bad:
     TW_TechEdit143 = s & " ## ERROR at " & stage & ": " & Err.Number & " " & Err.Description
     On Error Resume Next
     Unload frmSKWKeep
+    d.Close SaveChanges:=0
+End Function
+
+' 1.46.0 (M-TF, app 4.249.0): Mark Wrong Forms comments each Never write form from the linked effort's Wall of Truth
+' ("tf" publish: PoP never POP or Pop; Kestrel Ground Station never Kestral Ground Station). Fictional (Kestrel).
+Public Function TW_WrongForms146() As String
+    Dim d As Object, s As String, stage As String, x As Object, n As Long, i As Long
+    SKW_Quiet = True
+    SKW_ForgetEffort
+    On Error GoTo Bad
+    stage = "rules"
+    s = "rules=" & SKW_Rows("Right forms").Count & " case=" & SKW_TfCaseOnly("POP", "PoP") & "/" & SKW_TfCaseOnly("Kestral Ground Station", "Kestrel Ground Station") & _
+        " note=" & SKW_TfNote("POP", "PoP") & " | " & SKW_TfNote("Kestral Ground Station", "Kestrel Ground Station")
+    stage = "places"
+    Set d = Documents.Add(Template:=ThisDocument.FullName)
+    d.TrackRevisions = False
+    d.Content.Text = "The PoP starts in May. The POP ends in June; the Pop is one year." & vbCr & _
+        "POPULAR words and pop music are not marked. The Kestral Ground Station and the kestral ground station track it." & vbCr & _
+        "The Kestrel Ground Station is right."
+    s = s & " ## places="
+    For Each x In SKW_TfPlaces(d, n)
+        s = s & "[" & x("wrong") & ">" & x("right") & "]"
+    Next
+    s = s & " read=" & n
+    stage = "mark"
+    s = s & " ## mark: " & SKW_MarkWrongForms()
+    s = s & " ## comments=" & d.Comments.Count & " revs=" & d.Revisions.Count
+    If d.Comments.Count > 0 Then s = s & " first=" & d.Comments(1).Scope.Text & ":" & d.Comments(1).Range.Text
+    s = s & " ## again: " & SKW_MarkWrongForms() & " comments=" & d.Comments.Count
+    stage = "undo"
+    d.Undo 1
+    s = s & " ## undone=" & d.Comments.Count & " text=" & (InStr(d.Content.Text, "The POP ends") > 0)
+    d.Close SaveChanges:=0
+    stage = "clean"
+    Set d = Documents.Add(Template:=ThisDocument.FullName)
+    d.Content.Text = "The PoP and the Kestrel Ground Station are right."
+    s = s & " ## clean: " & SKW_MarkWrongForms()
+    d.Close SaveChanges:=0
+    TW_WrongForms146 = s
+    Exit Function
+Bad:
+    TW_WrongForms146 = s & " ## ERROR at " & stage & ": " & Err.Number & " " & Err.Description
+    On Error Resume Next
+    d.Close SaveChanges:=0
+End Function
+
+' 1.46.0: with no effort linked there are no right forms.
+Public Function TW_WrongFormsNone146() As String
+    Dim d As Object
+    SKW_Quiet = True
+    SKW_ForgetEffort
+    Set d = Documents.Add(Template:=ThisDocument.FullName)
+    d.Content.Text = "The POP ends in June."
+    TW_WrongFormsNone146 = SKW_MarkWrongForms() & " comments=" & d.Comments.Count
     d.Close SaveChanges:=0
 End Function

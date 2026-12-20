@@ -1,4 +1,4 @@
-STATIONKEEPER MACROS 1.44.0
+STATIONKEEPER MACROS 1.46.0
 A menu and a bookshelf for the macros in a Word template. It never edits your code.
 
 1. TRY IT ON A COPY OF YOUR TEMPLATE FIRST.
@@ -81,6 +81,14 @@ STATIONKEEPER TOOLS (checks and fixes for Word documents)
      text that does not fit, titles that moved, pictures, colors, proofing language, links
      and table style. Fill in DeckFooterText, DeckMarking and DeckTableStyle on Settings.
 
+RIGHT FORMS FROM THE WALL OF TRUTH (1.46.0)
+   Goes with Stationkeeper 4.249.0. Mark Wrong Forms (Acronyms) puts a
+   comment on each place a draft writes a form the effort's Wall of Truth
+   says never to write: POP where the wall says PoP gets "Write PoP:
+   incorrect letter case."; another spelling gets "misspelling". It changes
+   no text; one Ctrl+Z takes the comments off. Add to exclusion list, Every
+   effort, now puts an ordinary word on the team's Ordinary Words list
+   (Ordinary Words.xlsx beside Exclusion Lists), where the app keeps them.
 FIRST USE TIGHTENED (1.44.0)
    Goes with Stationkeeper 4.232.0. The First Use window shows two new
    findings: Below the first-use number (used in the running text fewer
