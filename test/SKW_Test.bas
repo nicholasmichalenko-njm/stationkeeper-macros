@@ -4226,6 +4226,36 @@ Private Function TeCaps(ByVal d As Object) As String
     TeCaps = s
 End Function
 
+' ---------------------------------------------------------------------
+' 1.45.0 (RU4 of claude/stationkeeper-rules-direction.md). Run with Effort B linked at revision 8, published with the
+' Rules list ("ru"): the Rules page's on/off wins over the style sheet's; Rules in Use reports them. Fictional only.
+' ---------------------------------------------------------------------
+Public Function TW_Rules145() As String
+    Dim d As Object, s As String, stage As String
+    SKW_Quiet = True
+    SKW_ForgetEffort
+    SKW_TeForget
+    On Error GoTo Bad
+    stage = "rules"
+    Set d = Documents.Add(Template:=ThisDocument.FullName)
+    d.Content.Text = "A fictional Kestrel page with the Program named."
+    s = "on=" & SKW_TeRuleOn("capitals") & "/" & SKW_TeRuleOn("percent") & "/" & SKW_TeRuleOn("serial_comma")
+    s = s & " ## fix: " & SKW_FixCapitals(False)
+    stage = "report"
+    ' Two statements: VBA can evaluate ReportText() before SKW_RulesInUse() in one & expression.
+    s = s & " ## said=" & SKW_RulesInUse()
+    s = s & " ## report=" & Left$(ReportText(), 900)
+    CloseReport
+    d.Close SaveChanges:=0
+    SKW_TeForget
+    TW_Rules145 = s
+    Exit Function
+Bad:
+    TW_Rules145 = s & " ## ERROR at " & stage & ": " & Err.Number & " " & Err.Description
+    On Error Resume Next
+    d.Close SaveChanges:=0
+End Function
+
 Public Function TW_TechEdit143() As String
     Dim d As Object, s As String, stage As String, r As Object, dd As String, t As Object, i As Long, txt As String
     SKW_Quiet = True
