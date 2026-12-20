@@ -147,14 +147,30 @@ Private Sub ShowAt(ByVal i As Long)
     If Len(why) > 0 Then lblStatus.Caption = why
 End Sub
 
+' 1.44.0: on the last finding the window shows the same one again, and its Show no longer finds the words just
+' changed; the button's own words ("Fixed: 1 tracked change(s).") stay, not "The text here changed...".
 Private Sub btnFix_Click()
-    lblStatus.Caption = SKW_FuFix(mAt)
-    If mAt < SKW_FuCount() Then ShowAt mAt + 1 Else ShowAt mAt
+    Dim s As String
+    s = SKW_FuFix(mAt)
+    lblStatus.Caption = s
+    If mAt < SKW_FuCount() Then
+        ShowAt mAt + 1
+    Else
+        ShowAt mAt
+        lblStatus.Caption = s
+    End If
 End Sub
 
 Private Sub btnLeave_Click()
-    lblStatus.Caption = SKW_FuLeave(mAt)
-    If mAt < SKW_FuCount() Then ShowAt mAt + 1 Else ShowAt mAt
+    Dim s As String
+    s = SKW_FuLeave(mAt)
+    lblStatus.Caption = s
+    If mAt < SKW_FuCount() Then
+        ShowAt mAt + 1
+    Else
+        ShowAt mAt
+        lblStatus.Caption = s
+    End If
 End Sub
 
 Private Sub btnBack_Click()
