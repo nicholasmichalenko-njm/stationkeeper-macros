@@ -124,7 +124,8 @@ End Function
 
 ' 1.45.0 (RU4 of claude/stationkeeper-rules-direction.md): the rules in use and which set they came from.
 Public Function SKW_RulesInUse() As String
-    Dim rows As New Collection, r As Object, msg As String, n As Long, offN As Long, src As String, v As String
+    Dim rows As New Collection, rest As New Collection, r As Object, msg As String, n As Long, offN As Long, src As String
+    Dim v As String, setN As Long, x As Variant
     Set SKW_LastReport = Nothing
     msg = SKW_Begin("Rules in use", False)
     If Len(msg) > 0 Then SKW_RulesInUse = msg: Exit Function
@@ -135,8 +136,17 @@ Public Function SKW_RulesInUse() As String
             v = Fld(r, "value")
             If Len(v) = 0 Then v = Fld(r, "on")
             If Len(Fld(r, "on")) > 0 And Not SKW_IsYes(Fld(r, "on")) Then offN = offN + 1
-            rows.Add SKW_Row(Fld(r, "tab"), Fld(r, "rule"), v, Fld(r, "source"))
+            ' 1.51.0 (RF1): the rules set for this effort come first, each with the standard it departs from
+            If SKW_IsYes(Fld(r, "set for effort")) Then
+                setN = setN + 1
+                rows.Add SKW_Row(Fld(r, "tab"), Fld(r, "rule"), v, Fld(r, "source"), "Yes (standard: " & Fld(r, "standard") & ")")
+            Else
+                rest.Add SKW_Row(Fld(r, "tab"), Fld(r, "rule"), v, Fld(r, "source"), "")
+            End If
         End If
+    Next
+    For Each x In rest
+        rows.Add x
     Next
     SKW_Finish
     If n = 0 Then
@@ -144,8 +154,9 @@ Public Function SKW_RulesInUse() As String
         Exit Function
     End If
     SKW_Report "Rules in Use", "The rules the tools follow, as the Stationkeeper app's Rules page keeps them. From: " & src & ". " & _
-        n & " rules, " & offN & " off. Changes nothing.", Array("Tab", "Rule", "Value or on", "From"), rows
-    SKW_RulesInUse = n & " rules from " & src & ", " & offN & " off."
+        n & " rules, " & offN & " off" & IIf(setN > 0, ", " & setN & " set for this effort (listed first)", "") & ". Changes nothing.", _
+        Array("Tab", "Rule", "Value or on", "From", "Set for effort"), rows
+    SKW_RulesInUse = n & " rules from " & src & ", " & offN & " off" & IIf(setN > 0, ", " & setN & " set for this effort", "") & "."
 End Function
 
 ' The proper nouns the capitals tools leave alone: lower-case word -> where it is from.

@@ -4231,6 +4231,41 @@ End Function
 ' 1.45.0 (RU4 of claude/stationkeeper-rules-direction.md). Run with Effort B linked at revision 8, published with the
 ' Rules list ("ru"): the Rules page's on/off wins over the style sheet's; Rules in Use reports them. Fictional only.
 ' ---------------------------------------------------------------------
+' 1.51.0 (RF1 of claude/stationkeeper-rules-direction.md): Effort B at revision 11 with the "rf" Rules rows (a break dash
+' set for the effort, a fixed rule set aside as the customer asks). Every run names them first; Rules in Use lists them
+' first. Fictional (Kestrel).
+Public Function TW_RulesSet151() As String
+    Dim d As Object, s As String, stage As String
+    SKW_Quiet = True
+    SKW_ForgetEffort
+    SKW_TeForget
+    On Error GoTo Bad
+    stage = "note"
+    Set d = Documents.Add(Template:=ThisDocument.FullName)
+    d.Content.Text = "A fictional Kestrel page -- with a break."
+    s = "note=" & SKW_EffortSetRules()
+    s = s & " ## say=" & Replace(SKW_WithSetNote("Done."), vbCr, " / ")
+    s = s & " ## value=" & SKW_TeRuleValue("dash_break", "?")
+    stage = "report"
+    s = s & " ## said=" & SKW_RulesInUse()
+    s = s & " ## report=" & Left$(ReportText(), 1200)
+    CloseReport
+    d.Close SaveChanges:=0
+    SKW_TeForget
+    TW_RulesSet151 = s
+    Exit Function
+Bad:
+    TW_RulesSet151 = s & " ## ERROR at " & stage & ": " & Err.Number & " " & Err.Description
+    On Error Resume Next
+    d.Close SaveChanges:=0
+End Function
+
+Public Function TW_RulesSetNone151() As String
+    ' With no effort linked, nothing is named.
+    SKW_ForgetEffort
+    TW_RulesSetNone151 = "note=[" & SKW_EffortSetRules() & "] say=" & SKW_WithSetNote("Done.")
+End Function
+
 Public Function TW_Rules145() As String
     Dim d As Object, s As String, stage As String
     SKW_Quiet = True

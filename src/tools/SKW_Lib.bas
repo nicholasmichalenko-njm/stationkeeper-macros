@@ -126,7 +126,7 @@ End Function
 Public Sub SKW_Say(ByVal msg As String)
     SKW_ProgressDone
     If SKW_IsQuiet() Then Exit Sub
-    MsgBox msg, vbInformation, SKW_APP
+    MsgBox SKW_WithSetNote(msg), vbInformation, SKW_APP
 End Sub
 
 ' Shows a tool's result: the report if one was made, else a message.
@@ -138,7 +138,7 @@ Public Sub SKW_Show(ByVal summary As String)
         SKW_LastReport.Activate
         Application.StatusBar = Left$(Replace(summary, vbCr, " "), 250)
     Else
-        MsgBox summary, vbInformation, SKW_APP
+        MsgBox SKW_WithSetNote(summary), vbInformation, SKW_APP
     End If
 End Sub
 
@@ -422,7 +422,10 @@ Public Function SKW_ReportFor(ByVal title As String, ByVal intro As String, ByVa
         "h1{font-size:16pt}table{border-collapse:collapse}th,td{border:1px solid #999;padding:2pt 4pt;vertical-align:top;font-size:9pt}" & _
         "th{background:#DDEBF7;text-align:left}</style></head><body>" & _
         "<h1>" & SKW_Html(title) & "</h1><p>" & IIf(Len(sourceName) > 0, "File: ", "Document: ") & SKW_Html(srcName) & " &nbsp; " & Format$(Now, "yyyy-mm-dd hh:nn") & _
-        " &nbsp; " & SKW_Html(SKW_StdNote()) & IIf(Len(SKW_StdChanged()) > 0, " &nbsp; (" & SKW_Html(SKW_StdChanged()) & ")", "") & "</p><p>" & SKW_Html(intro) & "</p>"
+        " &nbsp; " & SKW_Html(SKW_StdNote()) & IIf(Len(SKW_StdChanged()) > 0, " &nbsp; (" & SKW_Html(SKW_StdChanged()) & ")", "") & "</p>"
+    ' 1.51.0 (RF1): every run names the effort's rules set for the effort, before its results
+    If Len(SKW_EffortSetRules()) > 0 Then h = h & "<p><b>" & SKW_Html(SKW_EffortSetRules()) & "</b></p>"
+    h = h & "<p>" & SKW_Html(intro) & "</p>"
     If rows.Count > 0 Then
         h = h & "<table><thead><tr>"
         For Each v In cols
@@ -2311,6 +2314,38 @@ Public Function SKW_Setting(ByVal key As String, ByVal dflt As String) As String
             Exit Function
         End If
     Next
+End Function
+
+' 1.51.0 (RF1 of claude/stationkeeper-rules-direction.md, his card of 2026-12-20 16:35 MT, "Yes, macros flag on every
+' run"): the linked effort's standard rules set for this effort, as Stationkeeper 4.268.0 writes them (the Rules list's
+' "set for effort", "standard" and "effort value"), in one line: "2 rule(s) set for this effort: rule: value (standard:
+' X); ...". "" when no effort is linked or none is set (the Global Standards workbook never sets one).
+Public Function SKW_EffortSetRules() As String
+    Dim r As Object, s As String, n As Long, rule As String
+    On Error GoTo Done
+    If Not SKW_FromEffort("Rules") Then Exit Function
+    For Each r In SKW_Rows("Rules")
+        If SKW_IsYes(SetFld(r, "set for effort")) Then
+            n = n + 1
+            rule = SetFld(r, "rule")
+            If Right$(rule, 1) = "." Then rule = Left$(rule, Len(rule) - 1)
+            s = s & IIf(n > 1, "; ", "") & rule & ": " & SetFld(r, "effort value") & " (standard: " & SetFld(r, "standard") & ")"
+        End If
+    Next
+    If n > 0 Then SKW_EffortSetRules = n & " rule(s) set for this effort: " & s & "."
+Done:
+End Function
+
+' A tool's message with the effort's rules set for the effort named first (SKW_Say and SKW_Show).
+Public Function SKW_WithSetNote(ByVal msg As String) As String
+    Dim t As String
+    t = SKW_EffortSetRules()
+    If Len(t) > 0 Then SKW_WithSetNote = t & vbCr & vbCr & msg Else SKW_WithSetNote = msg
+End Function
+
+Private Function SetFld(ByVal r As Object, ByVal k As String) As String
+    If r Is Nothing Then Exit Function
+    If r.Exists(k) Then SetFld = Trim$(CStr(r(k)))
 End Function
 
 Public Function SKW_IsYes(ByVal v As String) As Boolean

@@ -1262,7 +1262,16 @@ try {
             Check '1.50.0 (TE5): a document changed after the list was made is not fixed' ($tf -match '## changed: The document changed since the list was made, so it is made again and nothing was fixed\.') $tf
             Check '1.50.0 (TE6): Fix List Punctuation: capitals tracked with comments, end marks and the lead-in colon plain, Chicago''s period only on sentences' (($tf -match '## lists=6 ##') -and ($tf -match '## lfix: Made 6 change\(s\) in the lists \(rule: Period only on sentences\)\.') -and ($tf -match '## lafter: revs=True comments=3 track=True text=The plan has three parts: / Survey the site / Map the shore / Report the findings / Each part')) $tf
             Check '1.50.0 (TE7): Fix Heading Case: each level in the case Rules gives it, tracked with a comment; numbered parts, proper nouns and capitals-only headings kept' (($tf -match '## cased=Scope of the work ##') -and ($tf -match '## hfix: Changed the case in 3 heading\(s\) as tracked changes') -and ($tf -match '## hafter: revs=True comments=3 note=Headings: Heading 1 in title case') -and ($tf -match 'text=Kestrel Survey Plan Overview / Scope of the work / 2\.1 Section L\.4 of the Plan / The Kestrel team wrote the plan\. / SUMMARY OF CHANGES')) $tf
+            # 1.51.0 (RF1 of the rules direction, his card 2026-12-20 16:35 MT "Yes, macros flag on every run"): rules set for the effort.
+            [void](TR1 $word 'T_SkPublish' "$effB|11|11|Effort Caption 5|rf")
+            $rf = RunW $word 'SKW_Test.TW_RulesSet151'
+            Write-Output "RULESSET151: $rf"
+            Check '1.51.0 (RF1): the linked effort''s rules set for the effort are named, with the standard each departs from' ($rf -match '^note=2 rule\(s\) set for this effort: Break dash: Spaced en dash \(standard: Closed em dash\); A list of three or more takes a comma before and or or: Set aside as the customer asks \(RFP L\.3\) \(standard: Followed\)\. ##') $rf
+            Check '1.51.0 (RF1): every run''s message names them before its result; the value in force is the effort''s' (($rf -match '## say=2 rule\(s\) set for this effort: [^#]* /  / Done\. ##') -and ($rf -match '## value=Spaced en dash ##')) $rf
+            Check '1.51.0 (RF1): Rules in Use lists the rules set for the effort first, and says how many' (($rf -match '## said=3 rules from [^#]*Effort B[^#]*, 1 off, 2 set for this effort\.') -and ($rf -match 'Set for effort') -and ($rf -match 'Yes \(standard: Closed em dash\)') -and ($rf -notmatch 'ERROR')) $rf
             [void](TR1 $word 'T_SkLink' '')
+            $rn = RunW $word 'SKW_Test.TW_RulesSetNone151'
+            Check '1.51.0 (RF1): with no effort linked, a run names nothing' ($rn -eq 'note=[] say=Done.') $rn
             $tn = RunW $word 'SKW_Test.TW_WrongFormsNone146'
             Check '1.46.0 (M-TF): with no effort linked, Mark Wrong Forms says to link the effort''s folder and adds nothing' ($tn -match '^No effort is linked, so there are no right forms to check\. Link the effort''s folder [^#]* comments=0$') $tn
             $c = RunW $word 'SKW_Test.TW_Cache'
