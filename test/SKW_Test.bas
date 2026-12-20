@@ -4236,7 +4236,9 @@ Public Function TW_Rules145() As String
     s = "on=" & SKW_TeRuleOn("capitals") & "/" & SKW_TeRuleOn("percent") & "/" & SKW_TeRuleOn("serial_comma")
     s = s & " ## fix: " & SKW_FixCapitals(False)
     stage = "report"
-    s = s & " ## said=" & SKW_RulesInUse() & " ## report=" & Left$(ReportText(), 900)
+    ' Two statements: VBA can evaluate ReportText() before SKW_RulesInUse() in one & expression.
+    s = s & " ## said=" & SKW_RulesInUse()
+    s = s & " ## report=" & Left$(ReportText(), 900)
     CloseReport
     d.Close SaveChanges:=0
     SKW_TeForget
