@@ -5,6 +5,7 @@ Attribute VB_Name = "SKW_Fields"
 '   FindBrokenReferences     report: references, links and included files that are broken
 '   FieldCodeReport          report: every field with its code and result
 '   StyleCrossReferences     gives every cross-reference the team's character style, and makes it hold
+'   ApplyCrossReferenceFixes 1.47.0: the cross-reference fixes accepted in the app's Copy Review, applied (tracked)
 ' Each macro calls a SKW_ function that does the work and returns a summary.
 ' =====================================================================
 Option Explicit
@@ -420,3 +421,267 @@ Public Sub StyleCrossReferences()
     d.Activate
     SKW_Show SKW_XrefStyleApply(nm)
 End Sub
+
+' =====================================================================
+' 1.47.0 (M-XR, with Stationkeeper 4.253.0 XR1 to XR3; claude/stationkeeper-cross-references-direction.md, his pick of
+' 2026-12-20 "Technical Editing, a Copy Review check"): Apply Cross-reference Fixes. The app's Copy Review finds every
+' cross-reference; the ones accepted there are written, when the edited copy is made, to
+' <effort's folder>\Stationkeeper Data\xref_fixes.json (or a Stationkeeper Data folder beside the draft with no effort):
+'   {"format": 1, "written": "...", "drafts": {"<draft file name>": {"checked": "...", "copy": "<edited copy name>",
+'     "fixes": [{"key", "do": "update" | "relink" | "link", "para", "context", "shown", "old", "typed", "as",
+'                "target": {"kind": "caption" | "heading", "label", "number", "text", "bookmark"}}]}}}
+' update: the field to bookmark old in the paragraph that holds context is updated. relink: that field is pointed at the
+' target (its bookmark when the document has it, else Word's own cross-reference to the heading or caption). link: the
+' typed words in that paragraph become a cross-reference to the target. as: label_number, number, text or page.
+' Runs on the draft or its edited copy, with tracked changes on; text that changed since the check is skipped and listed.
+' =====================================================================
+
+' Applies the cross-reference fixes accepted in the Stationkeeper app's Copy Review to this document (the draft or its edited copy): updates, re-points and links them, with tracked changes on, then lists each one with its page. One Ctrl+Z undoes it.
+Public Sub ApplyCrossReferenceFixes()
+    SKW_Show SKW_ApplyCrossReferenceFixes("")
+End Sub
+
+Private Function XrGet(ByVal o As Object, ByVal k As String) As String
+    If o Is Nothing Then Exit Function
+    If TypeName(o) <> "Dictionary" Then Exit Function
+    If Not o.Exists(k) Then Exit Function
+    If IsObject(o(k)) Then Exit Function
+    If IsNull(o(k)) Then Exit Function
+    XrGet = CStr(o(k))
+End Function
+
+Private Function XrObj(ByVal o As Object, ByVal k As String) As Object
+    On Error Resume Next
+    If o Is Nothing Then Exit Function
+    If o.Exists(k) Then
+        If IsObject(o(k)) Then Set XrObj = o(k)
+    End If
+End Function
+
+' Text compared loosely: one space, no case, straight dashes.
+Private Function XrNorm(ByVal s As String) As String
+    s = Replace(s, ChrW(8211), "-"): s = Replace(s, ChrW(8208), "-"): s = Replace(s, ChrW(8209), "-")
+    s = Replace(s, vbTab, " "): s = Replace(s, Chr$(160), " "): s = Replace(s, vbCr, " "): s = Replace(s, Chr$(7), " ")
+    Do While InStr(s, "  ") > 0
+        s = Replace(s, "  ", " ")
+    Loop
+    XrNorm = LCase$(Trim$(s))
+End Function
+
+' The xref_fixes.json for this document, or "".
+Public Function SKW_XrFile(ByVal d As Object) As String
+    Dim dd As String
+    dd = SKW_XsDataDir(d)
+    If Len(dd) > 0 Then
+        If Len(Dir$(dd & "\xref_fixes.json")) > 0 Then SKW_XrFile = dd & "\xref_fixes.json"
+    End If
+End Function
+
+' The paragraph that holds a fix: found by its words (the sentence the app read), nearest to the app's paragraph number.
+Private Function XrPara(ByVal d As Object, ByVal fx As Object) As Object
+    Dim ctx As String, bits(1) As String, k As Long, hits As Collection, h As Object, best As Object, gap As Long, bestGap As Long
+    Dim para As Long
+    ctx = XrGet(fx, "context")
+    para = Val(XrGet(fx, "para"))
+    If Len(ctx) = 0 Then Exit Function
+    bits(0) = Left$(ctx, 60)
+    bits(1) = Right$(ctx, 60)
+    bestGap = -1
+    For k = 0 To 1
+        Set hits = SKW_TextRanges(d.Content, SKW_FuFindText(bits(k)), False, True, False, 40)
+        For Each h In hits
+            gap = Abs(d.Range(0, h.Start).Paragraphs.Count - para)
+            If bestGap < 0 Or gap < bestGap Then Set best = h: bestGap = gap
+        Next
+        If Not best Is Nothing Then Exit For
+    Next
+    If Not best Is Nothing Then Set XrPara = best.Paragraphs(1).Range
+End Function
+
+' The REF, PAGEREF or NOTEREF field in r that points to bookmark old.
+Private Function XrField(ByVal r As Object, ByVal old As String) As Object
+    Dim f As Object, parts As Variant, i As Long
+    If Len(old) = 0 Then Exit Function
+    For Each f In r.Fields
+        parts = Split(Trim$(f.Code.Text), " ")
+        For i = 1 To UBound(parts)
+            If StrComp(Replace(parts(i), """", ""), old, vbTextCompare) = 0 Then Set XrField = f: Exit Function
+        Next
+    Next
+End Function
+
+' Word's cross-reference to the target in place of r. Returns "" or why it could not be made.
+Private Function XrInsert(ByVal d As Object, ByVal r As Object, ByVal t As Object, ByVal how As String) As String
+    Dim kind As String, label As String, items As Variant, i As Long, idx As Long, want As String, it As String
+    Dim refType As Variant, refKind As Long
+    kind = XrGet(t, "kind")
+    On Error GoTo Bad
+    If kind = "heading" Then
+        refType = 1                                    ' wdRefTypeHeading
+        items = d.GetCrossReferenceItems(1)
+        want = XrNorm(XrGet(t, "text"))
+        For i = LBound(items) To UBound(items)
+            it = XrNorm(CStr(items(i)))
+            If Len(want) > 0 And Right$(it, Len(want)) = want Then idx = i - LBound(items) + 1: Exit For
+        Next
+        Select Case how
+            Case "number": refKind = -4                ' wdNumberFullContext
+                If idx > 0 Then
+                    it = Trim$(CStr(items(LBound(items) + idx - 1)))
+                    If Not (it Like "[0-9]*" Or it Like "[A-Z][.)-]*" Or it Like "[A-Z][0-9]*") Then XrInsert = "the heading has no number in Word": Exit Function
+                End If
+            Case "page": refKind = 7                   ' wdPageNumber
+            Case Else: refKind = -1                    ' wdContentText
+        End Select
+    Else
+        label = XrGet(t, "label")
+        refType = label
+        items = d.GetCrossReferenceItems(label)
+        want = XrNorm(label & " " & XrGet(t, "number"))
+        For i = LBound(items) To UBound(items)
+            it = XrNorm(CStr(items(i)))
+            If Left$(it, Len(want)) = want And Not (Mid$(it, Len(want) + 1, 1) Like "[0-9]") Then idx = i - LBound(items) + 1: Exit For
+        Next
+        Select Case how
+            Case "page": refKind = 7
+            Case "text": refKind = 4                   ' wdOnlyCaptionText
+            Case Else: refKind = 3                     ' wdOnlyLabelAndNumber
+        End Select
+    End If
+    If idx = 0 Then XrInsert = "the target is not in this document (" & XrGet(t, "text") & ")": Exit Function
+    r.InsertCrossReference ReferenceType:=refType, ReferenceKind:=refKind, ReferenceItem:=idx, InsertAsHyperlink:=True
+    Exit Function
+Bad:
+    XrInsert = "Word could not make the cross-reference (" & Err.Description & ")"
+End Function
+
+' The draft's entry in the file: by this document's name, as the draft or its edited copy; the one entry when only one.
+Private Function XrDraft(ByVal drafts As Object, ByVal nm As String, ByRef which As String) As Object
+    Dim k As Variant
+    For Each k In drafts.Keys
+        If StrComp(CStr(k), nm, vbTextCompare) = 0 Or StrComp(XrGet(drafts(k), "copy"), nm, vbTextCompare) = 0 Then
+            Set XrDraft = drafts(k): which = CStr(k): Exit Function
+        End If
+    Next
+    If drafts.Count = 1 Then which = CStr(drafts.Keys()(0)): Set XrDraft = drafts(which)
+End Function
+
+' mode: "" asks first; "all" applies with no question (tests). Returns the summary, or "NO|why" with nothing to apply.
+Public Function SKW_ApplyCrossReferenceFixes(ByVal mode As String) As String
+    Dim d As Object, p As String, data As Object, drafts As Object, entry As Object, which As String, fixes As Collection
+    Dim fx As Object, pr As Object, f As Object, r As Object, t As Object, rows As New Collection, why As String, msg As String
+    Dim nDone As Long, nSkip As Long, track As Boolean, showHidden As Boolean, dowhat As String, old As String, bm As String
+    Dim hits As Collection, h As Object, pg As String, code As String
+    Set SKW_LastReport = Nothing
+    If Documents.Count = 0 Then SKW_ApplyCrossReferenceFixes = "Open a document first.": Exit Function
+    Set d = ActiveDocument
+    p = SKW_XrFile(d)
+    If Len(p) = 0 Then
+        SKW_ApplyCrossReferenceFixes = "NO|No cross-reference fixes from the Stationkeeper app for this document. In the app, Technical Editing > " & _
+            "Copy Review: review the draft, accept cross-references, then Make the edited copy. (Looked in the Stationkeeper Data " & _
+            "folder of the effort's folder this document is in, and of the linked effort.)"
+        Exit Function
+    End If
+    On Error GoTo Unreadable
+    Set data = SKW_Json(SKW_ReadUtf8(p))
+    If data Is Nothing Then GoTo Unreadable
+    If XrGet(data, "format") <> "1" Then GoTo Unreadable
+    Set drafts = XrObj(data, "drafts")
+    If drafts Is Nothing Then GoTo Unreadable
+    On Error GoTo 0
+    Set entry = XrDraft(drafts, d.Name, which)
+    If entry Is Nothing Then
+        SKW_ApplyCrossReferenceFixes = "NO|The Stationkeeper app's cross-reference fixes name other drafts, not " & d.Name & ". Open the draft (or its edited copy) they were made for."
+        Exit Function
+    End If
+    Set fixes = Nothing
+    On Error Resume Next
+    Set fixes = entry("fixes")
+    On Error GoTo 0
+    If fixes Is Nothing Then Set fixes = New Collection
+    If fixes.Count = 0 Then
+        SKW_ApplyCrossReferenceFixes = "NO|No cross-reference of " & which & " was accepted in the Stationkeeper app's Copy Review (checked " & XrGet(entry, "checked") & ")."
+        Exit Function
+    End If
+    If mode = "" And Not SKW_IsQuiet() Then
+        If MsgBox(fixes.Count & " cross-reference fix(es) from the Stationkeeper app's Copy Review for " & which & " (checked " & _
+            XrGet(entry, "checked") & ")." & vbCr & vbCr & "Apply them to " & d.Name & " now, with tracked changes on? One Ctrl+Z undoes it.", _
+            vbYesNo + vbQuestion, SKW_APP) <> vbYes Then
+            SKW_ApplyCrossReferenceFixes = "Nothing was changed."
+            Exit Function
+        End If
+    End If
+    msg = SKW_Begin("Apply cross-reference fixes", True)
+    If Len(msg) > 0 Then SKW_ApplyCrossReferenceFixes = msg: Exit Function
+    track = d.TrackRevisions
+    showHidden = d.Bookmarks.ShowHidden
+    d.Bookmarks.ShowHidden = True
+    d.TrackRevisions = True
+    On Error GoTo Fail
+    SKW_Steps fixes.Count, "Cross-reference"
+    For Each fx In fixes
+        SKW_Step
+        why = "": pg = ""
+        dowhat = XrGet(fx, "do"): old = XrGet(fx, "old")
+        Set t = XrObj(fx, "target")
+        Set pr = XrPara(d, fx)
+        If pr Is Nothing Then
+            why = "its sentence is not in this document any more"
+        ElseIf dowhat = "update" Or dowhat = "relink" Then
+            Set f = XrField(pr, old)
+            If f Is Nothing Then
+                why = "the cross-reference is not in its sentence any more"
+            ElseIf dowhat = "update" Then
+                f.Update
+                If InStr(1, f.Result.Text, "Error!", vbTextCompare) > 0 Then why = "Word still shows an error after the update"
+            Else
+                bm = XrGet(t, "bookmark")
+                If Len(bm) > 0 And d.Bookmarks.Exists(bm) Then
+                    code = f.Code.Text
+                    f.Code.Text = Replace(code, old, bm, 1, 1, vbTextCompare)
+                    f.Update
+                Else
+                    Set r = d.Range(f.Code.Start - 1, f.Result.End + 1)
+                    why = XrInsert(d, r, t, XrGet(fx, "as"))
+                End If
+            End If
+            If Len(why) = 0 Then pg = CStr(pr.Information(wdActiveEndPageNumber))
+        ElseIf dowhat = "link" Then
+            Set r = Nothing
+            Set hits = SKW_TextRanges(pr, SKW_FuFindText(XrGet(fx, "typed")), False, True, False, 20)
+            For Each h In hits
+                If h.Fields.Count = 0 Then Set r = h: Exit For
+            Next
+            If r Is Nothing Then
+                why = "the typed words are not in its sentence any more"
+            Else
+                pg = CStr(r.Information(wdActiveEndPageNumber))
+                why = XrInsert(d, r, t, XrGet(fx, "as"))
+            End If
+        Else
+            why = "the app asked for something this version does not know (" & dowhat & ")"
+        End If
+        If Len(why) = 0 Then nDone = nDone + 1 Else nSkip = nSkip + 1: pg = ""
+        rows.Add Array(IIf(dowhat = "update", "Update", IIf(dowhat = "relink", "Point to", "Link")), XrGet(fx, "shown"), _
+            IIf(t Is Nothing, "", XrGet(t, "text")), IIf(Len(why) = 0, "Done", "Skipped: " & why), pg, Left$(XrGet(fx, "context"), 120))
+    Next
+    d.TrackRevisions = track
+    d.Bookmarks.ShowHidden = showHidden
+    SKW_Finish
+    Set SKW_LastReport = SKW_Report("Cross-reference fixes", nDone & " of " & fixes.Count & " cross-reference fix(es) from the Stationkeeper app's Copy Review applied to " & _
+        d.Name & ", with tracked changes on. " & IIf(nSkip > 0, nSkip & " skipped (listed with why). ", "") & "The page says where each one is.", _
+        Array("Fix", "Shows", "Points to", "Result", "Page", "Sentence"), rows)
+    SKW_ApplyCrossReferenceFixes = "Applied " & nDone & " cross-reference fix(es) from the Stationkeeper app's Copy Review" & _
+        IIf(nSkip > 0, "; " & nSkip & " skipped (the report says why)", "") & ". One Ctrl+Z undoes it."
+    Exit Function
+Unreadable:
+    SKW_ApplyCrossReferenceFixes = "NO|The cross-reference fixes file cannot be read (" & p & "). Make the edited copy again in the Stationkeeper app's Copy Review to write it."
+    Exit Function
+Fail:
+    msg = Err.Description
+    On Error Resume Next
+    d.TrackRevisions = track
+    d.Bookmarks.ShowHidden = showHidden
+    SKW_Finish
+    SKW_ApplyCrossReferenceFixes = "Stopped: " & msg & ". Press Ctrl+Z to undo what was done."
+End Function

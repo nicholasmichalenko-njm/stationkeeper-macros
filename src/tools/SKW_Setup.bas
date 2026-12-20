@@ -500,6 +500,9 @@ Public Function SKW_ToolList() As String
     s = s & "," & T("SKW_TechEdit.TechnicalEditLists", "Technical Edit Lists", "Technical Edit", _
         "Report of the lists the technical edit tools read: the style sheet's terms, known words, edit rules, keep-together words and proper nouns, each with its count and where it comes from (the linked effort, written by the Stationkeeper app's Style Sheet page, or the Global Standards workbook). Changes nothing.", _
         "style sheet, technical edit, lists, proper nouns, keep together, rules, stationkeeper", "Text", "Whole document", "No, it only reports")
+    s = s & "," & T("SKW_Fields.ApplyCrossReferenceFixes", "Apply Cross-reference Fixes", "Technical Edit", _
+        "Applies the cross-reference fixes accepted in the Stationkeeper app's Copy Review to this document (the draft or its edited copy): out-of-date ones updated, broken or wrong ones pointed at the target chosen in the app, and references typed by hand made into cross-references, with tracked changes on. Then a report lists each one with its page, and any it skipped with why. One Ctrl+Z undoes it.", _
+        "cross-reference, broken reference, update, link, figure, table, section, copy review, stationkeeper, technical edit, track", "Fields", "Whole document", "Yes; one Undo puts it back")
     s = s & "," & T("SKW_Text.LoadTeamDictionaries", "Load Team Dictionaries", "Tools setup", _
         "Adds the team's custom dictionaries (Dictionaries sheet) to Word on this PC, so team words are not marked as misspelled.", _
         "dictionary, spelling, custom dictionary, proofing", "Template", "Template", "No, it changes Word's dictionary list")
@@ -657,7 +660,7 @@ Private Function SkKind(ByVal run As String) As String
         "DeckSmallText|DeckTemplateCheck|DeckSlideNumberCheck|DeckMarkingCheck|DeckLanguageCheck|DeckTableStyleCheck|DeckColorCheck|" & _
         "DeckDeliveryCheck|BookCheck|TableRolesCheck|ApplyTableRolesHere|AssignTableRole|ShowTableRoles|" & _
         "QuickTableFormatHere|QuickTableFormatAll|QuickCaptionFormatHere|QuickCaptionFormatAll|CaptionNumberingCheck|FixCaptionNumberHere|PageNumberChapters|PageNumberRestart|" & _
-        "KeepTogether|FixCapitals|MakeLowerCaseHere|AddAsProperNoun|TechnicalEditLists|"
+        "KeepTogether|FixCapitals|MakeLowerCaseHere|AddAsProperNoun|TechnicalEditLists|ApplyCrossReferenceFixes|"
     If InStr(1, BUILT, "|" & Mid$(run, InStr(run, ".") + 1) & "|", vbTextCompare) > 0 Then
         SkKind = "Built for Stationkeeper"
     Else

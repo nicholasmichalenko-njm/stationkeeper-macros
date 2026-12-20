@@ -1,4 +1,4 @@
-STATIONKEEPER MACROS 1.44.0
+STATIONKEEPER MACROS 1.47.0
 A menu and a bookshelf for the macros in a Word template. It never edits your code.
 
 1. TRY IT ON A COPY OF YOUR TEMPLATE FIRST.
@@ -80,6 +80,14 @@ STATIONKEEPER TOOLS (checks and fixes for Word documents)
    - 1.5.0 adds checks and fixes for acronyms at first use, the footer and marking (CUI),
      text that does not fit, titles that moved, pictures, colors, proofing language, links
      and table style. Fill in DeckFooterText, DeckMarking and DeckTableStyle on Settings.
+
+CROSS-REFERENCE FIXES (1.47.0)
+   Goes with Stationkeeper 4.253.0. In the app, Technical Editing > Copy
+   Review lists every cross-reference (Broken, Shows an error, Out of date,
+   Mismatch, Typed by hand). Accept them there and make the edited copy;
+   then open the copy (or the draft) in Word and run Apply Cross-reference
+   Fixes (Technical Edit). It updates, re-points and links them with
+   tracked changes on, and lists each one with its page.
 
 FIRST USE TIGHTENED (1.44.0)
    Goes with Stationkeeper 4.232.0. The First Use window shows two new
