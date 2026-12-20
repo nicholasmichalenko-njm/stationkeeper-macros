@@ -482,6 +482,9 @@ Public Function SKW_ToolList() As String
     s = s & "," & T("SKW_Acronyms.AddToExclusionList", "Add to exclusion list", "Acronyms", _
         "On selected words: the scan's mistake, never a term (an ordinary word, a misread). Writes the row straight into this effort's Exclusion List or the shared Exclusion Lists beside Global Standards, so the Stationkeeper app never offers it again. Also on the right-click.", _
         "acronyms, exclusion list, exclude, never a term, scan mistake, stationkeeper, right-click", "Acronyms", "Selection", "No, it writes to the workbook")
+    s = s & "," & T("SKW_Acronyms.MarkWrongForms", "Mark Wrong Forms", "Acronyms", _
+        "Puts a comment on each place the document writes a form the effort's Wall of Truth says never to write (POP where the wall says PoP): Write PoP: incorrect letter case, or Write PoP: misspelling. Reads the right forms the Stationkeeper app publishes for the linked effort. Changes no text; one Ctrl+Z takes the comments off.", _
+        "wall of truth, right form, wrong form, never write, letter case, misspelling, acronyms, comments, stationkeeper", "Acronyms, Comments and tracking", "Whole document", "Yes; comments only")
     s = s & "," & T("SKW_Text.TypographySweep", "Typography Sweep", "Technical Edit", _
         "Report of typing slips: double spaces, spaces before punctuation, straight quotes, double or spaced hyphens, three dots and spaces at paragraph ends. Changes nothing.", _
         "typography, double spaces, quotes, dashes, ellipsis, typos", "Text", "Whole document", "No, it only reports")
@@ -669,7 +672,7 @@ Private Function SkKind(ByVal run As String) As String
         "DeckSmallText|DeckTemplateCheck|DeckSlideNumberCheck|DeckMarkingCheck|DeckLanguageCheck|DeckTableStyleCheck|DeckColorCheck|" & _
         "DeckDeliveryCheck|BookCheck|TableRolesCheck|ApplyTableRolesHere|AssignTableRole|ShowTableRoles|" & _
         "QuickTableFormatHere|QuickTableFormatAll|QuickCaptionFormatHere|QuickCaptionFormatAll|CaptionNumberingCheck|FixCaptionNumberHere|PageNumberChapters|PageNumberRestart|" & _
-        "KeepTogether|FixCapitals|MakeLowerCaseHere|AddAsProperNoun|TechnicalEditLists|RulesInUse|FixDashesAndNumbers|FixListPunctuation|FixHeadingCase|"
+        "KeepTogether|FixCapitals|MakeLowerCaseHere|AddAsProperNoun|TechnicalEditLists|RulesInUse|MarkWrongForms|FixDashesAndNumbers|FixListPunctuation|FixHeadingCase|"
     If InStr(1, BUILT, "|" & Mid$(run, InStr(run, ".") + 1) & "|", vbTextCompare) > 0 Then
         SkKind = "Built for Stationkeeper"
     Else

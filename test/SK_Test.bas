@@ -386,9 +386,9 @@ Public Function T_SkPublish(ByVal arg As String) As String
             """edit_rules"": [{""rule"": ""capitals"", ""finds"": ""Capitals mid-sentence"", ""on"": true}, {""rule"": ""percent"", ""finds"": ""% and percent mixed"", ""on"": false}], " & _
             """keep_together"": [{""text"": ""Kestrel Survey Plan"", ""kind"": ""Document name""}, {""text"": ""C2/ISR"", ""kind"": ""Acronym""}, {""text"": ""Night Watch"", ""kind"": ""Term""}], " & _
             """proper_nouns"": [{""word"": ""Kestrel"", ""source"": ""Acronym meaning""}]"
-        ' 1.50.0 (TE5 to TE7): "tf" adds the writing rules Fix Dashes and Numbers, Fix List Punctuation and Fix Heading Case
+        ' 1.50.0 (TE5 to TE7): "te5" adds the writing rules Fix Dashes and Numbers, Fix List Punctuation and Fix Heading Case
         ' read, as Stationkeeper 4.264.0 writes them: US and U.S. both allowed, Heading 2 changed to sentence case.
-        If a(4) = "tf" Then rules = rules & ", ""proper_nouns"": [{""word"": ""Kestrel"", ""source"": ""Acronym meaning""}], " & _
+        If a(4) = "te5" Then rules = rules & ", ""proper_nouns"": [{""word"": ""Kestrel"", ""source"": ""Acronym meaning""}], " & _
             """rules"": [{""id"": ""dash_break"", ""tab"": ""Writing"", ""group"": ""Punctuation"", ""rule"": ""Break dash"", ""value"": ""Closed em dash"", ""kind"": ""A value to choose"", ""on"": ""Yes"", ""source"": ""Chicago 6.91"", ""chicago"": ""6.91"", ""kept by"": ""Word: Fix Dashes and Numbers""}, " & _
             "{""id"": ""us_form"", ""tab"": ""Writing"", ""group"": ""Punctuation"", ""rule"": ""US or U.S."", ""value"": ""US; U.S."", ""kind"": ""A value to choose"", ""on"": ""Yes"", ""source"": ""Ours, changed from Chicago"", ""chicago"": ""10.33"", ""kept by"": ""Word: Fix Dashes and Numbers""}, " & _
             "{""id"": ""heading_case_2"", ""tab"": ""Writing"", ""group"": ""Headings"", ""rule"": ""Heading 2 case"", ""value"": ""Sentence case"", ""kind"": ""A value to choose"", ""on"": ""Yes"", ""source"": ""Ours, changed from Chicago"", ""chicago"": ""2.65"", ""kept by"": ""Word: Fix Heading Case""}]"
@@ -397,6 +397,11 @@ Public Function T_SkPublish(ByVal arg As String) As String
             """rules"": [{""id"": ""capitals"", ""tab"": ""Writing"", ""group"": ""Capitals"", ""rule"": ""Capitals mid-sentence"", ""value"": """", ""kind"": ""Can turn off"", ""on"": ""No"", ""source"": ""This effort"", ""chicago"": ""8.1"", ""kept by"": ""Technical Editing check""}, " & _
             "{""id"": ""percent"", ""tab"": ""Writing"", ""group"": ""Numbers"", ""rule"": ""Percent"", ""value"": ""percent"", ""kind"": ""A value to choose"", ""on"": ""Yes"", ""source"": ""Global Standards"", ""chicago"": ""9.20"", ""kept by"": ""Technical Editing check""}, " & _
             "{""id"": ""L-body_size"", ""tab"": ""Look"", ""group"": ""Body text"", ""rule"": ""Body text size"", ""value"": ""12"", ""kind"": ""A value to choose"", ""on"": ""Yes"", ""source"": ""Customer"", ""chicago"": """", ""kept by"": ""The template""}]"
+    End If
+    ' 1.46.0 (M-TF): "tf" publishes the Wall of Truth's right forms as Stationkeeper 4.249.0 writes them.
+    If UBound(a) >= 4 Then
+        If a(4) = "tf" Then rules = rules & ", ""right_forms"": [{""write"": ""PoP"", ""never"": ""POP, Pop"", ""kind"": ""Term""}, " & _
+            "{""write"": ""Kestrel Ground Station"", ""never"": ""Kestral Ground Station"", ""kind"": ""Name""}]"
     End If
     rules = rules & "}"
     SK_WriteUtf8 dd & "\rules\rules.json", rules
