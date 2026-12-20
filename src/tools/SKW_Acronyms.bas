@@ -1463,7 +1463,7 @@ Public Function SKW_TfPlaces(ByVal d As Object, Optional ByRef n As Long) As Col
                         If Not TfWordChar(cb) And Not TfWordChar(ca) And Not taken.Exists(CStr(rg.Start)) Then
                             taken(CStr(rg.Start)) = True
                             Set x = CreateObject("Scripting.Dictionary")
-                            x("start") = rg.Start: x("end") = rg.End: x("wrong") = rg.Text: x("rf") = rf
+                            x("start") = rg.Start: x("end") = rg.End: x("wrong") = rg.Text: x("right") = rf
                             x("note") = SKW_TfNote(ww, rf)
                             ' in reading order
                             done = False
@@ -1485,7 +1485,7 @@ End Function
 
 Public Function SKW_MarkWrongForms() As String
     Dim d As Object, places As Collection, x As Object, c As Object, have As Object, n As Long, marked As Long, again As Long
-    Dim msg As String, counts As Object, k As Variant, lst As String
+    Dim msg As String, counts As Object, k As Variant, lst As String, i As Long
     If Documents.Count = 0 Then SKW_MarkWrongForms = "Open a document first.": Exit Function
     If Not SKW_FromEffort("Right forms") Then
         If SKW_Effort()("ok") Then
@@ -1514,14 +1514,21 @@ Public Function SKW_MarkWrongForms() As String
     msg = SKW_Begin("Mark wrong forms", True)
     If Len(msg) > 0 Then SKW_MarkWrongForms = msg: Exit Function
     Set counts = CreateObject("Scripting.Dictionary")
-    On Error GoTo Fail
-    For Each x In places
+    For Each x In places                                  ' counted in reading order
         If have.Exists(x("start") & "|" & x("end") & "|" & x("note")) Then
             again = again + 1
+            x("skip") = True
         Else
+            counts(x("wrong")) = counts(x("wrong")) + 1
+        End If
+    Next
+    On Error GoTo Fail
+    ' Added from the last place to the first: each comment puts a mark in the text, which moves every place after it.
+    For i = places.Count To 1 Step -1
+        Set x = places(i)
+        If Not x.Exists("skip") Then
             d.Comments.Add d.Range(x("start"), x("end")), x("note")
             marked = marked + 1
-            counts(x("wrong")) = counts(x("wrong")) + 1
         End If
     Next
     SKW_Finish

@@ -4346,6 +4346,10 @@ Public Function TW_WrongForms146() As String
     s = s & " ## mark: " & SKW_MarkWrongForms()
     s = s & " ## comments=" & d.Comments.Count & " revs=" & d.Revisions.Count
     If d.Comments.Count > 0 Then s = s & " first=" & d.Comments(1).Scope.Text & ":" & d.Comments(1).Range.Text
+    s = s & " scopes="
+    For i = 1 To d.Comments.Count
+        s = s & "[" & d.Comments(i).Scope.Text & "]"
+    Next
     s = s & " ## again: " & SKW_MarkWrongForms() & " comments=" & d.Comments.Count
     stage = "undo"
     d.Undo 1
