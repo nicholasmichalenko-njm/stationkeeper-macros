@@ -87,7 +87,7 @@ RIGHT FORMS FROM THE WALL OF TRUTH (1.46.0)
    says never to write: POP where the wall says PoP gets "Write PoP:
    incorrect letter case."; another spelling gets "misspelling". It changes
    no text; one Ctrl+Z takes the comments off. Add to exclusion list, Every
-   effort, now puts an ordinary word on the team's Ordinary Words list
+   effort, now puts an ordinary word on the Global Ordinary Words list
    (Ordinary Words.xlsx beside Exclusion Lists), where the app keeps them.
 FIRST USE TIGHTENED (1.44.0)
    Goes with Stationkeeper 4.232.0. The First Use window shows two new

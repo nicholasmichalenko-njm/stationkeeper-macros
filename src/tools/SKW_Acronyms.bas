@@ -1357,7 +1357,7 @@ Public Function SKW_XsExclude(ByVal t As String, ByVal where As String) As Strin
             SKW_XsExclude = "No Global Standards workbook is chosen, so the shared Exclusion Lists cannot be found. Run Choose Standards Workbook first. Nothing was written."
             Exit Function
         End If
-        ' 1.46.0 (open item 197): an ordinary word goes on the team's own list, Ordinary Words.xlsx beside Exclusion
+        ' 1.46.0 (open item 197): an ordinary word goes on the Global list, Ordinary Words.xlsx beside Exclusion
         ' Lists (one tab, Ordinary Words), as Stationkeeper 4.233.0 keeps it; a new Exclusion Lists has no Terminology tab.
         If tabName = "Terminology" Then
             p = Left$(p, InStrRev(p, "\")) & XS_ORDINARY_BOOK
@@ -1388,13 +1388,13 @@ Public Function SKW_XsExclude(ByVal t As String, ByVal where As String) As Strin
             SKW_XsExclude = t & ": on this effort's Exclusion List (" & tabName & "). The Stationkeeper app does not offer it again in this effort."
         Else
             If tabName = XS_ORDINARY Then
-                SKW_XsExclude = t & ": on the team's Ordinary Words list (Ordinary Words.xlsx). The Stationkeeper app does not offer it again, in any effort."
+                SKW_XsExclude = t & ": on the Global Ordinary Words list (Ordinary Words.xlsx). The Stationkeeper app does not offer it again, in any effort."
             Else
                 SKW_XsExclude = t & ": on the shared Exclusion Lists, " & tabName & " tab. The Stationkeeper app does not offer it again, in any effort."
             End If
         End If
     Else
-        SKW_XsExclude = t & " is already on " & IIf(where = "effort", "this effort's Exclusion List", IIf(tabName = XS_ORDINARY, "the team's Ordinary Words list", "the shared Exclusion Lists")) & ". Nothing was added."
+        SKW_XsExclude = t & " is already on " & IIf(where = "effort", "this effort's Exclusion List", IIf(tabName = XS_ORDINARY, "the Global Ordinary Words list", "the shared Exclusion Lists")) & ". Nothing was added."
     End If
 End Function
 
