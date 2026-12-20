@@ -491,6 +491,15 @@ Public Function SKW_ToolList() As String
     s = s & "," & T("SKW_TechEdit.FixCapitals", "Fix Capitals", "Technical Edit", _
         "Finds capitals mid-sentence on words that are not proper nouns, acronyms or numbered parts (Section L.4 keeps its capital; the Section does not), lists them and asks before making them lower case as tracked changes, each with a comment naming the rule. The same rule as the Stationkeeper app's Capitals check. One Ctrl+Z undoes it.", _
         "capitals, capital letters, lower case, down style, proper nouns, chicago, technical edit, track", "Text, Comments and tracking", "Whole document", "Yes")
+    s = s & "," & T("SKW_TeFix.FixDashesAndNumbers", "Fix Dashes and Numbers", "Technical Edit", _
+        "A window that lists, in groups, what the rules in use fix in dashes, numbers, hyphens and units: break dashes (the dash Rules says), number ranges (an en dash; from 10 to 20), e.g. and i.e. with a comma, periods and commas inside quotation marks, US or U.S. as Rules allows, prefixes closed up (nonlinear), -ly words and compounds (real-time data, data in real time), unit symbols (kHz, kg), numbers before units (5 kg) and data rates. Each group opens to its places with Show. Nothing is ticked at the start; tick and press Fix: plain edits, and one Ctrl+Z puts them back. The same rules as the Stationkeeper app's Copy Review.", _
+        "dashes, em dash, en dash, ranges, numbers, prefixes, hyphens, compounds, units, us, u.s., quotation marks, chicago, technical edit", "Text", "Whole document", "Yes; one Undo puts it back")
+    s = s & "," & T("SKW_TeLists.FixListPunctuation", "Fix List Punctuation", "Technical Edit", _
+        "Vertical lists to the rules in use: each item starts with a capital (a tracked change with a comment), end marks as Rules says (Chicago: a period only when the items are sentences, then on every item) and a lead-in sentence ends with a colon (plain edits). Lists what it will change and asks first. One Ctrl+Z undoes it.", _
+        "lists, bullets, punctuation, periods, capitals, lead-in, colon, chicago, technical edit", "Text, Comments and tracking", "Whole document", "Yes")
+    s = s & "," & T("SKW_TeLists.FixHeadingCase", "Fix Heading Case", "Technical Edit", _
+        "Each heading in the case Rules gives its level (Heading 1 to 3 title case and lower levels sentence case, unless Rules says otherwise), as tracked changes with a comment naming the rule. Acronyms, numbered parts and proper nouns keep their capitals; headings in capitals are left. Lists what it will change and asks first. One Ctrl+Z undoes it.", _
+        "headings, heading case, title case, sentence case, capitals, chicago, technical edit, track", "Text, Comments and tracking", "Whole document", "Yes")
     s = s & "," & T("SKW_TechEdit.MakeLowerCaseHere", "Make Lower Case Here", "Technical Edit", _
         "Makes the capitalized word at the cursor, or each capitalized word in the selection, lower case as a tracked change with a comment naming the rule. One Ctrl+Z undoes it.", _
         "capitals, lower case, word, selection, chicago, technical edit, track", "Text, Comments and tracking", "Selection", "Yes")
@@ -660,7 +669,7 @@ Private Function SkKind(ByVal run As String) As String
         "DeckSmallText|DeckTemplateCheck|DeckSlideNumberCheck|DeckMarkingCheck|DeckLanguageCheck|DeckTableStyleCheck|DeckColorCheck|" & _
         "DeckDeliveryCheck|BookCheck|TableRolesCheck|ApplyTableRolesHere|AssignTableRole|ShowTableRoles|" & _
         "QuickTableFormatHere|QuickTableFormatAll|QuickCaptionFormatHere|QuickCaptionFormatAll|CaptionNumberingCheck|FixCaptionNumberHere|PageNumberChapters|PageNumberRestart|" & _
-        "KeepTogether|FixCapitals|MakeLowerCaseHere|AddAsProperNoun|TechnicalEditLists|RulesInUse|"
+        "KeepTogether|FixCapitals|MakeLowerCaseHere|AddAsProperNoun|TechnicalEditLists|RulesInUse|FixDashesAndNumbers|FixListPunctuation|FixHeadingCase|"
     If InStr(1, BUILT, "|" & Mid$(run, InStr(run, ".") + 1) & "|", vbTextCompare) > 0 Then
         SkKind = "Built for Stationkeeper"
     Else

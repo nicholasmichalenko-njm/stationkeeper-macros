@@ -386,6 +386,12 @@ Public Function T_SkPublish(ByVal arg As String) As String
             """edit_rules"": [{""rule"": ""capitals"", ""finds"": ""Capitals mid-sentence"", ""on"": true}, {""rule"": ""percent"", ""finds"": ""% and percent mixed"", ""on"": false}], " & _
             """keep_together"": [{""text"": ""Kestrel Survey Plan"", ""kind"": ""Document name""}, {""text"": ""C2/ISR"", ""kind"": ""Acronym""}, {""text"": ""Night Watch"", ""kind"": ""Term""}], " & _
             """proper_nouns"": [{""word"": ""Kestrel"", ""source"": ""Acronym meaning""}]"
+        ' 1.50.0 (TE5 to TE7): "tf" adds the writing rules Fix Dashes and Numbers, Fix List Punctuation and Fix Heading Case
+        ' read, as Stationkeeper 4.264.0 writes them: US and U.S. both allowed, Heading 2 changed to sentence case.
+        If a(4) = "tf" Then rules = rules & ", ""proper_nouns"": [{""word"": ""Kestrel"", ""source"": ""Acronym meaning""}], " & _
+            """rules"": [{""id"": ""dash_break"", ""tab"": ""Writing"", ""group"": ""Punctuation"", ""rule"": ""Break dash"", ""value"": ""Closed em dash"", ""kind"": ""A value to choose"", ""on"": ""Yes"", ""source"": ""Chicago 6.91"", ""chicago"": ""6.91"", ""kept by"": ""Word: Fix Dashes and Numbers""}, " & _
+            "{""id"": ""us_form"", ""tab"": ""Writing"", ""group"": ""Punctuation"", ""rule"": ""US or U.S."", ""value"": ""US; U.S."", ""kind"": ""A value to choose"", ""on"": ""Yes"", ""source"": ""Ours, changed from Chicago"", ""chicago"": ""10.33"", ""kept by"": ""Word: Fix Dashes and Numbers""}, " & _
+            "{""id"": ""heading_case_2"", ""tab"": ""Writing"", ""group"": ""Headings"", ""rule"": ""Heading 2 case"", ""value"": ""Sentence case"", ""kind"": ""A value to choose"", ""on"": ""Yes"", ""source"": ""Ours, changed from Chicago"", ""chicago"": ""2.65"", ""kept by"": ""Word: Fix Heading Case""}]"
         ' 1.45.0 (RU4): "ru" adds the Rules list as Stationkeeper 4.246.0 writes it: capitals off on the Rules page, percent a value.
         If a(4) = "ru" Then rules = rules & ", ""edit_rules"": [{""rule"": ""capitals"", ""finds"": ""Capitals mid-sentence"", ""on"": true}], " & _
             """rules"": [{""id"": ""capitals"", ""tab"": ""Writing"", ""group"": ""Capitals"", ""rule"": ""Capitals mid-sentence"", ""value"": """", ""kind"": ""Can turn off"", ""on"": ""No"", ""source"": ""This effort"", ""chicago"": ""8.1"", ""kept by"": ""Technical Editing check""}, " & _

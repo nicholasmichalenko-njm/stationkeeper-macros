@@ -4344,3 +4344,84 @@ Bad:
     Unload frmSKWKeep
     d.Close SaveChanges:=0
 End Function
+
+' ---------------------------------------------------------------------
+' 1.50.0 (TE5 to TE7 of claude/stationkeeper-technical-editing-direction.md, "Later groups"). Run with Effort B linked at
+' revision 9, published with the "tf" rules: Fix Dashes and Numbers, Fix List Punctuation, Fix Heading Case. Fictional
+' Kestrel text only.
+' ---------------------------------------------------------------------
+Public Function TW_TeFix150() As String
+    Dim d As Object, s As String, stage As String, i As Long
+    SKW_Quiet = True
+    SKW_ForgetEffort
+    SKW_TeForget
+    On Error GoTo Bad
+    stage = "dashes"
+    Set d = Documents.Add(Template:=ThisDocument.FullName)
+    d.TrackRevisions = False
+    d.Content.Text = "The team ran tests -- each one passed. Pages 10-20 cover the plan, from 5-8 weeks. We re-use the models, " & _
+        "e.g. the highly-reliable one, with real time data. The array weighs 5 KG and two kg extra. The U.S. office and the US team met. FAR 52.212-4 stays."
+    d.TrackRevisions = True
+    s = "values=" & SKW_TeRuleValue("dash_break", "?") & "/" & SKW_TeRuleValue("us_form", "?") & "/" & SKW_TeRuleValue("heading_case_2", "?")
+    s = s & " ## tf: " & SKW_TfScan()
+    s = s & " ## groups=" & Replace(SKW_TfGroups(), vbLf, " ; ")
+    stage = "form"
+    Load frmSKWTeFix
+    s = s & " ## first: " & frmSKWTeFix.TestState()
+    s = s & " ## brand: " & frmSKWTeFix.TestBrand()
+    frmSKWTeFix.TestPress "all"
+    s = s & " ## fix: " & frmSKWTeFix.TestPress("join")
+    Unload frmSKWTeFix
+    s = s & " ## after: revs=" & d.Revisions.Count & " text=" & Replace(d.Content.Text, vbCr, " / ")
+    d.Undo 1
+    s = s & " ## undone: " & (InStr(d.Content.Text, "tests -- each") > 0)
+    stage = "changed"
+    SKW_TfScan
+    SKW_TfTickAll True
+    d.TrackRevisions = False
+    d.Content.InsertBefore "Kestrel. "
+    s = s & " ## changed: " & SKW_TfJoin()
+    d.Close SaveChanges:=0
+    ' Fix List Punctuation
+    stage = "lists"
+    Set d = Documents.Add(Template:=ThisDocument.FullName)
+    d.TrackRevisions = False
+    d.Content.Text = "The plan has three parts." & vbCr & "survey the site;" & vbCr & "map the shore; and" & vbCr & "report the findings" & vbCr & _
+        "Each part has its own lead."
+    For i = 2 To 4
+        d.Paragraphs(i).Range.ListFormat.ApplyBulletDefault
+    Next
+    d.TrackRevisions = True
+    s = s & " ## lists=" & SKW_TeListEdits(d).Count
+    s = s & " ## lfix: " & Replace(SKW_FixListPunctuation(False), vbCr, " / ")
+    s = s & " ## lafter: revs=" & (d.Revisions.Count > 0) & " comments=" & d.Comments.Count & " track=" & d.TrackRevisions
+    d.TrackRevisions = False
+    d.Revisions.AcceptAll
+    s = s & " text=" & Replace(d.Content.Text, vbCr, " / ")
+    d.Close SaveChanges:=0
+    ' Fix Heading Case
+    stage = "heads"
+    Set d = Documents.Add(Template:=ThisDocument.FullName)
+    d.TrackRevisions = False
+    d.Content.Text = "Kestrel survey plan overview" & vbCr & "Scope Of The Work" & vbCr & "2.1 Section L.4 Of The Plan" & vbCr & _
+        "The Kestrel team wrote the plan." & vbCr & "SUMMARY OF CHANGES"
+    d.Paragraphs(1).Style = d.Styles(wdStyleHeading1)
+    d.Paragraphs(2).Style = d.Styles(wdStyleHeading2)
+    d.Paragraphs(3).Style = d.Styles(wdStyleHeading3)
+    d.Paragraphs(5).Style = d.Styles(wdStyleHeading1)
+    s = s & " ## cased=" & SKW_TeCased("Scope Of The Work", "Sentence case", CreateObject("Scripting.Dictionary"))
+    s = s & " ## hfix: " & Replace(SKW_FixHeadingCase(False), vbCr, " / ")
+    s = s & " ## hafter: revs=" & (d.Revisions.Count > 0) & " comments=" & d.Comments.Count
+    If d.Comments.Count > 0 Then s = s & " note=" & d.Comments(1).Range.Text
+    d.Revisions.AcceptAll
+    s = s & " text=" & Replace(d.Content.Text, vbCr, " / ")
+    d.Close SaveChanges:=0
+    SKW_TeForget
+    TW_TeFix150 = s
+    Exit Function
+Bad:
+    TW_TeFix150 = s & " ## ERROR at " & stage & ": " & Err.Number & " " & Err.Description
+    On Error Resume Next
+    Unload frmSKWTeFix
+    d.Close SaveChanges:=0
+End Function
