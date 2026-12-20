@@ -31,6 +31,7 @@ Private Const STARTERS As String = "|the|we|our|this|these|that|those|it|they|ea
 Private Const IDENT As String = "(?:\b(?:FAR|DFARS|MIL|STD|DoD[DI]?|DOD[DI]?|No\.?|Nos\.?|Part|Clause|Form|DD|SF|ISO|IEEE|RFC|NIST|SP|CLIN|SLIN|Rev\.?|Model|Serial|Phone|Tel\.?|ext\.?|Ext\.?|Lot|Contract|Order|TO|AR|AFI|FIPS|ANSI|AS|DID|DI|CDRL)|[A-Z]{2,}[-/]?)\s*$"
 Private Const UNITS_AFTER As String = "^\s*(?:%|percent\b|kg\b|g\b|km\b|cm\b|mm\b|m\b|mi\b|ft\b|lb\b|V\b|kV\b|W\b|kW\b|MW\b|A\b|Hz\b|kHz\b|MHz\b|GHz\b|dB\b|dBm\b|s\b|ms\b|min\b|h\b|hr\b|hrs\b|K\b|Mbps\b|Gbps\b|kbps\b|MB\b|GB\b|TB\b|psi\b|days?\b|weeks?\b|months?\b|years?\b|hours?\b|minutes?\b|seconds?\b)"
 Private Const RANGE_BEFORE As String = "\b(?:pages?|pp?\.|ages?|years?|days?|weeks?|months?|hours?|steps?|levels?|items?|paragraphs?|chapters?|sections?|figures?|tables?|FY|CY|Q)\s*$"
+Private Const CAPS_SYMBOLS As String = "|KHZ|MHZ|GHZ|THZ|HZ|KG|KWH|MBPS|GBPS|KBPS|DBM|DBI|DBW|KPA|MPA|"
 Private Const SPELLED As String = "one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|fifty|hundred"
 
 Private mItems As Collection        ' each a Dictionary: key, grp, text, fix, words, story, at, page, ticked
@@ -230,7 +231,7 @@ Private Sub Punct(ByVal sIdx As Long, ByVal base As Long, ByVal t As String, ByV
         Next
     End If
     If SKW_TeRuleOn("quote_punct") Then
-        For Each m In Rx("([\w.!?])([" & rq & """])([.,])").Execute(t)
+        For Each m In Rx("([A-Za-z.!?%)])([" & rq & """])([.,])").Execute(t)       ' after a numeral, 12" is an inch mark
             AddFix "punct", sIdx, base, t, m.FirstIndex + 1, 2, m.SubMatches(2) & m.SubMatches(1)
         Next
     End If
@@ -375,7 +376,10 @@ Private Sub Units(ByVal sIdx As Long, ByVal base As Long, ByVal t As String, ByV
             tok = m.SubMatches(2)
             a = m.FirstIndex + 1 + Len(m.SubMatches(1))
             want = SymbolCase(LCase$(tok))
-            If Len(want) > 0 And tok <> want Then
+            ' 2 CM, 5 MM, 3 DB, 4 KM in capitals read as acronyms (configuration management, millions): left
+            If Len(want) > 0 And UCase$(tok) = tok And InStr(CAPS_SYMBOLS, "|" & tok & "|") = 0 Then want = "": tok = ""
+            If Len(tok) = 0 Then
+            ElseIf Len(want) > 0 And tok <> want Then
                 AddFix "usym", sIdx, base, t, a, Len(tok), want
             ElseIf Len(Singular(LCase$(tok))) > 0 Then
                 AddFix "usym", sIdx, base, t, a, Len(tok), Singular(LCase$(tok))
