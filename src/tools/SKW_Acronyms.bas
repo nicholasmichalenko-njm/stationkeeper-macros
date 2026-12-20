@@ -23,6 +23,7 @@ Private Const XS_DATA As String = "\Stationkeeper Data"
 Private Const XS_ORDINARY_BOOK As String = "Ordinary Words.xlsx"     ' 1.46.0 (open item 197)
 Private Const XS_ORDINARY As String = "Ordinary Words"
 Private Const XS_NO_SEL As String = "Select the words first (in the text), then choose again."
+Private Const TF_NONE As String = "No effort is linked, so there are no right forms to check. Link the effort's folder from the Stationkeeper menu (Link the effort's folder...), then run this again."   ' 1.46.0 (M-TF): module constants must sit above the first procedure
 
 ' Lists every acronym in the typed text with its count, where it is first used in running text (from the first Heading 1 on; not tables, headings, captions or the table of contents), whether it is spelled out there as "Words (ACR)", and its meaning from the team list (the Acronyms sheet, or an acronym list exported from the Stationkeeper app: setting AcronymList). The document's own list tables (Acronyms, Units and the like) are left out. Text only: pictures are not read. Changes nothing.
 Public Sub AcronymQuickCheck()
@@ -1407,7 +1408,6 @@ End Function
 ' is never marked), else "Write PoP: misspelling." (matched in any capitals). Whole words only. The body text only.
 ' A place already carrying that comment is not marked again. Changes no text; one Ctrl+Z takes the comments off.
 ' =====================================================================
-Private Const TF_NONE As String = "No effort is linked, so there are no right forms to check. Link the effort's folder from the Stationkeeper menu (Link the effort's folder...), then run this again."
 
 ' Puts a comment on each place this draft writes a form the effort's Wall of Truth says never to write (POP where the wall says PoP), naming the right form and why. Changes no text. One Ctrl+Z takes the comments off.
 Public Sub MarkWrongForms()

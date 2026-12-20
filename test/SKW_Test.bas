@@ -3795,7 +3795,8 @@ Public Function TW_Exclude137(ByVal arg As String) As String
     stage = "held"
     f = FreeFile
     Open sharedBook For Binary Access Read Write Lock Read Write As #f
-    s = s & " ## held: " & SKW_XsExclude("CONTRACT", "every")
+    ' 1.46.0 (item 197): an ordinary word (CONTRACT) now goes to Ordinary Words.xlsx, so the held Exclusion Lists takes an acronym-shaped word
+    s = s & " ## held: " & SKW_XsExclude("ZQV", "every")
     Close #f
     xl.Quit: Set xl = Nothing
     stage = "nobook"
