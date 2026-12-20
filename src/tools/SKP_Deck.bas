@@ -25,7 +25,7 @@ Public Sub DeckDeliveryCheck()
     SKW_Show SKP_DeckDeliveryCheck()
 End Sub
 
-' Lists the team's banned phrases in the deck, with slide and shape. When it finds any, it offers to fix a copy: phrases with a replacement are replaced (a capital at the start of a sentence is kept) and each changed slide gets a comment. The open deck is not changed.
+' Lists the Global banned phrases in the deck, with slide and shape. When it finds any, it offers to fix a copy: phrases with a replacement are replaced (a capital at the start of a sentence is kept) and each changed slide gets a comment. The open deck is not changed.
 Public Sub DeckBannedPhrases()
     If SKW_IsQuiet() Then Exit Sub   ' tests run the SKP_ functions on their own deck
     Dim s As String
@@ -40,7 +40,7 @@ Public Sub DeckAcronymCheck()
     Dim s As String
     SKW_Fixable = 0
     s = SKP_DeckAcronymCheck()
-    If SKW_OfferFix(s, "The fix spells out each team acronym at its first use in body text and leaves a comment on every slide it changes. Titles stay short.") Then SKW_Show SKP_DeckAcronymFirstUseFix("")
+    If SKW_OfferFix(s, "The fix spells out each listed acronym at its first use in body text and leaves a comment on every slide it changes. Titles stay short.") Then SKW_Show SKP_DeckAcronymFirstUseFix("")
 End Sub
 
 ' Lists every font in the deck (slides, notes, masters, layouts, SmartArt) and flags the ones not on the team's Fonts sheet. When it finds any, it offers to fix a copy: that text goes back to the theme's fonts. The open deck is not changed.
@@ -49,10 +49,10 @@ Public Sub DeckFontAudit()
     Dim s As String
     SKW_Fixable = 0
     s = SKP_DeckFontAudit()
-    If SKW_OfferFix(s, "The fix sets text in fonts not on the team's list back to the theme's heading or body font.") Then SKW_Show SKP_DeckFontFix("")
+    If SKW_OfferFix(s, "The fix sets text in fonts not on the Global list back to the theme's heading or body font.") Then SKW_Show SKP_DeckFontFix("")
 End Sub
 
-' Lists text in the open deck smaller than the team minimum (setting DeckMinFontSize, 10 pt unless set). Changes nothing.
+' Lists text in the open deck smaller than the Global minimum (setting DeckMinFontSize, 10 pt unless set). Changes nothing.
 Public Sub DeckSmallText()
     If SKW_IsQuiet() Then Exit Sub   ' tests run the SKP_ functions on their own deck
     SKW_Show SKP_DeckSmallText()
@@ -280,7 +280,7 @@ Public Function SKP_DeckAcronymCheck() As String
     Next
     SKW_Status ""
     SKW_ReportFor "Deck Acronym Check (text only)", "Text only: pictures and images are not scanned. " & info.Count & " acronym(s); " & nNot & _
-        " never spelled out as Words (ACR) on a slide. Changes nothing.", Array("Acronym", "Uses", "First slide", "Spelled out", "On the team list", "Team meaning"), rows, DeckName(p)
+        " never spelled out as Words (ACR) on a slide. Changes nothing.", Array("Acronym", "Uses", "First slide", "Spelled out", "On the acronym list", "Meaning"), rows, DeckName(p)
     SKW_Fixable = nNot
     SKP_DeckAcronymCheck = info.Count & " acronym(s), " & nNot & " not spelled out (text only)."
 End Function
@@ -324,7 +324,7 @@ Public Function SKP_DeckFontAudit() As String
     Set allowed = SKP_AllowedFonts()
     Set rows = SKP_FontRows(p, allowed, nBad)
     SKW_Status ""
-    SKW_ReportFor "Deck Font Audit", rows.Count & " font(s) found, " & nBad & " not on the team list" & IIf(allowed.Count = 0, " (no Fonts list, so none are flagged)", "") & _
+    SKW_ReportFor "Deck Font Audit", rows.Count & " font(s) found, " & nBad & " not on the Global list" & IIf(allowed.Count = 0, " (no Fonts list, so none are flagged)", "") & _
         ". Reads slides, speaker notes, layouts and masters, tables, groups and SmartArt, bullet fonts, and the East Asian and complex-script font slots " & _
         "(listed only when not allowed). Theme fonts show by their real names. Deck Font Fix sets the ones not allowed back to the theme font. Changes nothing.", _
         Array("Rule", "Font", "Text runs", "First place", "Text", "Slot"), rows, DeckName(p)

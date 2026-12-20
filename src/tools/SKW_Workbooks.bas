@@ -720,15 +720,15 @@ Public Function SKW_NewWorkbookName(ByVal kind As String, ByVal owner As String)
     End If
 End Function
 
-' Makes a new, blank standards workbook: the team's Global Standards, one effort's Effort Standards or one program's Program Standards. It has a Read me tab that says what it is, and every tab with all its columns and no rows, under the plain column names. It asks for the kind, the name and the folder, and never writes over a file. Stationkeeper 4.57.0 or later reads the plain names; an older Stationkeeper misreads them.
+' Makes a new, blank standards workbook: the Global Standards, one effort's Effort Standards or one program's Program Standards. It has a Read me tab that says what it is, and every tab with all its columns and no rows, under the plain column names. It asks for the kind, the name and the folder, and never writes over a file. Stationkeeper 4.57.0 or later reads the plain names; an older Stationkeeper misreads them.
 Public Sub NewWorkbook()
     Dim kind As String, owner As String, folder As String, p As String, f As String
     If SKW_IsQuiet() Then Exit Sub   ' needs a person to choose
-    kind = SKW_KindWords(InputBox("Which kind of workbook? Type its number." & vbCr & vbCr & "1  Global Standards: the team's" & vbCr & _
-        "2  Effort Standards: one effort's own values, laid over the team's" & vbCr & "3  Program Standards: one program's own values", "New Workbook", "2"))
+    kind = SKW_KindWords(InputBox("Which kind of workbook? Type its number." & vbCr & vbCr & "1  Global Standards: shared by every effort" & vbCr & _
+        "2  Effort Standards: one effort's own values, laid over the Global Standards" & vbCr & "3  Program Standards: one program's own values", "New Workbook", "2"))
     If Len(kind) = 0 Then Exit Sub
     If kind = "Global Standards" Then
-        owner = Trim$(InputBox("The team's name, for the line ""It belongs to"". You can leave it blank.", "New Workbook"))
+        owner = Trim$(InputBox("The owner's name, for the line ""It belongs to"". You can leave it blank.", "New Workbook"))
     Else
         owner = Trim$(InputBox("The " & IIf(kind = "Effort Standards", "effort's", "program's") & " name. It goes on the line ""It belongs to"" and starts the file's name, as in Kestrel_Effort_Standards.xlsx.", "New Workbook"))
         If Len(owner) = 0 Then Exit Sub
@@ -772,7 +772,7 @@ Public Sub AddReadMeTab()
     For Each v In Array("_Effort_Standards", "_Program_Standards", "Effort Standards", "Program Standards", "Effort Formatting", "Global Standards")   ' 1.34.0: the names with underscores first
         owner = Trim$(Replace(owner, CStr(v), "", 1, -1, vbTextCompare))
     Next
-    owner = Trim$(InputBox("Who does it belong to? The " & IIf(kind = "Global Standards", "team's", IIf(kind = "Effort Standards", "effort's", "program's")) & _
+    owner = Trim$(InputBox("Who does it belong to? The " & IIf(kind = "Global Standards", "company's", IIf(kind = "Effort Standards", "effort's", "program's")) & _
         " name, for the line ""It belongs to""." & IIf(kind = "Global Standards", " You can leave it blank.", ""), "Add a Read Me Tab", owner))
     If MsgBox("Add a Read me tab to " & nm & " that says it is " & kind & IIf(Len(owner) > 0, ", belonging to " & owner, "") & "?" & vbCr & vbCr & _
         "Nothing else in the workbook is changed. Close the workbook in Excel first.", vbOKCancel + vbQuestion, "Add a Read Me Tab") <> vbOK Then Exit Sub

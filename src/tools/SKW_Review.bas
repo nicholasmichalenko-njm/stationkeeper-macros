@@ -17,7 +17,7 @@ Public Sub PreDeliveryLeftovers()
     SKW_Show SKW_PreDeliveryLeftovers()
 End Sub
 
-' Finds the team's banned phrases (Banned phrases sheet) in the selection, or the whole body when nothing is selected. Phrases with a replacement are changed as tracked changes; each finding gets a comment with the rule and reason. One Ctrl+Z undoes it all.
+' Finds the Global banned phrases (Banned phrases sheet) in the selection, or the whole body when nothing is selected. Phrases with a replacement are changed as tracked changes; each finding gets a comment with the rule and reason. One Ctrl+Z undoes it all.
 Public Sub BannedPhrasesReview()
     SKW_Show SKW_BannedPhrasesReview()
 End Sub

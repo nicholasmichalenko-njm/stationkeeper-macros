@@ -254,7 +254,7 @@ Public Function SKX_BookAcronymCheck() As String
     Next
     SKW_Status ""
     SKW_ReportFor "Book Acronym Check (text only)", info.Count & " acronym(s) in typed cell text. Charts and pictures are not read. Changes nothing.", _
-        Array("Acronym", "Uses", "First cell", "Spelled out somewhere", "On the team list", "Team meaning"), rows, wb.Name
+        Array("Acronym", "Uses", "First cell", "Spelled out somewhere", "On the acronym list", "Meaning"), rows, wb.Name
     SKX_BookAcronymCheck = info.Count & " acronym(s) (text only)."
 End Function
 
@@ -335,7 +335,7 @@ Public Function SKX_BookFontAudit() As String
         End If
     Next
     SKW_Status ""
-    SKW_ReportFor "Book Font Audit", fonts.Count & " font(s) in filled cells, " & nBad & " not on the team list" & IIf(allowed.Count = 0, " (no Fonts list, so none are flagged)", "") & _
+    SKW_ReportFor "Book Font Audit", fonts.Count & " font(s) in filled cells, " & nBad & " not on the Global list" & IIf(allowed.Count = 0, " (no Fonts list, so none are flagged)", "") & _
         IIf(n > MAXCELLS, ". The first " & MAXCELLS & " cells were checked", "") & ". Changes nothing.", Array("Rule", "Font", "Cells", "First cell"), rows, wb.Name
     SKX_BookFontAudit = fonts.Count & " font(s) used, " & nBad & " not allowed."
 End Function

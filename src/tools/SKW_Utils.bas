@@ -39,7 +39,7 @@ Public Sub InstallToolShortcuts()
     SKW_Say SKW_InstallToolShortcuts()
 End Sub
 
-' Inserts an acronym table (Acronym, Definition) at the cursor: the acronyms used in this document that have a team meaning, A to Z. One Ctrl+Z undoes it.
+' Inserts an acronym table (Acronym, Definition) at the cursor: the acronyms used in this document that have a meaning, A to Z. One Ctrl+Z undoes it.
 Public Sub InsertAcronymList()
     SKW_Show SKW_InsertAcronymList(SKW_IsYes(SKW_Setting("AcronymListUsedOnly", "Yes")))
 End Sub
@@ -114,7 +114,7 @@ Public Function SKW_ConvertToTeamList() As String
     Dim nB As Long, nN As Long, r As Object, sty As String, paras As Collection, pr As Object
     Set SKW_LastReport = Nothing
     If Not HasSelection() Then SKW_ConvertToTeamList = "Select the typed list paragraphs first (Typed Lists Finder lists them).": Exit Function
-    msg = SKW_Begin("Convert to team list", True)
+    msg = SKW_Begin("Convert to Global list", True)
     If Len(msg) > 0 Then SKW_ConvertToTeamList = msg: Exit Function
     Set d = ActiveDocument
     bs = SKW_Setting("BulletStyle", "List Bullet")
@@ -252,7 +252,7 @@ Public Function SKW_InstallToolShortcuts() As String
     Dim keys As Variant, k As Variant, code As Long, kb As Object, done As String, skipped As String, existing As String
     keys = Array(Array(wdKeyN, "GoToNextFinding", "next finding"), Array(wdKeyU, "SafeUpdateAllFields", "safe update all fields"), _
                  Array(wdKeyC, "ClearDirectFormattingSelection", "clear direct formatting"), Array(wdKeyR, "ResetParagraphToStyle", "reset paragraph to style"), _
-                 Array(wdKeyL, "ConvertToTeamList", "convert to team list"))
+                 Array(wdKeyL, "ConvertToTeamList", "convert to Global list"))
     On Error GoTo Fail
     CustomizationContext = MacroContainer
     For Each k In keys
@@ -323,8 +323,8 @@ Public Function SKW_InsertAcronymList(ByVal usedOnly As Boolean) As String
     Next
     If n = 0 Then
         SKW_Finish
-        SKW_InsertAcronymList = IIf(list.Count = 0, "There are no team meanings yet (Acronyms sheet, or the AcronymList setting for the app's export).", _
-            "None of the " & list.Count & " acronyms with a team meaning is used in this document.")
+        SKW_InsertAcronymList = IIf(list.Count = 0, "There are no acronym meanings yet (Acronyms sheet, or the AcronymList setting for the app's export).", _
+            "None of the " & list.Count & " acronyms with a meaning is used in this document.")
         Exit Function
     End If
     For i = 2 To n

@@ -5,7 +5,7 @@ Attribute VB_Name = "SKW_Layout"
 '   KeepWithNextAudit   report: headings and captions that can be stranded at the bottom of a page
 '   BreakHygiene        report: manual page breaks, empty paragraphs used as spacing, line breaks
 '   TOCCheck            report: headings missing from the contents, entries with no heading, old page numbers
-'   PageLimitCounter    report: pages per top-level part against the team's page limits
+'   PageLimitCounter    report: pages per top-level part against the Global page limits
 '   GraphicsAudit       report: pictures and shapes without alt text, too wide, floating, broken links
 ' =====================================================================
 Option Explicit

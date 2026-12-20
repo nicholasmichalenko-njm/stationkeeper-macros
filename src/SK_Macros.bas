@@ -15,7 +15,7 @@ Attribute VB_Name = "SK_Macros"
 Option Explicit
 
 Public Const SK_APP As String = "Stationkeeper Macros"
-Public Const SK_VERSION As String = "1.44.0"
+Public Const SK_VERSION As String = "1.49.0"
 Public Const SK_NS As String = "urn:stationkeeper:macros:1"
 Public Const SK_LINK_APP As String = "Stationkeeper Tools"   ' where the Stationkeeper link is kept (shared with the tools)
 Private Const SK_READER As Double = 1#                     ' effort data contract versions this kit reads
@@ -1774,7 +1774,7 @@ Private Function SK_LinkRead() As Object
     d("folder") = SK_EffortsFolder(f)     ' 1.28.0 (M6): the strip names the effort's folder whichever was linked
     If Len(f) = 0 Then
         d("state") = "Not linked"
-        d("note") = "Not linked. Stationkeeper tools use the team standards workbook, then their own defaults."
+        d("note") = "Not linked. Stationkeeper tools use the Global Standards workbook, then their own defaults."
         Exit Function
     End If
     Set fso = CreateObject("Scripting.FileSystemObject")

@@ -312,7 +312,7 @@ Public Function SKW_XrefStyleCheck(ByVal styleName As String) As String
     If Len(styleName) = 0 Or st Is Nothing Then
         SKW_Finish
         SKW_XrefStyleCheck = IIf(Len(styleName) = 0, "No cross-reference style is named. Put a row named cross_reference_style on the Global Standards' Settings sheet with the style's name as its value.", _
-            "The style " & styleName & " is not in this document. Bring it in first (Import Team Styles).") & " Nothing was read."
+            "The style " & styleName & " is not in this document. Bring it in first (Import Global Styles).") & " Nothing was read."
         Exit Function
     End If
     If st.Type <> wdStyleTypeCharacter And st.Type <> 6 Then
@@ -390,7 +390,7 @@ Fail:
     SKW_XrefStyleApply = "Stopped: " & ed & ". Press Ctrl+Z to undo what was done."
 End Function
 
-' Gives every cross-reference in the document the team's cross-reference character style, and sets each one to keep it when fields update. The style's name comes from the Global Standards (Settings: cross_reference_style); without one you pick from the document's character styles. Reports first. Tables of contents and figures are left alone. One Ctrl+Z undoes it.
+' Gives every cross-reference in the document the Global cross-reference character style, and sets each one to keep it when fields update. The style's name comes from the Global Standards (Settings: cross_reference_style); without one you pick from the document's character styles. Reports first. Tables of contents and figures are left alone. One Ctrl+Z undoes it.
 Public Sub StyleCrossReferences()
     Dim nm As String, msg As String, d As Object, st As Object, lines As String, names As New Collection, pick As String, i As Long, dpf As String
     If SKW_IsQuiet() Then Exit Sub

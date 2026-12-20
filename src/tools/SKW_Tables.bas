@@ -1,14 +1,14 @@
 Attribute VB_Name = "SKW_Tables"
 ' =====================================================================
 ' Stationkeeper Tools: tables.
-'   TableStandardsAudit   report: tables that do not follow the team table types
+'   TableStandardsAudit   report: tables that do not follow the Global table types
 ' Table types come from the "Table types" sheet of the standards workbook.
 ' Styling a table is the job of the table roles tools further down (Table Roles Check,
 ' Apply Table Roles, Assign Table Role). Apply Team Table Type was retired in 1.9.1.
 ' =====================================================================
 Option Explicit
 
-' Checks every table against the team table types: table style, header row repeating on each page, rows breaking across pages, width, floating tables, tables inside tables, header and body styles, and a caption above or below. Changes nothing.
+' Checks every table against the Global table types: table style, header row repeating on each page, rows breaking across pages, width, floating tables, tables inside tables, header and body styles, and a caption above or below. Changes nothing.
 Public Sub TableStandardsAudit()
     SKW_Show SKW_TableStandardsAudit()
 End Sub
@@ -222,7 +222,7 @@ Public Function SKW_TableStandardsAudit() As String
         ft = FirstCellText(t)
         Set ty = TypeFor(types, stn)
         If ty Is Nothing Then
-            rows.Add SKW_Row(i, pg, "Table style", "Style " & IIf(Len(stn) > 0, stn, "(none)") & " is not a team table type. Types: " & names, ft)
+            rows.Add SKW_Row(i, pg, "Table style", "Style " & IIf(Len(stn) > 0, stn, "(none)") & " is not a Global table type. Types: " & names, ft)
             Set ty = types(1)
         End If
         On Error Resume Next
@@ -271,7 +271,7 @@ Public Function SKW_TableStandardsAudit() As String
         If rows.Count > before Then nBadTables = nBadTables + 1
     Next
     SKW_Finish
-    SKW_Report "Table Standards Audit", d.Tables.Count & " table(s) checked, " & nBadTables & " with findings. Team table types: " & names & _
+    SKW_Report "Table Standards Audit", d.Tables.Count & " table(s) checked, " & nBadTables & " with findings. Global table types: " & names & _
         ". To fix one, put the cursor in it and run Apply Table Roles (Table at Cursor). Changes nothing.", _
         Array("Table", "Page", "Rule", "Finding", "First cell"), rows
     SKW_TableStandardsAudit = d.Tables.Count & " table(s) checked, " & nBadTables & " with findings."
@@ -965,7 +965,7 @@ Private Function MissingText(ByVal missing As Object) As String
         End If
     Next
     If Len(made) > 0 Then MissingText = "Styles the document lacks, made from the Global Standards: " & made & "."
-    If Len(s) > 0 Then MissingText = MissingText & IIf(Len(MissingText) > 0, " ", "") & "Not in this document, so not applied: " & s & ". Run Import Team Styles first, or add the style to the Global Standards."
+    If Len(s) > 0 Then MissingText = MissingText & IIf(Len(MissingText) > 0, " ", "") & "Not in this document, so not applied: " & s & ". Run Import Global Styles first, or add the style to the Global Standards."
 End Function
 
 ' =====================================================================

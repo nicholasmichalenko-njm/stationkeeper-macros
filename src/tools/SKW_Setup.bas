@@ -1,8 +1,8 @@
 Attribute VB_Name = "SKW_Setup"
 ' =====================================================================
 ' Stationkeeper Tools: setup.
-'   MakeStandardsWorkbook     makes a team standards workbook in Excel to fill in
-'   ChooseStandardsWorkbook   points the tools at the team standards workbook
+'   MakeStandardsWorkbook     makes a Global Standards workbook in Excel to fill in
+'   ChooseStandardsWorkbook   points the tools at the Global Standards workbook
 '   ChooseEffortStandardsWorkbook   lays an effort's own standards over the Global Standards
 ' SKW_ToolList gives the Stationkeeper Macros menu the title, category and
 ' description of every tool, so they show up described in the menu.
@@ -27,12 +27,12 @@ Public Sub MakeStandardsWorkbook()
     SKW_Say SKW_MakeStandardsWorkbook(p, True)
 End Sub
 
-' Points the tools at your team's standards workbook (allowed styles, table types, placeholders and settings). Each person chooses it once per template.
+' Points the tools at the Global Standards workbook (allowed styles, table types, placeholders and settings). Each person chooses it once per template.
 Public Sub ChooseStandardsWorkbook()
     Dim p As String
     If SKW_IsQuiet() Then Exit Sub   ' needs a person to choose the file
     With Application.FileDialog(3)
-        .Title = "Choose the team standards workbook"
+        .Title = "Choose the Global Standards workbook"
         .Filters.Clear
         .Filters.Add "Excel workbooks", "*.xlsx;*.xlsm;*.xls"
         .AllowMultiSelect = False
@@ -199,7 +199,7 @@ Public Function SKW_MakeStandardsWorkbook(ByVal p As String, ByVal openAfter As 
     Loop
     Sheet wb, 1, "Read me", Array( _
         Array("Stationkeeper Tools standards workbook"), _
-        Array("Each sheet is one kind of team rule. Row 1 holds the column names: keep them as they are."), _
+        Array("Each sheet is one kind of Global rule. Row 1 holds the column names: keep them as they are."), _
         Array("Add, change or remove rows below row 1. Blank rows are ignored."), _
         Array("Yes/No columns accept Yes or No."), _
         Array("In Word, run ChooseStandardsWorkbook once to point the tools at this file. The tools read it again whenever it changes."), _
@@ -209,12 +209,12 @@ Public Function SKW_MakeStandardsWorkbook(ByVal p As String, ByVal openAfter As 
         Array("DeckFooterText", "", "The footer every slide shows, such as Proprietary - Company Name (Deck Marking Check and Fix)."), _
         Array("DeckMarking", "", "A marking every slide must show somewhere, such as CUI or Proprietary (Deck Marking Check and Fix)."), _
         Array("DeckLanguage", "en-US", "The proofing language for slide text: en-US, en-GB or a number such as 1033 (Deck Language Check and Fix)."), _
-        Array("DeckTableStyle", "", "The team's table style: an id such as {5C22544A-7EE6-4342-B048-85BDC9FD1C3A}, or the name of a style a table in the deck uses (Deck Table Style Check and Fix)."), _
+        Array("DeckTableStyle", "", "The Global table style: an id such as {5C22544A-7EE6-4342-B048-85BDC9FD1C3A}, or the name of a style a table in the deck uses (Deck Table Style Check and Fix)."), _
         Array("DeckExtraColors", "", "Colors allowed besides the theme's, such as #003366; #C00000 (Deck Color Check)."), _
         Array("DeliveryCheckSkip", "", "Checks the Delivery Checks leave out, by their name in the report, such as Colors; Typography; Merged cells."))
     Sheet wb, 2, "Settings", JoinRows(Array( _
         Array("Setting", "Value", "What it does"), _
-        Array("StylePrefix", "", "Styles whose names start with this (for example AA) count as team styles and are allowed."), _
+        Array("StylePrefix", "", "Styles whose names start with this (for example AA) count as Global styles and are allowed."), _
         Array("CaptionStyle", "Caption", "The style captions use."), _
         Array("CaptionInFirstRow", "No", "Yes if your tables carry their caption in the first row instead of above or below."), _
         Array("KeepOnClear", "Bold, Italic, Superscript, Subscript", "Emphasis that is not hand formatting: not reported and kept when clearing. Use None to clear everything."), _
@@ -225,14 +225,14 @@ Public Function SKW_MakeStandardsWorkbook(ByVal p As String, ByVal openAfter As 
         Array("TableLabel", "Table", "The caption label for tables (the SEQ name)."), _
         Array("FigureLabel", "Figure", "The caption label for figures (the SEQ name)."), _
         Array("MaxKeepWithNextChain", "8", "More paragraphs than this in a row set to Keep with next are reported."), _
-        Array("StyleSource", "", "Full path of the team template to bring styles in from. Blank: the document's attached template."), _
+        Array("StyleSource", "", "Full path of the Global template to bring styles in from. Blank: the document's attached template."), _
         Array("AcronymList", "", "Full path of an acronym list exported from the Stationkeeper app (Excel or CSV), read with the Acronyms sheet."), _
         Array("PageLimitTotal", "", "Page limit for the whole document. Blank: no limit."), _
-        Array("BulletStyle", "List Bullet", "The team's bullet list style (Convert to Team List)."), _
-        Array("NumberStyle", "List Number", "The team's numbered list style (Convert to Team List)."), _
-        Array("AcronymListUsedOnly", "Yes", "Insert Acronym List: Yes lists only acronyms used in the document; No lists every team meaning."), _
+        Array("BulletStyle", "List Bullet", "The Global bullet list style (Convert to Global List)."), _
+        Array("NumberStyle", "List Number", "The Global numbered list style (Convert to Global List)."), _
+        Array("AcronymListUsedOnly", "Yes", "Insert Acronym List: Yes lists only acronyms used in the document; No lists every meaning."), _
         Array("DeckMinFontSize", "10", "Smallest text size allowed on slides (Deck Small Text)."), _
-        Array("DeckTemplate", "", "Full path of the team's PowerPoint template (.potx) that decks are checked and conformed against. Blank: the master most slides use."), _
+        Array("DeckTemplate", "", "Full path of the Global PowerPoint template (.potx) that decks are checked and conformed against. Blank: the master most slides use."), _
         Array("DeckFirstSlideNumber", "1", "The number the first slide carries (Deck Slide Number Check and Fix)."), _
         Array("DeckNumberTitleSlide", "No", "Yes: title slides show a number too. No: they do not.")), moreSettings)
     Sheet wb, 3, "Allowed styles", Array( _
@@ -263,8 +263,8 @@ Public Function SKW_MakeStandardsWorkbook(ByVal p As String, ByVal openAfter As 
         Array("Cambria Math", "Yes", "Equations"), Array("Symbol", "Yes", ""))
     Sheet wb, 8, "Acronyms", Array(Array("Acronym", "Definition"), Array("RFP", "Request for Proposal"))
     Sheet wb, 9, "Ignore", Array(Array("Text", "Why"), Array("", ""))
-    Sheet wb, 10, "Dictionaries", Array(Array("Path", "Notes"), Array("", "Full path to a team custom dictionary (.dic)"))
-    Sheet wb, 11, "Style map", Array(Array("From", "To", "Notes"), Array("", "", "Remap Style changes every use of From to To (for example an old style to the team style)"))
+    Sheet wb, 10, "Dictionaries", Array(Array("Path", "Notes"), Array("", "Full path to a Global custom dictionary (.dic)"))
+    Sheet wb, 11, "Style map", Array(Array("From", "To", "Notes"), Array("", "", "Remap Style changes every use of From to To (for example an old style to the Global style)"))
     Sheet wb, 12, "Page limits", Array(Array("Heading", "Max pages", "Notes"), Array("", "", "A top-level heading (or how it starts, for example Volume I) and its page limit"))
     wb.Worksheets(1).Activate
     wb.SaveAs p, 51
@@ -279,7 +279,7 @@ Public Function SKW_MakeStandardsWorkbook(ByVal p As String, ByVal openAfter As 
     SKW_SetStandardsPath p
     SKW_Status ""
     SKW_MakeStandardsWorkbook = "Made " & Mid$(p, InStrRev(p, "\") + 1) & " and pointed the tools at it." & vbCr & vbCr & _
-        "Fill in your team's styles, table types and placeholders, save it, and the tools use it from the next run." & vbCr & _
+        "Fill in the Global styles, table types and placeholders, save it, and the tools use it from the next run." & vbCr & _
         "Share the file with your team: each person runs ChooseStandardsWorkbook once."
     Exit Function
 Fail:
@@ -339,10 +339,10 @@ Public Function SKW_ToolList() As String
     Dim s As String
     s = "{""macros"": ["
     s = s & T("SKW_Setup.MakeStandardsWorkbook", "Make Standards Workbook", "Tools setup", _
-        "Makes a new team standards workbook in Excel (allowed styles, table types, placeholders, settings) with starting values, opens it to fill in, and points the tools at it.", _
+        "Makes a new Global Standards workbook in Excel (allowed styles, table types, placeholders, settings) with starting values, opens it to fill in, and points the tools at it.", _
         "standards, excel, setup, rules", "Template", "Template", "No, it only reports")
     s = s & "," & T("SKW_Setup.ChooseStandardsWorkbook", "Choose Standards Workbook", "Tools setup", _
-        "Points the tools at your team's standards workbook. Each person does this once per template.", _
+        "Points the tools at the Global Standards workbook. Each person does this once per template.", _
         "standards, excel, setup, rules", "Template", "Template", "No, it only reports")
     s = s & "," & T("SKW_Setup.ChooseEffortStandardsWorkbook", "Choose Effort Standards Workbook", "Tools setup", _
         "Lays an effort's or a program's own standards workbook (Effort Standards or Program Standards; the app's older Effort Formatting file too) over the Global Standards. Where it sets a value it wins; a blank keeps the Global value. A workbook that says it is the Global Standards is refused. With none pointed to, the tools use the one found in the folder of the document in front or up to three folders above it. The menu's standards lines do the same.", _
@@ -351,7 +351,7 @@ Public Function SKW_ToolList() As String
         "Asks for a standards workbook and says what is wrong with it in plain words: what it says it is on its Read me tab, each tab the tools know and each tab of your own, a first row without column names, a missing Name column, blank and repeated Names, a Status that is not Approved, Draft or Retired, and merged cells in a list. It names the tab, the row and the reason. The workbook is only read.", _
         "standards, workbook, excel, check, read me, tabs, columns, names, status", "Template", "Template", "No, it only reports")
     s = s & "," & T("SKW_Workbooks.NewWorkbook", "New Workbook", "Tools setup", _
-        "Makes a new, blank standards workbook: the team's Global Standards, one effort's Effort Standards or one program's Program Standards. It has a Read me tab that says what it is, and every tab with all its columns and no rows, under the plain column names. It asks for the kind, the name and the folder, and never writes over a file. Stationkeeper 4.57.0 or later reads the plain names; an older Stationkeeper misreads them.", _
+        "Makes a new, blank standards workbook: the Global Standards, one effort's Effort Standards or one program's Program Standards. It has a Read me tab that says what it is, and every tab with all its columns and no rows, under the plain column names. It asks for the kind, the name and the folder, and never writes over a file. Stationkeeper 4.57.0 or later reads the plain names; an older Stationkeeper misreads them.", _
         "standards, workbook, excel, new, blank, make, effort standards, program standards, global standards, read me, tabs, columns", "Template", "Template", "No: it makes a new file and changes no document")
     s = s & "," & T("SKW_Workbooks.AddReadMeTab", "Add a Read Me Tab", "Tools setup", _
         "Adds a Read me tab to a standards workbook that has none, as its first tab, so the workbook says what it is: Global Standards, Effort Standards or Program Standards, and who it belongs to. Nothing else in the workbook is changed. A workbook that already says what it is is left alone. Close the workbook in Excel first.", _
@@ -384,7 +384,7 @@ Public Function SKW_ToolList() As String
         "Shows the paragraph and character style at the cursor and any formatting applied by hand on top. With several paragraphs selected, makes a report. Changes nothing.", _
         "style, inspect, formatting, what style", "Styles", "Cursor position", "No, it only reports")
     s = s & "," & T("SKW_Styles.NonAllowedStyleReport", "Styles and Fonts Check", "Styles", _
-        "One report of what is off the team's lists: styles used that are not allowed, required styles not used, and every font used with the ones not on the Fonts sheet flagged. Changes nothing.", _
+        "One report of what is off the Global lists: styles used that are not allowed, required styles not used, and every font used with the ones not on the Fonts sheet flagged. Changes nothing.", _
         "styles, fonts, allowed, approved, typeface, audit, required", "Styles", "Whole document", "No, it only reports")
     s = s & "," & T("SKW_Styles.DirectFormattingReport", "Direct Formatting Report", "Styles", _
         "Report of paragraphs whose font or spacing was set by hand instead of by style. Bold, italic, superscript and subscript count as normal emphasis. Changes nothing.", _
@@ -393,7 +393,7 @@ Public Function SKW_ToolList() As String
         "Clears formatting applied by hand in the selected text so it matches its style again. Keeps bold, italic, superscript and subscript, and list numbering. One Ctrl+Z undoes it.", _
         "clear, reset, direct formatting, ctrl+space, ctrl+q", "Styles, Text", "Selection", "Yes")
     s = s & "," & T("SKW_Tables.TableStandardsAudit", "Table Standards Audit", "Tables", _
-        "Report of tables that do not follow the team table types: style, repeating header row, rows breaking across pages, width, floating or nested tables, cell styles and captions. Changes nothing.", _
+        "Report of tables that do not follow the Global table types: style, repeating header row, rows breaking across pages, width, floating or nested tables, cell styles and captions. Changes nothing.", _
         "tables, audit, header row, width, caption, check", "Tables, Captions", "Whole document", "No, it only reports")
     s = s & "," & T("SKW_Layout.SectionMap", "Section Map", "Layout", _
         "Report of every section: first page, orientation, paper, margins, columns, how it starts, whether headers and footers follow the previous section, and page number restarts. Changes nothing.", _
@@ -414,10 +414,10 @@ Public Function SKW_ToolList() As String
         "Sets page numbers to start at 1 at each chapter, or to continue through the whole document, in one action. A chapter starts where a section opens with the chapter heading; sections inside a chapter continue. Reports first, then works on a copy. Number format and chapter numbers are not changed.", _
         "page numbers, restart, start at 1, continue, chapter, sections, pagination, numbering", "Pages and sections, Headers and footers", "Whole document", "No, it reports; the fix works on a copy")
     s = s & "," & T("SKW_Review.BannedPhrasesReview", "Banned Phrases Review", "Technical Edit", _
-        "Finds the team's banned phrases in the selection or the whole body. Ones with a replacement are changed as tracked changes; every finding gets a comment naming the rule. One Ctrl+Z undoes it.", _
+        "Finds the Global banned phrases in the selection or the whole body. Ones with a replacement are changed as tracked changes; every finding gets a comment naming the rule. One Ctrl+Z undoes it.", _
         "banned, phrases, plain language, words, wording, style guide, track", "Text, Comments and tracking", "Selection or whole document", "Yes")
     s = s & "," & T("SKW_Fields.StyleCrossReferences", "Style Cross-References", "Fields", _
-        "Gives every cross-reference in the document the team's cross-reference character style, and sets each one to keep it when fields update. The style's name comes from the Global Standards (Settings: cross_reference_style). Reports first. Tables of contents and figures are left alone. One Ctrl+Z undoes it.", _
+        "Gives every cross-reference in the document the Global cross-reference character style, and sets each one to keep it when fields update. The style's name comes from the Global Standards (Settings: cross_reference_style). Reports first. Tables of contents and figures are left alone. One Ctrl+Z undoes it.", _
         "cross-references, style, character style, ref, fields, see section", "Cross-references, Fields, Styles", "Whole document", "Yes")
     s = s & "," & T("SKW_Tables.AddTableRows", "Add Rows to Table", "Tables", _
         "Adds several empty rows to the table the cursor is in. Says how many rows the table has, asks how many more you need, and puts them at the end or below the cursor's row. The new rows take the look of the row they follow. One Ctrl+Z undoes it.", _
@@ -455,8 +455,8 @@ Public Function SKW_ToolList() As String
     s = s & "," & T("SKW_Captions.CaptionAudit", "Caption Audit", "Tables", _
         "Report of tables and figures without captions, typed caption numbers, wrong labels, captions on the wrong side and repeated captions. Changes nothing.", _
         "captions, figures, tables, numbering, seq", "Captions, Tables, Figures", "Whole document", "No, it only reports")
-    s = s & "," & T("SKW_Styles.ImportTeamStyles", "Import Team Styles", "Styles", _
-        "Brings the team's style definitions in from the team template (or the attached template) and lists which styles changed. One Ctrl+Z undoes it.", _
+    s = s & "," & T("SKW_Styles.ImportTeamStyles", "Import Global Styles", "Styles", _
+        "Brings the Global style definitions in from the Global template (or the attached template) and lists which styles changed. One Ctrl+Z undoes it.", _
         "styles, import, update styles, template, organizer", "Styles", "Whole document", "Yes")
     s = s & "," & T("SKW_Styles.RemapStyle", "Remap Style", "Styles", _
         "A window: pick a style from the ones in the document, see each kind of paragraph in it (not in a list, bulleted or numbered by hand with its level, in a table), and pick from a list what each becomes. Bullets start on the Global Standards' list style for their level. Formatting by hand is kept, kept in part or cleared. Whole document or the selection. One Ctrl+Z undoes each Apply.", _
@@ -471,7 +471,7 @@ Public Function SKW_ToolList() As String
         "Report comparing the table of contents with the headings: headings missing, entries with no heading, page numbers out of date. Changes nothing.", _
         "toc, contents, headings, page numbers", "Fields, Pages and sections", "Whole document", "No, it only reports")
     s = s & "," & T("SKW_Acronyms.AcronymQuickCheck", "Acronym Quick Check (text only)", "Acronyms", _
-        "Report of the acronyms in the typed text: uses, first use in running text, spelled out there or not, and the team meaning (Acronyms sheet or the app's export). Text only: pictures are not scanned; the Stationkeeper app does the full check. Changes nothing.", _
+        "Report of the acronyms in the typed text: uses, first use in running text, spelled out there or not, and the meaning (Acronyms sheet or the app's export). Text only: pictures are not scanned; the Stationkeeper app does the full check. Changes nothing.", _
         "acronyms, abbreviations, first use, define, spelled out", "Acronyms, Text", "Whole document", "No, it only reports")
     s = s & "," & T("SKW_Acronyms.FirstUse", "First Use", "Acronyms", _
         "A window beside the document that goes through the first-use problems the Stationkeeper app found in this volume (Acronyms > First use), in reading order. Fix makes the change now as a tracked change; Leave as it is keeps it; Fix all answered Fix makes the ones answered Fix in the app or here. The answers are one set with the app: an answer given here shows there. Nothing is saved: save the document yourself.", _
@@ -500,11 +500,11 @@ Public Function SKW_ToolList() As String
     s = s & "," & T("SKW_TechEdit.TechnicalEditLists", "Technical Edit Lists", "Technical Edit", _
         "Report of the lists the technical edit tools read: the style sheet's terms, known words, edit rules, keep-together words and proper nouns, each with its count and where it comes from (the linked effort, written by the Stationkeeper app's Style Sheet page, or the Global Standards workbook). Changes nothing.", _
         "style sheet, technical edit, lists, proper nouns, keep together, rules, stationkeeper", "Text", "Whole document", "No, it only reports")
-    s = s & "," & T("SKW_Text.LoadTeamDictionaries", "Load Team Dictionaries", "Tools setup", _
-        "Adds the team's custom dictionaries (Dictionaries sheet) to Word on this PC, so team words are not marked as misspelled.", _
+    s = s & "," & T("SKW_Text.LoadTeamDictionaries", "Load Global Dictionaries", "Tools setup", _
+        "Adds the Global custom dictionaries (Dictionaries sheet) to Word on this PC, so Global words are not marked as misspelled.", _
         "dictionary, spelling, custom dictionary, proofing", "Template", "Template", "No, it changes Word's dictionary list")
     s = s & "," & T("SKW_Layout.PageLimitCounter", "Page Limit Counter", "Layout", _
-        "Report of the pages in each top-level part and the whole document against the team's page limits. Changes nothing.", _
+        "Report of the pages in each top-level part and the whole document against the Global page limits. Changes nothing.", _
         "page limit, page count, volumes, pages", "Pages and sections", "Whole document", "No, it only reports")
     s = s & "," & T("SKW_Layout.GraphicsAudit", "Graphics Audit", "Layout", _
         "Report of every picture, chart and shape: inline or floating, size, too wide, scaled up, no alt text, linked file missing. Changes nothing.", _
@@ -519,7 +519,7 @@ Public Function SKW_ToolList() As String
         "Clears the Styles pane down to what the document uses: lists the unused custom styles to delete and the unused built-in styles to hide (Word does not delete built-in styles), then asks before doing it. One Ctrl+Z undoes it.", _
         "styles, delete, unused, clean, styles pane, hide, purge", "Styles", "Whole document", "Yes, after it asks")
     s = s & "," & T("SKW_Styles.RemoveUnusedCustomStyles", "Remove Unused Custom Styles", "Styles", _
-        "Deletes custom styles nobody uses (not applied, not on the team list, not the base or next style of another). Lists what it deleted. One Ctrl+Z undoes it.", _
+        "Deletes custom styles nobody uses (not applied, not on the Global list, not the base or next style of another). Lists what it deleted. One Ctrl+Z undoes it.", _
         "styles, cleanup, unused, delete styles", "Styles", "Whole document", "Yes")
     s = s & "," & T("SKW_Utils.UnlinkFieldsSelection", "Unlink Fields (Selection)", "Fields", _
         "Turns the fields in the selected text into plain text, so they never update again. Tables of contents and indexes stay fields. One Ctrl+Z undoes it.", _
@@ -527,8 +527,8 @@ Public Function SKW_ToolList() As String
     s = s & "," & T("SKW_Utils.LockFieldsSelection", "Lock or Unlock Fields (Selection)", "Fields", _
         "Locks the fields in the selected text so updating fields leaves them as they are. When every field there is already locked, it unlocks them. One Ctrl+Z undoes it.", _
         "lock, fields, freeze, ctrl+f11", "Fields", "Selection", "Yes")
-    s = s & "," & T("SKW_Utils.ConvertToTeamList", "Convert to Team List", "Lists", _
-        "Turns selected paragraphs that start with a typed bullet or number into the team list styles and takes the typed marker out. One Ctrl+Z undoes it.", _
+    s = s & "," & T("SKW_Utils.ConvertToTeamList", "Convert to Global List", "Lists", _
+        "Turns selected paragraphs that start with a typed bullet or number into the Global list styles and takes the typed marker out. One Ctrl+Z undoes it.", _
         "lists, bullets, numbering, convert, typed", "Lists", "Selection", "Yes")
     s = s & "," & T("SKW_Utils.FitAllTables", "Fit All Tables", "Tables", _
         "Fits every table wider than the margins to the page width (or only the tables in the selection). One Ctrl+Z undoes it.", _
@@ -540,7 +540,7 @@ Public Function SKW_ToolList() As String
         "Sets Ctrl+Alt+Shift shortcuts for the most used tools in this template, leaving keys already in use alone.", _
         "shortcuts, keyboard, keys", "Template", "Template", "It changes the template")
     s = s & "," & T("SKW_Utils.InsertAcronymList", "Insert Acronym List", "Acronyms", _
-        "Inserts an Acronym and Definition table at the cursor: the acronyms used in this document that have a team meaning, A to Z. One Ctrl+Z undoes it.", _
+        "Inserts an Acronym and Definition table at the cursor: the acronyms used in this document that have a meaning, A to Z. One Ctrl+Z undoes it.", _
         "acronyms, list, table, insert, glossary", "Acronyms", "Cursor position", "Yes")
     s = s & "," & T("SKW_Utils.ResetParagraphToStyle", "Reset Paragraph to Style", "Styles", _
         "Puts the paragraph at the cursor or the selected paragraphs back to their style, removing all formatting set by hand. One Ctrl+Z undoes it.", _
@@ -549,7 +549,7 @@ Public Function SKW_ToolList() As String
         "Report of speaker notes, comments, hidden slides and placeholder text in the deck open in PowerPoint. Changes nothing.", _
         "powerpoint, deck, notes, comments, hidden slides, placeholders, delivery", "Comments and tracking, Text", "Whole document", "No, it only reports")
     s = s & "," & T("SKP_Deck.DeckBannedPhrases", "Deck Banned Phrases", "PowerPoint", _
-        "Report of the team's banned phrases in the deck. When it finds any, it offers to fix a copy: phrases with a replacement are replaced and each changed slide gets a comment. The open deck is not changed.", _
+        "Report of the Global banned phrases in the deck. When it finds any, it offers to fix a copy: phrases with a replacement are replaced and each changed slide gets a comment. The open deck is not changed.", _
         "powerpoint, deck, banned, phrases, plain language", "Text", "Whole document", "No, it reports; a fix goes to a copy")
     s = s & "," & T("SKP_Deck.DeckAcronymCheck", "Deck Acronym Check (text only)", "PowerPoint", _
         "Report of the acronyms in the deck's text and whether each is spelled out. When some are not, it offers to fix a copy: each is spelled out at its first use in body text, with a slide comment. The open deck is not changed.", _
@@ -558,7 +558,7 @@ Public Function SKW_ToolList() As String
         "Report of every font in the deck (slides, notes, masters, layouts, SmartArt), flagging ones not on the Fonts sheet. When it finds any, it offers to fix a copy: that text goes back to the theme fonts. The open deck is not changed.", _
         "powerpoint, deck, fonts", "Text", "Whole document", "No, it reports; a fix goes to a copy")
     s = s & "," & T("SKP_Deck.DeckSmallText", "Deck Small Text", "PowerPoint", _
-        "Report of slide text smaller than the team minimum (DeckMinFontSize). Changes nothing.", _
+        "Report of slide text smaller than the Global minimum (DeckMinFontSize). Changes nothing.", _
         "powerpoint, deck, font size, readability", "Text", "Whole document", "No, it only reports")
     s = s & "," & T("SKP_Deck.DeckAltTextAudit", "Deck Alt Text Audit", "PowerPoint", _
         "Report of pictures, charts, SmartArt, groups and media in the open deck without alt text. Changes nothing.", _
@@ -579,7 +579,7 @@ Public Function SKW_ToolList() As String
         "Lists every picture, video, audio, chart, SmartArt, icon and embedded or linked object in the open deck by slide. Rename them (the Selection Pane shows the names), name them from their alt text, and jump to them.", _
         "powerpoint, deck, media, pictures, video, audio, rename, selection pane, images", "Figures", "Whole document", "Only shape names, when you rename")
     s = s & "," & T("SKP_Fix.DeckTemplateCheck", "Deck Template Check", "PowerPoint", _
-        "Report of every master and layout against the team template: pasted-in copies, foreign masters, unused ones, missing template layouts. When it finds any, it offers to fix a copy: move slides onto the template layouts and remove what is unused, or only remove unused layouts. The open deck is not changed.", _
+        "Report of every master and layout against the Global template: pasted-in copies, foreign masters, unused ones, missing template layouts. When it finds any, it offers to fix a copy: move slides onto the template layouts and remove what is unused, or only remove unused layouts. The open deck is not changed.", _
         "powerpoint, deck, master, layouts, template, bloat, pasted slides", "Whole document", "Whole document", "No, it reports; a fix goes to a copy")
     s = s & "," & T("SKP_Fix.DeckOverlapCheck", "Deck Overlap Check", "PowerPoint", _
         "Report of slide content covering template elements (slide number, footer, date, marking banner, logos, title area), plus a copy with each overlap outlined in red. The open deck is not changed.", _
@@ -588,7 +588,7 @@ Public Function SKW_ToolList() As String
         "Report of slides with no number, layouts with no number placeholder, numbers typed as text and numbers moved or restyled. When it finds any, it offers to fix a copy. The open deck is not changed.", _
         "powerpoint, deck, slide numbers, page numbers, footer", "Page numbers", "Whole document", "No, it reports; a fix goes to a copy")
     s = s & "," & T("SKP_Tidy.DeckMarkingCheck", "Deck Marking Check", "PowerPoint", _
-        "Report of slides without the team footer (DeckFooterText) or the marking (DeckMarking, such as CUI or Proprietary). When some lack the footer, it offers to fix a copy: the team footer goes on every slide. The open deck is not changed.", _
+        "Report of slides without the Global footer (DeckFooterText) or the marking (DeckMarking, such as CUI or Proprietary). When some lack the footer, it offers to fix a copy: the team footer goes on every slide. The open deck is not changed.", _
         "powerpoint, deck, marking, cui, proprietary, footer, banner, classification", "Headers and footers", "Whole document", "No, it reports; a fix goes to a copy")
     s = s & "," & T("SKP_Tidy.DeckTextOverflowCheck", "Deck Text Overflow Check", "PowerPoint", _
         "Report of text running past the bottom of its box or off the slide, and tables running off the slide. Changes nothing.", _
@@ -603,13 +603,13 @@ Public Function SKW_ToolList() As String
         "Report of fill, line and text colors that are not the theme colors (or DeckExtraColors), with the nearest theme color. Changes nothing.", _
         "powerpoint, deck, colors, theme, brand, palette", "Whole document", "Whole document", "No, it only reports")
     s = s & "," & T("SKP_Tidy.DeckLanguageCheck", "Deck Language Check", "PowerPoint", _
-        "Report of text marked with a proofing language other than the team language (DeckLanguage, en-US by default). When it finds any, it offers to fix a copy. The open deck is not changed.", _
+        "Report of text marked with a proofing language other than the Global language (DeckLanguage, en-US by default). When it finds any, it offers to fix a copy. The open deck is not changed.", _
         "powerpoint, deck, language, proofing, spelling, dictionary", "Text", "Whole document", "No, it reports; a fix goes to a copy")
     s = s & "," & T("SKP_Tidy.DeckLinksCheck", "Deck Links Check", "PowerPoint", _
         "Report of linked pictures, objects and media, hyperlinks and embedded objects: missing files, links into one computer or someone's own folders, embedded files carrying their data. Changes nothing.", _
         "powerpoint, deck, links, hyperlinks, embedded, ole, broken, delivery", "Whole document", "Whole document", "No, it only reports")
     s = s & "," & T("SKP_Tidy.DeckTableStyleCheck", "Deck Table Style Check", "PowerPoint", _
-        "Report of tables not in the team table style (DeckTableStyle) and tables with no header row. When some are off style, it offers to fix a copy. The open deck is not changed.", _
+        "Report of tables not in the Global table style (DeckTableStyle) and tables with no header row. When some are off style, it offers to fix a copy. The open deck is not changed.", _
         "powerpoint, deck, tables, table style, header row", "Tables", "Whole document", "No, it reports; a fix goes to a copy")
     s = s & "," & T("SKW_Review.DeliveryCheck", "Delivery Check", "Before delivery", _
         "Runs the document's checks in one go and makes one report: leftovers, broken references, tables of contents, styles, fonts, direct formatting, tables, captions, pagination, page limits, graphics, typed lists, acronyms and typography. Leave checks out with the DeliveryCheckSkip setting. Changes nothing.", _

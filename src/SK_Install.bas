@@ -1,6 +1,6 @@
 Attribute VB_Name = "SK_Install"
 ' =====================================================================
-' Stationkeeper Macros kit installer 1.44.0
+' Stationkeeper Macros kit installer 1.49.0
 ' Lives only in "Stationkeeper Macros Kit.dotm". It copies the menu and
 ' the admin into a template you pick, with Word's Organizer. No VBA
 ' editor needed. Your own macros are not touched.
@@ -160,7 +160,7 @@ Public Function SK_InstallToolsInto(ByVal target As String, Optional ByVal backu
         ItemCount(TOOL_ITEMS) & ")." & vbCr & vbCr & _
         "Open that template: with Stationkeeper Macros installed, the tools appear in the menu already described " & _
         "(save once in the admin to keep them). Without it, run them from View > Macros." & vbCr & _
-        "Then run MakeStandardsWorkbook or ChooseStandardsWorkbook to set your team's rules." & _
+        "Then run MakeStandardsWorkbook or ChooseStandardsWorkbook to set the Global Standards." & _
         IIf(Len(bak) > 0, vbCr & vbCr & "Backup of the template before the change:" & vbCr & bak, "")
 End Function
 

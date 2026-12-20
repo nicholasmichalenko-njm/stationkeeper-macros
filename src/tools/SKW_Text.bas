@@ -2,7 +2,7 @@ Attribute VB_Name = "SKW_Text"
 ' =====================================================================
 ' Stationkeeper Tools: text and proofing.
 '   TypographySweep          report: double spaces, straight quotes, double hyphens and more
-'   LoadTeamDictionaries     adds the team's custom dictionaries to Word
+'   LoadTeamDictionaries     adds the Global custom dictionaries to Word
 ' =====================================================================
 Option Explicit
 
@@ -11,7 +11,7 @@ Public Sub TypographySweep()
     SKW_Show SKW_TypographySweep()
 End Sub
 
-' Adds the team's custom dictionaries (Dictionaries sheet of the standards workbook) to Word's list on this PC, so team words are not marked as misspelled. Changes Word's settings, not the document.
+' Adds the Global custom dictionaries (Dictionaries sheet of the standards workbook) to Word's list on this PC, so Global words are not marked as misspelled. Changes Word's settings, not the document.
 Public Sub LoadTeamDictionaries()
     SKW_Say SKW_LoadTeamDictionaries()
 End Sub
@@ -81,7 +81,7 @@ Public Function SKW_LoadTeamDictionaries() As String
             End If
         End If
     Next
-    SKW_LoadTeamDictionaries = "Team dictionaries: " & added & " added, " & had & " already in Word." & _
+    SKW_LoadTeamDictionaries = "Global dictionaries: " & added & " added, " & had & " already in Word." & _
         IIf(Len(missing) > 0, vbCr & "Not found or not added:" & missing, "") & vbCr & _
         "Word checks spelling against them from now on, on this PC. (File > Options > Proofing > Custom Dictionaries lists them.)"
 End Function
