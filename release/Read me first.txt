@@ -1,4 +1,4 @@
-STATIONKEEPER MACROS 1.44.0
+STATIONKEEPER MACROS 1.47.0
 A menu and a bookshelf for the macros in a Word template. It never edits your code.
 
 1. TRY IT ON A COPY OF YOUR TEMPLATE FIRST.
@@ -80,6 +80,12 @@ STATIONKEEPER TOOLS (checks and fixes for Word documents)
    - 1.5.0 adds checks and fixes for acronyms at first use, the footer and marking (CUI),
      text that does not fit, titles that moved, pictures, colors, proofing language, links
      and table style. Fill in DeckFooterText, DeckMarking and DeckTableStyle on Settings.
+
+FIRST USE: ACCEPT OR DENY (1.47.0)
+   Goes with Stationkeeper 4.250.0. The First Use window's buttons are
+   Accept and Deny (were Fix and Leave as it is), and Make all accepted
+   (was Fix all answered Fix). A term used but never spelled out in the
+   volume says Missing first use.
 
 FIRST USE TIGHTENED (1.44.0)
    Goes with Stationkeeper 4.232.0. The First Use window shows two new
