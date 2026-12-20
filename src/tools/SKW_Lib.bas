@@ -424,7 +424,8 @@ Public Function SKW_ReportFor(ByVal title As String, ByVal intro As String, ByVa
         "<h1>" & SKW_Html(title) & "</h1><p>" & IIf(Len(sourceName) > 0, "File: ", "Document: ") & SKW_Html(srcName) & " &nbsp; " & Format$(Now, "yyyy-mm-dd hh:nn") & _
         " &nbsp; " & SKW_Html(SKW_StdNote()) & IIf(Len(SKW_StdChanged()) > 0, " &nbsp; (" & SKW_Html(SKW_StdChanged()) & ")", "") & "</p>"
     ' 1.51.0 (RF1): every run names the effort's rules set for the effort, before its results
-    If Len(SKW_EffortSetRules()) > 0 Then h = h & "<p><b>" & SKW_Html(SKW_EffortSetRules()) & "</b></p>"
+    one = SKW_EffortSetRules()
+    If Len(one) > 0 Then h = h & "<p><b>" & SKW_Html(one) & "</b></p>"
     h = h & "<p>" & SKW_Html(intro) & "</p>"
     If rows.Count > 0 Then
         h = h & "<table><thead><tr>"
