@@ -5,7 +5,7 @@ Attribute VB_Name = "SKW_Fields"
 '   FindBrokenReferences     report: references, links and included files that are broken
 '   FieldCodeReport          report: every field with its code and result
 '   StyleCrossReferences     gives every cross-reference the team's character style, and makes it hold
-'   ApplyCrossReferenceFixes 1.47.0: the cross-reference fixes accepted in the app's Copy Review, applied (tracked)
+'   ApplyCrossReferenceFixes 1.48.0: the cross-reference fixes accepted in the app's Copy Review, applied (tracked)
 ' Each macro calls a SKW_ function that does the work and returns a summary.
 ' =====================================================================
 Option Explicit
@@ -423,7 +423,7 @@ Public Sub StyleCrossReferences()
 End Sub
 
 ' =====================================================================
-' 1.47.0 (M-XR, with Stationkeeper 4.253.0 XR1 to XR3; claude/stationkeeper-cross-references-direction.md, his pick of
+' 1.48.0 (M-XR, with Stationkeeper 4.253.0 XR1 to XR3; claude/stationkeeper-cross-references-direction.md, his pick of
 ' 2026-12-20 "Technical Editing, a Copy Review check"): Apply Cross-reference Fixes. The app's Copy Review finds every
 ' cross-reference; the ones accepted there are written, when the edited copy is made, to
 ' <effort's folder>\Stationkeeper Data\xref_fixes.json (or a Stationkeeper Data folder beside the draft with no effort):

@@ -4315,10 +4315,10 @@ Bad:
     d.Close SaveChanges:=0
 End Function
 
-' 1.47.0 (M-XR, app 4.253.0 XR3): Apply Cross-reference Fixes on a fictional Kestrel draft saved in an effort folder with
+' 1.48.0 (M-XR, app 4.253.0 XR3): Apply Cross-reference Fixes on a fictional Kestrel draft saved in an effort folder with
 ' the app's xref_fixes.json: a broken reference pointed at a heading (Word's own cross-reference, as text), a typed
 ' "Figure 1" linked to its caption, a typed section number skipped (the headings have no number), a gone sentence skipped.
-Public Function TW_XRef147(ByVal arg As String) As String
+Public Function TW_XRef148(ByVal arg As String) As String
     Dim s As String, stage As String, fso As Object, eff As String, d As Object, r As Object, j As String, f As Object
     Dim prevLink As String, out As String, refs As String, q As String
     SKW_Quiet = True
@@ -4382,10 +4382,10 @@ Public Function TW_XRef147(ByVal arg As String) As String
     s = s & " ## p6=[" & Replace(d.Paragraphs(6).Range.Text, vbCr, "") & "]"
     d.Close SaveChanges:=0
     SK_SetLinkFolder prevLink
-    TW_XRef147 = s
+    TW_XRef148 = s
     Exit Function
 Bad:
-    TW_XRef147 = s & " ## ERROR at " & stage & ": " & Err.Number & " " & Err.Description
+    TW_XRef148 = s & " ## ERROR at " & stage & ": " & Err.Number & " " & Err.Description
     On Error Resume Next
     SK_SetLinkFolder prevLink
     d.Close SaveChanges:=0
