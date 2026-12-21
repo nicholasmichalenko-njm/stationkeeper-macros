@@ -2,7 +2,7 @@
 ' Stationkeeper Tools: Fix Dashes and Numbers (1.50.0, TE5 and TE6 of claude/stationkeeper-technical-editing-direction.md)
 ' A window beside the document, built as Keep Together's is. It opens on a scan and changes nothing until Fix. All,
 ' then one line per group the scan found (break dashes, number ranges, e.g. and quotes and US, prefixes, -ly words and
-' compounds, unit symbols, numbers before units, data rates), each with its tick and its count; Items opens a group in
+' compounds, unit symbols, numbers before units, data rates, unit powers (1.54.0)), each with its tick and its count; Items opens a group in
 ' the list below, one row per place (the words as written, page, the words around them and the fix), and Show takes the
 ' document there. Nothing is ticked at the start. Fix makes the ticked changes as plain edits, in one Undo step. The
 ' work is in SKW_TeFix; the controls are built in code, so this form needs no designer.
@@ -18,6 +18,7 @@ Private WithEvents chkG5 As MSForms.CheckBox
 Private WithEvents chkG6 As MSForms.CheckBox
 Private WithEvents chkG7 As MSForms.CheckBox
 Private WithEvents chkG8 As MSForms.CheckBox
+Private WithEvents chkG9 As MSForms.CheckBox
 Private WithEvents btnG1 As MSForms.CommandButton
 Private WithEvents btnG2 As MSForms.CommandButton
 Private WithEvents btnG3 As MSForms.CommandButton
@@ -26,6 +27,7 @@ Private WithEvents btnG5 As MSForms.CommandButton
 Private WithEvents btnG6 As MSForms.CommandButton
 Private WithEvents btnG7 As MSForms.CommandButton
 Private WithEvents btnG8 As MSForms.CommandButton
+Private WithEvents btnG9 As MSForms.CommandButton
 Private WithEvents lstItems As MSForms.ListBox
 Private WithEvents btnShow As MSForms.CommandButton
 Private WithEvents btnJoin As MSForms.CommandButton
@@ -33,7 +35,7 @@ Private WithEvents btnClose As MSForms.CommandButton
 Private lblNone As MSForms.Label
 Private lblList As MSForms.Label
 Private lblStatus As MSForms.Label
-Private mRowGrp(1 To 8) As String     ' which group each line shows
+Private mRowGrp(1 To 9) As String     ' which group each line shows
 Private mOpen As String               ' the group open in the list
 Private mBusy As Boolean
 
@@ -82,6 +84,7 @@ Private Function Chk(ByVal i As Long) As MSForms.CheckBox
         Case 6: Set Chk = chkG6
         Case 7: Set Chk = chkG7
         Case 8: Set Chk = chkG8
+        Case 9: Set Chk = chkG9
     End Select
 End Function
 
@@ -95,6 +98,7 @@ Private Function Btn(ByVal i As Long) As MSForms.CommandButton
         Case 6: Set Btn = btnG6
         Case 7: Set Btn = btnG7
         Case 8: Set Btn = btnG8
+        Case 9: Set Btn = btnG9
     End Select
 End Function
 
@@ -103,7 +107,7 @@ Private Sub UserForm_Initialize()
     mBusy = True
     Me.Caption = "Fix Dashes and Numbers"
     Me.Width = 540
-    Me.Height = 510
+    Me.Height = 532
     Me.BackColor = &HFFFFFF
     Set chkAll = AddChk("chkAll", 10, 10, 200)
     chkAll.Caption = "All"
@@ -117,8 +121,9 @@ Private Sub UserForm_Initialize()
     Set chkG6 = AddChk("chkG6", 24, y, 420): Set btnG6 = AddBtn("btnG6", "Items", 450, y - 3, 64): y = y + 22
     Set chkG7 = AddChk("chkG7", 24, y, 420): Set btnG7 = AddBtn("btnG7", "Items", 450, y - 3, 64): y = y + 22
     Set chkG8 = AddChk("chkG8", 24, y, 420): Set btnG8 = AddBtn("btnG8", "Items", 450, y - 3, 64): y = y + 22
+    Set chkG9 = AddChk("chkG9", 24, y, 420): Set btnG9 = AddBtn("btnG9", "Items", 450, y - 3, 64): y = y + 22
     y = y + 4
-    For i = 1 To 8
+    For i = 1 To 9
         Btn(i).ControlTipText = "Lists this group's places below, each with its own tick and its fix"
     Next
     Set lblList = AddLabel("lblList", 10, y, 500, 14)
@@ -150,7 +155,7 @@ End Sub
 Private Sub Refresh(Optional ByVal keepList As Boolean = False)
     Dim lines As Variant, i As Long, a As Variant, st As Long, rows As String, r As Variant, b As Variant, n As Long, allSt As Long
     mBusy = True
-    For i = 1 To 8
+    For i = 1 To 9
         Chk(i).Visible = False: Btn(i).Visible = False: mRowGrp(i) = ""
     Next
     lines = Split(SKW_TfGroups(), vbLf)
@@ -250,6 +255,10 @@ Private Sub chkG8_Click()
     GroupClick 8
 End Sub
 
+Private Sub chkG9_Click()
+    GroupClick 9
+End Sub
+
 Private Sub OpenGroup(ByVal i As Long)
     If Len(mRowGrp(i)) = 0 Then Exit Sub
     mOpen = mRowGrp(i)
@@ -288,12 +297,16 @@ Private Sub btnG8_Click()
     OpenGroup 8
 End Sub
 
+Private Sub btnG9_Click()
+    OpenGroup 9
+End Sub
+
 ' All: ticks every group, or clears everything when every group was ticked.
 Private Sub chkAll_Click()
     Dim i As Long, allOn As Boolean
     If mBusy Then Exit Sub
     allOn = True
-    For i = 1 To 8
+    For i = 1 To 9
         If Len(mRowGrp(i)) > 0 Then
             If SKW_TfGroupState(mRowGrp(i)) <> 2 Then allOn = False
         End If
@@ -332,7 +345,7 @@ End Sub
 Public Function TestState() As String
     Dim i As Long, s As String, v As Variant
     s = "all=" & IIf(chkAll.Visible, IIf(IsNull(chkAll.Value), "some", chkAll.Value), "hidden") & " groups="
-    For i = 1 To 8
+    For i = 1 To 9
         If Chk(i).Visible Then
             v = Chk(i).Value
             s = s & "[" & Chk(i).Caption & " = " & IIf(IsNull(v), "some", v) & "]"

@@ -1,4 +1,4 @@
-STATIONKEEPER MACROS 1.53.0
+STATIONKEEPER MACROS 1.54.0
 A menu and a bookshelf for the macros in a Word template. It never edits your code.
 
 1. TRY IT ON A COPY OF YOUR TEMPLATE FIRST.
@@ -92,6 +92,12 @@ CAPTURES GO TO THE EFFORT ONLY (1.52.0)
    Technical Edit; the Lists category is gone. When you update a template,
    a Stationkeeper Tools row that still holds an older release's title or
    category takes the new one; rows an admin changed by hand stay.
+
+UNIT POWERS (1.54.0)
+   Goes with Stationkeeper 4.279.0. Fix Dashes and Numbers has a Unit
+   powers group: in^3, m^2, ft^2 and s^-1 lose the ^ and the power is set
+   superscript (Font > Superscript), in tables and headings too. x^2 in
+   math is left alone. One Ctrl+Z puts them back.
 
 WRONG FORMS WITH A CARET (1.53.0)
    Mark Wrong Forms now finds a Never write form that has a ^ in it, such

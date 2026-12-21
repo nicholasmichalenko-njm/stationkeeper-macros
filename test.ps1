@@ -1291,6 +1291,11 @@ try {
             Write-Output "WRONGFORMSCARET153: $tc"
             Check '1.53.0: in^3 and m^2 are found as written, cm^2 is not m^2, the right in3 is not marked' (($tc -match '^places=\[in\^3>True\]\[m\^2>True\] read=2') -and ($tc -notmatch 'ERROR')) $tc
             Check '1.53.0: Mark Wrong Forms comments both, changes no text' (($tc -match '## mark: Marked 2 place\(s\) with a comment: in\^3 \(1\), m\^2 \(1\)\. The text was not changed\.') -and ($tc -match '## comments=2 revs=0 scopes=\[in\^3\]\[m\^2\] text=True')) $tc
+            # 1.54.0 (M-UP, with Stationkeeper 4.279.0): Fix Dashes and Numbers' Unit powers group sets the power superscript.
+            $up = RunW $word 'SKW_Test.TW_UnitPowers154'
+            Write-Output "UNITPOWERS154: $up"
+            Check '1.54.0 (M-UP): Unit powers lists in^3, s^-1 and a table''s ft^2; x^2 and m^ 2 are left alone' (($up -match 'upow\|Unit powers \(3\)\|3\|0') -and ($up -notmatch 'ERROR')) $up
+            Check '1.54.0 (M-UP): Fix drops the ^ and sets the power superscript, as plain edits; one Undo puts them back' (($up -match '## fix: Fixed 3 place\(s\): Unit powers 3, as plain edits\.') -and ($up -match 'holds 40 in3 of fuel at 3 s-1\. Solve x\^2 \+ 1 and m\^ 2\.') -and ($up -match 'Bay 5 ft2') -and ($up -match '## sup=\[in=False,3=True\]\[-1=True\]\[ft2=True\]') -and ($up -match '## undone=True')) $up
             [void](TR1 $word 'T_SkLink' '')
             $rn = RunW $word 'SKW_Test.TW_RulesSetNone151'
             Check '1.51.0 (RF1): with no effort linked, a run names nothing' ($rn -eq 'note=[] say=Done.') $rn

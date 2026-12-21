@@ -10,17 +10,22 @@ Attribute VB_Name = "SKW_TeFix"
 '                        dash Rules says), number ranges (an en dash; from 10 to 20), e.g. and i.e. with a comma, periods
 '                        and commas inside quotation marks and US or U.S. as Rules allows, prefixes closed up (non-linear
 '                        to nonlinear), -ly words and compounds (highly reliable; real-time data, data in real time), unit
-'                        symbols (KHZ to kHz, kgs to kg), numbers before units (five kg to 5 kg) and data rates. Nothing is
-'                        ticked at the start. Tick and press Fix: the changes are plain edits in one Undo step.
+'                        symbols (KHZ to kHz, kgs to kg), numbers before units (five kg to 5 kg), data rates and unit
+'                        powers (1.54.0: in^3 loses the ^ and the 3 is set superscript). Nothing is ticked at the start. Tick and press Fix: the changes are plain edits in one Undo step.
 ' The same rules as the app (techlater.py and techforms.py). The values come from the Rules tab the linked effort carries
 ' (dash_break, us_form, prefix_closed, data_rate), or the Global Standards workbook's Rules tab, else Chicago's. A rule
 ' that is not in use (a customer exception on Rules) is left out. Identifiers such as FAR 52.212-4 are never changed.
-' The body, footnotes and endnotes are read; headings, tables and tables of contents are left alone.
+' The body, footnotes and endnotes are read; headings, tables and tables of contents are left alone, except for unit
+' powers, which are fixed in tables and headings too (units are written in spec tables), as the app's Copy Review does.
+' Unit powers (1.54.0, M-UP of the direction's "Unit powers written with a caret", with Stationkeeper 4.279.0; his cards of
+' 2026-12-21 16:42 MT "After a unit only" and 16:43 MT "Superscript formatting"): a unit symbol, ^ and a whole number
+' (a minus sign allowed), no space: in^3, m^2, ft^2, s^-1. x^2 is left alone. Fix drops the ^ and sets the power
+' superscript (Font > Superscript), not the raised-3 character.
 ' The window (frmSKWTeFix) calls the functions here; the tests call them too.
 ' =====================================================================
 Option Explicit
 
-Private Const GROUPS As String = "dash|range|punct|pref|comp|usym|unum|rate"
+Private Const GROUPS As String = "dash|range|punct|pref|comp|usym|unum|rate|upow"
 Private Const PREFIXES As String = "anti|bi|co|counter|extra|hyper|infra|inter|intra|macro|micro|mini|multi|non|over|post|pre|pseudo|re|semi|sub|super|trans|ultra|un|under"
 Private Const HYPHEN_MODE As String = "non|multi|anti|semi|pseudo|ultra"
 Private Const OTHER_WORD As String = "|re-cover|re-sign|re-create|re-form|re-press|re-collect|re-count|re-lease|re-mark|re-serve|re-sort|re-treat|re-solve|re-act|re-strain|re-dress|re-cord|re-store|co-op|un-ionized|re-pair|re-present|re-search|re-tire|re-turn|re-fuse|"
@@ -32,6 +37,7 @@ Private Const IDENT As String = "(?:\b(?:FAR|DFARS|MIL|STD|DoD[DI]?|DOD[DI]?|No\
 Private Const UNITS_AFTER As String = "^\s*(?:%|percent\b|kg\b|g\b|km\b|cm\b|mm\b|m\b|mi\b|ft\b|lb\b|V\b|kV\b|W\b|kW\b|MW\b|A\b|Hz\b|kHz\b|MHz\b|GHz\b|dB\b|dBm\b|s\b|ms\b|min\b|h\b|hr\b|hrs\b|K\b|Mbps\b|Gbps\b|kbps\b|MB\b|GB\b|TB\b|psi\b|days?\b|weeks?\b|months?\b|years?\b|hours?\b|minutes?\b|seconds?\b)"
 Private Const RANGE_BEFORE As String = "\b(?:pages?|pp?\.|ages?|years?|days?|weeks?|months?|hours?|steps?|levels?|items?|paragraphs?|chapters?|sections?|figures?|tables?|FY|CY|Q)\s*$"
 Private Const CAPS_SYMBOLS As String = "|KHZ|MHZ|GHZ|THZ|HZ|KG|KWH|MBPS|GBPS|KBPS|DBM|DBI|DBW|KPA|MPA|"
+Private Const POWER_UNITS As String = "kHz|MHz|GHz|THz|Hz|kWh|dBm|dBi|dBW|dB|kPa|MPa|Pa|Mbps|Gbps|kbps|kg|km|cm|mm|ms|in|ft|yd|mi|lb|kW|kV|m|s|h|W|V"
 Private Const SPELLED As String = "one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|fifty|hundred"
 
 Private mItems As Collection        ' each a Dictionary: key, grp, text, fix, words, story, at, page, ticked
@@ -50,6 +56,7 @@ Public Function SKW_TfGroupName(ByVal grp As String) As String
         Case "usym": SKW_TfGroupName = "Unit symbols"
         Case "unum": SKW_TfGroupName = "Numbers before units"
         Case "rate": SKW_TfGroupName = "Data rates"
+        Case "upow": SKW_TfGroupName = "Unit powers"
     End Select
 End Function
 
@@ -121,7 +128,7 @@ End Function
 ' One change: the text at (story, base + at, n) becomes fix. Skipped when any of its characters is in an item already or
 ' the document's text there is not what was read.
 Private Sub AddFix(ByVal grp As String, ByVal sIdx As Long, ByVal base As Long, ByVal t As String, ByVal at As Long, _
-                   ByVal n As Long, ByVal fixTo As String, Optional ByVal note As String = "")
+                   ByVal n As Long, ByVal fixTo As String, Optional ByVal note As String = "", Optional ByVal supFrom As Long = -1)
     Dim i As Long, r As Object, x As Object, span As String
     If n <= 0 Then Exit Sub
     span = Mid$(t, at + 1, n)
@@ -147,6 +154,7 @@ Private Sub AddFix(ByVal grp As String, ByVal sIdx As Long, ByVal base As Long, 
     x("story") = sIdx: x("at") = base + at
     x("page") = ""
     x("ticked") = False
+    x("sup") = supFrom                 ' 1.54.0: the fix's characters from here on are set superscript
     mItems.Add x
 End Sub
 
@@ -406,6 +414,17 @@ Private Sub Units(ByVal sIdx As Long, ByVal base As Long, ByVal t As String, ByV
     End If
 End Sub
 
+' 1.54.0 (M-UP): a unit's power written with ^ (in^3, s^-1): the ^ goes and the power is set superscript at Fix.
+Private Sub UnitPowers(ByVal sIdx As Long, ByVal base As Long, ByVal t As String)
+    Dim m As Object, a As Long, pw As String
+    For Each m In Rx("(^|[^A-Za-z_^])(" & POWER_UNITS & ")\^([-" & ChrW(8722) & "]?\d+)(?![A-Za-z0-9_^]|\.\d)").Execute(t)
+        a = m.FirstIndex + Len(m.SubMatches(0))
+        pw = Replace(m.SubMatches(2), ChrW(8722), "-")
+        AddFix "upow", sIdx, base, t, a, Len(m.SubMatches(1)) + 1 + Len(m.SubMatches(2)), m.SubMatches(1) & pw, _
+               pw & " set superscript", Len(m.SubMatches(1))
+    Next
+End Sub
+
 ' The form to flag in this document (the one Rules does not allow, or with both allowed the one used less), "" for none.
 Private Function Minor(ByVal forms As String, ByVal a As String, ByVal b As String, ByVal na As Long, ByVal nb As Long) As String
     If NForms(forms) <= 1 Then
@@ -422,7 +441,7 @@ End Function
 ' Reads the body, footnotes and endnotes. Returns a line for the window.
 Public Function SKW_TfScan() As String
     Dim st As Object, p As Object, t As String, sIdx As Long, txt As String, usMinor As String, rateMinor As String
-    Dim dashWay As String, prefWay As String
+    Dim dashWay As String, prefWay As String, doPow As Boolean
     If Documents.Count = 0 Then SKW_TfScan = "Open a document first.": Exit Function
     Set mDoc = ActiveDocument
     Set mItems = New Collection
@@ -431,6 +450,7 @@ Public Function SKW_TfScan() As String
     ReadKept
     dashWay = SKW_TeRuleValue("dash_break", "Closed em dash")
     prefWay = SKW_TeRuleValue("prefix_closed", "Closed")
+    doPow = SKW_TeRuleOn("unit_power")
     txt = mDoc.Content.Text
     If SKW_TeRuleOn("us_form") Then
         usMinor = Minor(SKW_TeForms(SKW_TeRuleValue("us_form", "US")), "US", "U.S.", Hits("(^|[^\w.])US(?![\w.])", txt), _
@@ -446,6 +466,9 @@ Public Function SKW_TfScan() As String
             mStories.Add st
             sIdx = mStories.Count
             For Each p In st.Paragraphs
+                If doPow Then
+                    If Not (LCase$(p.Style.NameLocal) Like "toc*") Then UnitPowers sIdx, p.Range.Start, p.Range.Text
+                End If
                 If Not IsSkipped(p) Then
                     t = p.Range.Text
                     If SKW_TeRuleOn("dash_break") Then Dashes sIdx, p.Range.Start, t, dashWay
@@ -642,6 +665,10 @@ Public Function SKW_TfJoin() As String
         r.SetRange x("at"), x("at") + Len(x("raw"))
         If r.Text = x("raw") Then
             r.Text = x("fix")
+            If x("sup") >= 0 Then           ' 1.54.0: the power after the unit is set superscript
+                r.SetRange x("at") + x("sup"), x("at") + Len(x("fix"))
+                r.Font.Superscript = True
+            End If
             n = n + 1
             per(x("grp")) = per(x("grp")) + 1
         End If
@@ -685,7 +712,7 @@ End Sub
 ' The tool
 ' ---------------------------------------------------------------------
 
-' Lists, in groups, what Chicago and the rules in use fix in dashes, number ranges, e.g. and quotation marks, US or U.S., prefixes, -ly words and compounds, unit symbols, numbers before units and data rates, each group opening to its places with Show. Tick and press Fix: the changes are plain edits, and one Ctrl+Z puts them back.
+' Lists, in groups, what Chicago and the rules in use fix in dashes, number ranges, e.g. and quotation marks, US or U.S., prefixes, -ly words and compounds, unit symbols, numbers before units, data rates and unit powers (in^3 to a raised 3), each group opening to its places with Show. Tick and press Fix: the changes are plain edits, and one Ctrl+Z puts them back.
 Public Sub FixDashesAndNumbers()
     If Documents.Count = 0 Then SKW_Say "Open a document first.": Exit Sub
     If SKW_IsQuiet() Then Exit Sub

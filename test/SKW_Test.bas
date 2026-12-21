@@ -4552,6 +4552,55 @@ Bad:
     d.Close SaveChanges:=0
 End Function
 
+' 1.54.0 (M-UP, with Stationkeeper 4.279.0): Fix Dashes and Numbers' Unit powers group. in^3, s^-1 and a table's ft^2 lose
+' the ^ and the power is set superscript; x^2 and m^ 2 are left alone; one Undo puts them back. Fictional.
+Public Function TW_UnitPowers154() As String
+    Dim d As Object, s As String, stage As String, r As Object, tb As Object
+    SKW_Quiet = True
+    SKW_TeForget
+    On Error GoTo Bad
+    stage = "scan"
+    Set d = Documents.Add(Template:=ThisDocument.FullName)
+    d.TrackRevisions = False
+    d.Content.Text = "The Kestrel tank holds 40 in^3 of fuel at 3 s^-1. Solve x^2 + 1 and m^ 2." & vbCr & "After the table."
+    Set tb = d.Tables.Add(d.Paragraphs(2).Range, 1, 1)
+    tb.Cell(1, 1).Range.Text = "Bay 5 ft^2"
+    s = "tf: " & SKW_TfScan()
+    s = s & " ## groups=" & Replace(SKW_TfGroups(), vbLf, " ; ")
+    stage = "fix"
+    SKW_TfTickGroup "upow", True
+    s = s & " ## fix: " & SKW_TfJoin()
+    s = s & " ## text=" & Replace(Replace(d.Content.Text, vbCr, " / "), Chr$(7), "")
+    Set r = d.Content.Duplicate
+    s = s & " ## sup="
+    With r.Find
+        .Text = "in3"
+        .MatchCase = True
+        If .Execute Then s = s & "[in=" & CBool(r.Characters(1).Font.Superscript) & ",3=" & CBool(r.Characters(3).Font.Superscript) & "]"
+    End With
+    Set r = d.Content.Duplicate
+    With r.Find
+        .Text = "s-1"
+        .MatchCase = True
+        If .Execute Then s = s & "[-1=" & (CBool(r.Characters(2).Font.Superscript) And CBool(r.Characters(3).Font.Superscript)) & "]"
+    End With
+    Set r = tb.Range.Duplicate
+    With r.Find
+        .Text = "ft2"
+        .MatchCase = True
+        If .Execute Then s = s & "[ft2=" & CBool(r.Characters(3).Font.Superscript) & "]"
+    End With
+    d.Undo 1
+    s = s & " ## undone=" & (InStr(d.Content.Text, "40 in^3 of fuel") > 0 And InStr(d.Content.Text, "5 ft^2") > 0)
+    d.Close SaveChanges:=0
+    TW_UnitPowers154 = s
+    Exit Function
+Bad:
+    TW_UnitPowers154 = s & " ## ERROR at " & stage & ": " & Err.Number & " " & Err.Description
+    On Error Resume Next
+    d.Close SaveChanges:=0
+End Function
+
 ' 1.46.0: with no effort linked there are no right forms.
 Public Function TW_WrongFormsNone146() As String
     Dim d As Object
