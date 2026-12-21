@@ -20,7 +20,10 @@ Private mFuDoc As Object
 ' 1.37.0 (M-XS): Not a term here and Add to exclusion list on selected text
 Private Const XS_FILE As String = "not_here_word.json"
 Private Const XS_DATA As String = "\Stationkeeper Data"
+Private Const XS_ORDINARY_BOOK As String = "Ordinary Words.xlsx"     ' 1.46.0 (open item 197)
+Private Const XS_ORDINARY As String = "Ordinary Words"
 Private Const XS_NO_SEL As String = "Select the words first (in the text), then choose again."
+Private Const TF_NONE As String = "No effort is linked, so there are no right forms to check. Link the effort's folder from the Stationkeeper menu (Link the effort's folder...), then run this again."   ' 1.46.0 (M-TF): module constants must sit above the first procedure
 
 ' Lists every acronym in the typed text with its count, where it is first used in running text (from the first Heading 1 on; not tables, headings, captions or the table of contents), whether it is spelled out there as "Words (ACR)", and its meaning from the team list (the Acronyms sheet, or an acronym list exported from the Stationkeeper app: setting AcronymList). The document's own list tables (Acronyms, Units and the like) are left out. Text only: pictures are not read. Changes nothing.
 Public Sub AcronymQuickCheck()
@@ -1165,7 +1168,8 @@ End Sub
 '     The app takes each answer in once, when Acronyms opens or after a scan. Never an exclusion list.
 '   Add to exclusion list: the scan's mistake, never a term. This effort: a row on the Exclusion List tab of the
 '     effort's workbook (<effort>_Effort_Record.xlsx). Every effort: a row on Exclusion Lists.xlsx beside the chosen
-'     Global Standards workbook. If Excel has the workbook open, nothing is written and Word says so.
+'     Global Standards workbook; an ordinary word on Ordinary Words.xlsx beside it (1.46.0, open item 197). If Excel has
+'     the workbook open, nothing is written and Word says so.
 ' The ribbon's right-click (Stationkeeper Ribbon) calls SKW_XsNotHereMenu and SKW_XsExcludeMenu with the choice made.
 ' =====================================================================
 
@@ -1189,7 +1193,7 @@ Public Sub AddToExclusionList()
     If Len(t) = 0 Then SKW_Say XS_NO_SEL: Exit Sub
     a = MsgBox("Add to exclusion list: " & t & vbCr & vbCr & _
         "Yes: This effort. The Exclusion List tab of this effort's workbook." & vbCr & _
-        "No: Every effort. The shared Exclusion Lists workbook, beside Global Standards." & vbCr & _
+        "No: Every effort. The shared Exclusion Lists beside Global Standards (an ordinary word: the Ordinary Words list)." & vbCr & _
         "Cancel: nothing changes." & vbCr & vbCr & "Never offered again in the Stationkeeper app.", vbYesNoCancel + vbQuestion, SKW_APP)
     If a = vbYes Then SKW_Say SKW_XsExclude(t, "effort")
     If a = vbNo Then SKW_Say SKW_XsExclude(t, "every")
@@ -1359,13 +1363,19 @@ Public Function SKW_XsExclude(ByVal t As String, ByVal where As String) As Strin
             SKW_XsExclude = "No Global Standards workbook is chosen, so the shared Exclusion Lists cannot be found. Run Choose Standards Workbook first. Nothing was written."
             Exit Function
         End If
+        ' 1.46.0 (open item 197): an ordinary word goes on the Global list, Ordinary Words.xlsx beside Exclusion
+        ' Lists (one tab, Ordinary Words), as Stationkeeper 4.233.0 keeps it; a new Exclusion Lists has no Terminology tab.
+        If tabName = "Terminology" Then
+            p = Left$(p, InStrRev(p, "\")) & XS_ORDINARY_BOOK
+            tabName = XS_ORDINARY
+        End If
+        nm = Mid$(p, InStrRev(p, "\") + 1)
         If Len(Dir$(p)) = 0 Then
-            SKW_XsExclude = "Exclusion Lists.xlsx is not beside the Global Standards workbook (" & p & "). Open the Stationkeeper app once so it makes it. Nothing was written."
+            SKW_XsExclude = nm & " is not beside the Global Standards workbook (" & p & "). Open the Stationkeeper app once so it makes it. Nothing was written."
             Exit Function
         End If
         sheet = tabName
         row("Added from") = ActiveDocument.Name
-        nm = "Exclusion Lists.xlsx"
     End If
     If Not XsFree(p) Then
         SKW_XsExclude = Replace(nm, "the effort's", "The effort's") & " is open in Excel, so nothing was written to it. Close it there and try again."
@@ -1383,9 +1393,163 @@ Public Function SKW_XsExclude(ByVal t As String, ByVal where As String) As Strin
         If where = "effort" Then
             SKW_XsExclude = t & ": on this effort's Exclusion List (" & tabName & "). The Stationkeeper app does not offer it again in this effort."
         Else
-            SKW_XsExclude = t & ": on the shared Exclusion Lists, " & tabName & " tab. The Stationkeeper app does not offer it again, in any effort."
+            If tabName = XS_ORDINARY Then
+                SKW_XsExclude = t & ": on the Global Ordinary Words list (Ordinary Words.xlsx). The Stationkeeper app does not offer it again, in any effort."
+            Else
+                SKW_XsExclude = t & ": on the shared Exclusion Lists, " & tabName & " tab. The Stationkeeper app does not offer it again, in any effort."
+            End If
         End If
     Else
-        SKW_XsExclude = t & " is already on " & IIf(where = "effort", "this effort's Exclusion List", "the shared Exclusion Lists") & ". Nothing was added."
+        SKW_XsExclude = t & " is already on " & IIf(where = "effort", "this effort's Exclusion List", IIf(tabName = XS_ORDINARY, "the Global Ordinary Words list", "the shared Exclusion Lists")) & ". Nothing was added."
     End If
+End Function
+
+' =====================================================================
+' 1.46.0 (M-TF of claude/stationkeeper-acronyms-direction.md, "Correcting a term's letters..."; his card of 2026-12-17,
+' "Yes, a comment on each"; with Stationkeeper 4.249.0). The effort's Wall of Truth says how a term is written (PoP) and
+' the forms never to write (POP). The app publishes them for the linked effort (rules.json, right_forms; read here as
+' the "Right forms" list). Mark Wrong Forms puts a comment on each place the draft writes a Never write form, naming the
+' right form and why: "Write PoP: incorrect letter case." when only the capitals differ (matched as written, so PoP itself
+' is never marked), else "Write PoP: misspelling." (matched in any capitals). Whole words only. The body text only.
+' A place already carrying that comment is not marked again. Changes no text; one Ctrl+Z takes the comments off.
+' =====================================================================
+
+' Puts a comment on each place this draft writes a form the effort's Wall of Truth says never to write (POP where the wall says PoP), naming the right form and why. Changes no text. One Ctrl+Z takes the comments off.
+Public Sub MarkWrongForms()
+    SKW_Say SKW_MarkWrongForms()
+End Sub
+
+' True when a Never write form differs from the right form only by its capitals (POP for PoP).
+Public Function SKW_TfCaseOnly(ByVal w As String, ByVal rf As String) As Boolean
+    If Len(w) = 0 Then Exit Function
+    SKW_TfCaseOnly = (StrComp(w, rf, vbBinaryCompare) <> 0 And StrComp(w, rf, vbTextCompare) = 0)
+End Function
+
+' The comment for a wrong form.
+Public Function SKW_TfNote(ByVal w As String, ByVal rf As String) As String
+    SKW_TfNote = "Write " & rf & ": " & IIf(SKW_TfCaseOnly(w, rf), "incorrect letter case.", "misspelling.")
+End Function
+
+Private Function TfWordChar(ByVal c As String) As Boolean
+    If Len(c) = 0 Then Exit Function
+    TfWordChar = (c Like "[A-Za-z0-9_]") Or AscW(c) > 191
+End Function
+
+' The places in d's body that write a Never write form: each a Dictionary (start, end, wrong, right, note), in reading
+' order. n returns how many right forms were read.
+Public Function SKW_TfPlaces(ByVal d As Object, Optional ByRef n As Long) As Collection
+    Dim out As New Collection, r As Object, rf As String, w As Variant, ww As String, rg As Object, x As Object, taken As Object
+    Dim i As Long, k As Long, done As Boolean, cb As String, ca As String
+    Set taken = CreateObject("Scripting.Dictionary")
+    n = 0
+    For Each r In SKW_Rows("Right forms")
+        rf = ""
+        If r.Exists("write") Then rf = Trim$(r("write"))
+        If Len(rf) > 0 And r.Exists("never") Then
+            n = n + 1
+            For Each w In Split(r("never"), ",")
+                ww = Trim$(CStr(w))
+                If Len(ww) > 0 And Len(ww) < 250 And StrComp(ww, rf, vbBinaryCompare) <> 0 Then
+                    Set rg = d.Content.Duplicate
+                    With rg.Find
+                        .ClearFormatting
+                        .Text = ww
+                        .MatchCase = SKW_TfCaseOnly(ww, rf)
+                        .MatchWholeWord = False
+                        .MatchWildcards = False
+                        .Forward = True
+                        .Wrap = 0
+                    End With
+                    Do While rg.Find.Execute
+                        If rg.End <= rg.Start Then Exit Do
+                        cb = "": ca = ""
+                        If rg.Start > 0 Then cb = d.Range(rg.Start - 1, rg.Start).Text
+                        If rg.End < d.Content.End Then ca = d.Range(rg.End, rg.End + 1).Text
+                        If Not TfWordChar(cb) And Not TfWordChar(ca) And Not taken.Exists(CStr(rg.Start)) Then
+                            taken(CStr(rg.Start)) = True
+                            Set x = CreateObject("Scripting.Dictionary")
+                            x("start") = rg.Start: x("end") = rg.End: x("wrong") = rg.Text: x("right") = rf
+                            x("note") = SKW_TfNote(ww, rf)
+                            ' in reading order
+                            done = False
+                            For i = 1 To out.Count
+                                If out(i)("start") > x("start") Then out.Add x, Before:=i: done = True: Exit For
+                            Next
+                            If Not done Then out.Add x
+                        End If
+                        rg.Collapse 0
+                        k = k + 1
+                        If k > 5000 Then Exit Do
+                    Loop
+                End If
+            Next
+        End If
+    Next
+    Set SKW_TfPlaces = out
+End Function
+
+Public Function SKW_MarkWrongForms() As String
+    Dim d As Object, places As Collection, x As Object, c As Object, have As Object, n As Long, marked As Long, again As Long
+    Dim msg As String, counts As Object, k As Variant, lst As String, i As Long
+    If Documents.Count = 0 Then SKW_MarkWrongForms = "Open a document first.": Exit Function
+    If Not SKW_FromEffort("Right forms") Then
+        If SKW_Effort()("ok") Then
+            SKW_MarkWrongForms = "The linked effort's data has no right forms yet. Open the effort in Stationkeeper 4.249.0 or later so it publishes them, then run this again."
+        Else
+            SKW_MarkWrongForms = TF_NONE
+        End If
+        Exit Function
+    End If
+    Set d = ActiveDocument
+    Application.ScreenUpdating = False
+    Set places = SKW_TfPlaces(d, n)
+    Application.ScreenUpdating = True
+    If n = 0 Then
+        SKW_MarkWrongForms = "The effort's Wall of Truth has no Never write forms yet, so there is nothing to mark. Add one in the Stationkeeper app (Wrong form of... on an acronym card, or the Wall of Truth page)."
+        Exit Function
+    End If
+    If places.Count = 0 Then
+        SKW_MarkWrongForms = "No wrong forms in this document's text. Checked " & n & " right form(s) from the effort's Wall of Truth."
+        Exit Function
+    End If
+    Set have = CreateObject("Scripting.Dictionary")
+    For Each c In d.Comments
+        have(c.Scope.Start & "|" & c.Scope.End & "|" & c.Range.Text) = True
+    Next
+    msg = SKW_Begin("Mark wrong forms", True)
+    If Len(msg) > 0 Then SKW_MarkWrongForms = msg: Exit Function
+    Set counts = CreateObject("Scripting.Dictionary")
+    For Each x In places                                  ' counted in reading order
+        If have.Exists(x("start") & "|" & x("end") & "|" & x("note")) Then
+            again = again + 1
+            x("skip") = True
+        Else
+            counts(x("wrong")) = counts(x("wrong")) + 1
+        End If
+    Next
+    On Error GoTo Fail
+    ' Added from the last place to the first: each comment puts a mark in the text, which moves every place after it.
+    For i = places.Count To 1 Step -1
+        Set x = places(i)
+        If Not x.Exists("skip") Then
+            d.Comments.Add d.Range(x("start"), x("end")), x("note")
+            marked = marked + 1
+        End If
+    Next
+    SKW_Finish
+    For Each k In counts.Keys
+        lst = lst & IIf(Len(lst) > 0, ", ", "") & k & " (" & counts(k) & ")"
+    Next
+    If marked = 0 Then
+        SKW_MarkWrongForms = "Every wrong form here already has its comment (" & again & "). Nothing was added."
+    Else
+        SKW_MarkWrongForms = "Marked " & marked & " place(s) with a comment: " & lst & "." & _
+            IIf(again > 0, " " & again & " already had one.", "") & " The text was not changed. One Ctrl+Z takes the comments off."
+    End If
+    Exit Function
+Fail:
+    msg = Err.Description
+    On Error Resume Next
+    SKW_Finish
+    SKW_MarkWrongForms = "Stopped: " & msg & ". Press Ctrl+Z to undo what was done."
 End Function
