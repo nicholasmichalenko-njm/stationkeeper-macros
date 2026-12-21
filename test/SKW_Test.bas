@@ -4425,6 +4425,9 @@ Bad:
     TW_XRef148 = s & " ## ERROR at " & stage & ": " & Err.Number & " " & Err.Description
     On Error Resume Next
     SK_SetLinkFolder prevLink
+    If Not d Is Nothing Then d.Close SaveChanges:=0
+End Function
+
 ' 1.46.0 (M-TF, app 4.249.0): Mark Wrong Forms comments each Never write form from the linked effort's Wall of Truth
 ' ("tf" publish: PoP never POP or Pop; Kestrel Ground Station never Kestral Ground Station). Fictional (Kestrel).
 Public Function TW_WrongForms146() As String
