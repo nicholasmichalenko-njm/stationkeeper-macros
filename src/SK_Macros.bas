@@ -1774,7 +1774,7 @@ Private Function SK_LinkRead() As Object
     d("folder") = SK_EffortsFolder(f)     ' 1.28.0 (M6): the strip names the effort's folder whichever was linked
     If Len(f) = 0 Then
         d("state") = "Not linked"
-        d("note") = "Not linked. Stationkeeper tools use the team standards workbook, then their own defaults."
+        d("note") = "Not linked. Stationkeeper tools use the Global Standards workbook, then their own defaults."
         Exit Function
     End If
     Set fso = CreateObject("Scripting.FileSystemObject")

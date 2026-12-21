@@ -76,7 +76,7 @@ Private Sub CheckOne(ByVal what As String, ByVal n As Long, ByVal rng As Object,
     End If
     If LCase$(side) <> LCase$(wantSide) And Len(wantSide) > 0 Then
         nSide = nSide + 1
-        rows.Add SKW_Row(what & " " & n, SKW_Page(rng), "Position", "Caption is " & side & "; the team puts " & LCase$(what) & " captions " & LCase$(wantSide), cap.Text)
+        rows.Add SKW_Row(what & " " & n, SKW_Page(rng), "Position", "Caption is " & side & "; Global Standards put " & LCase$(what) & " captions " & LCase$(wantSide), cap.Text)
     End If
     lab = SeqLabel(cap)
     If Len(lab) > 0 And LCase$(lab) <> LCase$(label) Then
@@ -137,7 +137,7 @@ Public Function SKW_CaptionAudit() As String
     Next
     SKW_Finish
     SKW_Report "Caption Audit", d.Tables.Count & " table(s) and " & nFig & " figure(s) checked. No caption " & nNo & ", wrong side " & nSide & _
-        ", wrong label " & nLabel & ", typed numbers " & nTyped & ", repeated " & nDup & ". Team rules: table captions " & LCase$(tSide) & _
+        ", wrong label " & nLabel & ", typed numbers " & nTyped & ", repeated " & nDup & ". Global Standards: table captions " & LCase$(tSide) & _
         ", figure captions " & LCase$(fSide) & ", style " & capStyle & ". Floating pictures are not checked. Changes nothing.", _
         Array("Item", "Page", "Rule", "Finding", "Text"), rows
     SKW_CaptionAudit = "No caption " & nNo & ", wrong side " & nSide & ", wrong label " & nLabel & ", typed numbers " & nTyped & ", repeated " & nDup & "."

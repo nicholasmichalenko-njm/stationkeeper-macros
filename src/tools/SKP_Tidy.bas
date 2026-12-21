@@ -26,7 +26,7 @@ Public Sub DeckMarkingCheck()
     Dim s As String
     SKW_Fixable = 0
     s = SKP_DeckMarkingCheck()
-    If SKW_OfferFix(s, "The fix puts the footer placeholder back on masters and layouts and shows the team footer on every slide.") Then SKW_Show SKP_DeckMarkingFix("")
+    If SKW_OfferFix(s, "The fix puts the footer placeholder back on masters and layouts and shows the Global footer on every slide.") Then SKW_Show SKP_DeckMarkingFix("")
 End Sub
 
 ' Lists text that runs past the bottom of its box or off the slide, and tables that run off the slide. Changes nothing.
@@ -65,7 +65,7 @@ Public Sub DeckLanguageCheck()
     Dim s As String
     SKW_Fixable = 0
     s = SKP_DeckLanguageCheck()
-    If SKW_OfferFix(s, "The fix marks all text, and the deck's default, with the team's proofing language.") Then SKW_Show SKP_DeckLanguageFix("")
+    If SKW_OfferFix(s, "The fix marks all text, and the deck's default, with the Global proofing language.") Then SKW_Show SKP_DeckLanguageFix("")
 End Sub
 
 ' Lists linked pictures, objects and media, hyperlinks and embedded objects: missing files, links into someone's own folders or drive, and embedded files that carry their data along. Changes nothing.
@@ -80,7 +80,7 @@ Public Sub DeckTableStyleCheck()
     Dim s As String
     SKW_Fixable = 0
     s = SKP_DeckTableStyleCheck()
-    If SKW_OfferFix(s, "The fix applies the team table style to every table. Cell colors and borders set by hand are replaced by the style's.") Then SKW_Show SKP_DeckTableStyleFix("")
+    If SKW_OfferFix(s, "The fix applies the Global table style to every table. Cell colors and borders set by hand are replaced by the style's.") Then SKW_Show SKP_DeckTableStyleFix("")
 End Sub
 
 ' ---------------------------------------------------------------------
@@ -144,7 +144,7 @@ Public Function SKP_DeckAcronymFirstUseFix(ByVal target As String) As String
     msg = OpenDeck(p, "Deck acronyms at first use")
     If Len(msg) > 0 Then SKP_DeckAcronymFirstUseFix = msg: Exit Function
     Set list = SKW_AcronymList()
-    If list.Count = 0 Then SKP_DeckAcronymFirstUseFix = "No acronyms in the team list (the Acronyms sheet or the AcronymList setting).": Exit Function
+    If list.Count = 0 Then SKP_DeckAcronymFirstUseFix = "No acronyms on the acronym list (the Acronyms sheet or the AcronymList setting).": Exit Function
     ' Where each acronym is already spelled out, as "(ACR)".
     Set later = CreateObject("Scripting.Dictionary")
     For Each sld In p.Slides
@@ -186,7 +186,7 @@ Public Function SKP_DeckAcronymFirstUseFix(ByVal target As String) As String
                                     done(acr) = True
                                     If Len(def) = 0 Then
                                         nNoDef = nNoDef + 1
-                                        rows.Add SKW_Row(sld.SlideIndex, acr, "(no meaning on the team list)", "Spell it out by hand", "")
+                                        rows.Add SKW_Row(sld.SlideIndex, acr, "(no meaning on the acronym list)", "Spell it out by hand", "")
                                     Else
                                         f.Text = def & " (" & acr & ")"
                                         nFixed = nFixed + 1
@@ -211,7 +211,7 @@ Public Function SKP_DeckAcronymFirstUseFix(ByVal target As String) As String
         End If
     Next
     SKP_FinishCopy c
-    FinishReport "Deck Acronym First Use Fix", nFixed & " acronym(s) spelled out at first use, " & nNoDef & " with no meaning on the team list, " & nTitleOnly & _
+    FinishReport "Deck Acronym First Use Fix", nFixed & " acronym(s) spelled out at first use, " & nNoDef & " with no meaning on the acronym list, " & nTitleOnly & _
         " used only in titles. Titles are left short; the first use in body text, notes aside, gets the meaning. Each changed slide has a comment. " & _
         "Text grows: run Deck Text Overflow Check afterwards. The open deck is not changed. The fixed copy: " & SKP_LastCopy, _
         Array("Slide", "Acronym", "Now reads", "Shape", "Note"), rows, p
@@ -271,7 +271,7 @@ Public Function SKP_DeckMarkingCheck() As String
                 t = Trim$(Replace(ph.TextFrame.TextRange.Text, vbCr, " "))
                 If StrComp(t, foot, vbBinaryCompare) <> 0 Then
                     nWrong = nWrong + 1
-                    rows.Add SKW_Row(sld.SlideIndex, SKP_SlideTitleOf(sld), "Footer reads """ & SKW_Excerpt(t, 60) & """", "The team footer: """ & foot & """")
+                    rows.Add SKW_Row(sld.SlideIndex, SKP_SlideTitleOf(sld), "Footer reads """ & SKW_Excerpt(t, 60) & """", "The Global footer: """ & foot & """")
                 End If
             End If
         End If
@@ -969,7 +969,7 @@ Public Function SKP_DeckTableStyleCheck() As String
                 If Len(id) > 0 Then
                     If StrComp(sh.Table.Style.Id, id, vbTextCompare) <> 0 Then
                         nOff = nOff + 1
-                        rows.Add SKW_Row(sld.SlideIndex, sh.Name, "Style " & nm, "Not the team style (" & want & ")")
+                        rows.Add SKW_Row(sld.SlideIndex, sh.Name, "Style " & nm, "Not the Global style (" & want & ")")
                     End If
                 End If
                 If Not sh.Table.FirstRow Then
@@ -981,12 +981,12 @@ Public Function SKP_DeckTableStyleCheck() As String
     Next
     If Len(want) = 0 Then
         For Each k In used.Keys
-            rows.Add SKW_Row("", "", "Style " & k, used(k) & " table(s): set DeckTableStyle to the team's")
+            rows.Add SKW_Row("", "", "Style " & k, used(k) & " table(s): set DeckTableStyle to the Global one")
         Next
     ElseIf Len(id) = 0 Then
         rows.Add SKW_Row("", "", "DeckTableStyle """ & want & """", "Not found: use a table style id such as {5C22544A-7EE6-4342-B048-85BDC9FD1C3A}, or a style a table in the deck already uses")
     End If
-    FinishReport "Deck Table Style Check", nTables & " table(s): " & nOff & " not in the team style, " & nNoHead & " without a header row. Changes nothing.", _
+    FinishReport "Deck Table Style Check", nTables & " table(s): " & nOff & " not in the Global style, " & nNoHead & " without a header row. Changes nothing.", _
         Array("Slide", "Table", "Found", "Detail"), rows, p
     SKW_Fixable = nOff
     SKP_DeckTableStyleCheck = nTables & " table(s), " & nOff & " off style, " & nNoHead & " without a header row."
@@ -1007,7 +1007,7 @@ Public Function SKP_DeckTableStyleFix(ByVal target As String) As String
     msg = SKP_FixCopy(p, "fixed", target, c)
     If Len(msg) > 0 Then SKP_DeckTableStyleFix = msg: Exit Function
     On Error GoTo Fail
-    SKW_Status "Applying the team table style..."
+    SKW_Status "Applying the Global table style..."
     For Each sld In c.Slides
         For Each sh In SKP_Shapes(sld)
             If sh.HasTable Then
@@ -1021,7 +1021,7 @@ Public Function SKP_DeckTableStyleFix(ByVal target As String) As String
         Next
     Next
     SKP_FinishCopy c
-    FinishReport "Deck Table Style Fix", nFixed & " table(s) set to the team style. Cell colors and borders set by hand are replaced by the style's. " & _
+    FinishReport "Deck Table Style Fix", nFixed & " table(s) set to the Global style. Cell colors and borders set by hand are replaced by the style's. " & _
         "The open deck is not changed. The fixed copy: " & SKP_LastCopy, Array("Slide", "Table", "Was", "Now"), rows, p
     SKP_DeckTableStyleFix = nFixed & " table(s) restyled." & vbCr & "Fixed copy: " & SKP_LastCopy
     Exit Function

@@ -864,7 +864,7 @@ Private Sub ShowAsk(ByVal e As Object, ByVal kind As String, ByVal why As String
     If kind = "ask" Then
         lblAskHead.Caption = "Built for Stationkeeper"
         lblAskText.Caption = "This is built for Stationkeeper but is still functional. Would you like to run it?" & vbCrLf & vbCrLf & _
-            "Without a linked effort it uses the team standards workbook, or its own defaults if there is none. " & _
+            "Without a linked effort it uses the Global Standards workbook, or its own defaults if there is none. " & _
             "Link the effort's folder to use what Stationkeeper saved for the effort."
         btnAskRun.Visible = True
         chkAskNever.Visible = True
@@ -946,7 +946,7 @@ End Sub
 
 Private Sub btnUnlink_Click()
     If MsgBox("Stop using " & mInfo("folder") & "?" & vbCr & vbCr & _
-              "Nothing is deleted. Stationkeeper tools go back to the team standards workbook.", _
+              "Nothing is deleted. Stationkeeper tools go back to the Global Standards workbook.", _
               vbYesNo + vbQuestion, SK_APP) <> vbYes Then Exit Sub
     SK_SetLinkFolder ""
     ReadLink

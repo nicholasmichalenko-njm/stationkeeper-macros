@@ -5,7 +5,7 @@ Attribute VB_Name = "SKW_Styles"
 '   NonAllowedStyleReport            report: styles in use that are not on the team list
 '   DirectFormattingReport           report: text formatted by hand instead of by style
 '   ClearDirectFormattingSelection   clears hand formatting in the selection, keeps emphasis
-'   ImportTeamStyles                 brings in the team's style definitions
+'   ImportTeamStyles                 brings in the Global style definitions
 '   RemapStyle                       a window: changes a style to another by what each paragraph is (list, level, table), keeping formatting by hand as chosen
 '   FontNotAllowed                   report: fonts used that are not on the team list
 '   RemoveUnusedCustomStyles         deletes custom styles nobody uses
@@ -27,7 +27,7 @@ Public Sub StyleInspector()
     End If
 End Sub
 
-' One report of what is off the team's lists: styles used that are not allowed, required styles not used, and every font used with the ones not on the Fonts sheet flagged. Without a standards workbook, lists custom styles and the fonts in use. Changes nothing.
+' One report of what is off the Global lists: styles used that are not allowed, required styles not used, and every font used with the ones not on the Fonts sheet flagged. Without a standards workbook, lists custom styles and the fonts in use. Changes nothing.
 Public Sub NonAllowedStyleReport()
     SKW_Show SKW_RunSet("Styles and Fonts Check", "", Array("SKW_NonAllowedStyleReport|Styles", "SKW_FontNotAllowed|Fonts"), False)
 End Sub
@@ -322,7 +322,7 @@ Public Function SKW_NonAllowedStyleReport() As String
     If allowed.Count = 0 Then
         intro = "No allowed-styles list, so built-in Word styles count as allowed and custom styles are listed for you to check."
     Else
-        intro = allowed.Count & " allowed style(s) on the team list" & IIf(Len(prefix) > 0, ", plus any style starting with " & prefix, "") & "."
+        intro = allowed.Count & " allowed style(s) on the Global list" & IIf(Len(prefix) > 0, ", plus any style starting with " & prefix, "") & "."
     End If
     SKW_Report "Non-Allowed Style Report", intro & " Changes nothing.", Array("Rule", "Finding", "Where", "Page", "First use"), rows
     SKW_NonAllowedStyleReport = nBad & " style(s) not allowed, " & nReq & " required style(s) missing."
@@ -455,17 +455,17 @@ Fail:
 End Function
 
 ' ---------------------------------------------------------------------
-' Import Team Styles and Remap Style
+' Import Global Styles and Remap Style
 ' ---------------------------------------------------------------------
 
-' Brings the team's style definitions into this document from the team template (setting StyleSource, or the template the document is attached to), and lists which styles changed. One Ctrl+Z undoes it.
+' Brings the Global style definitions into this document from the Global template (setting StyleSource, or the template the document is attached to), and lists which styles changed. One Ctrl+Z undoes it.
 Public Sub ImportTeamStyles()
     If SKW_IsQuiet() Then
         SKW_Status SKW_ImportTeamStyles("")
         Exit Sub
     End If
-    If MsgBox("Bring the team's style definitions into " & ActiveDocument.Name & "?" & vbCr & vbCr & _
-              "Styles with the same name are replaced by the team's version. One Ctrl+Z puts them back.", _
+    If MsgBox("Bring the Global style definitions into " & ActiveDocument.Name & "?" & vbCr & vbCr & _
+              "Styles with the same name are replaced by the Global version. One Ctrl+Z puts them back.", _
               vbOKCancel + vbQuestion, SKW_APP) <> vbOK Then Exit Sub
     SKW_Show SKW_ImportTeamStyles("")
 End Sub
@@ -500,13 +500,13 @@ Public Function SKW_ImportTeamStyles(ByVal source As String) As String
         source = d.AttachedTemplate.FullName
         On Error GoTo 0
         If LCase$(Mid$(source, InStrRev(source, "\") + 1)) = "normal.dotm" Then
-            SKW_ImportTeamStyles = "This document is attached to Normal.dotm. Put the team template's path in the StyleSource setting of the standards workbook."
+            SKW_ImportTeamStyles = "This document is attached to Normal.dotm. Put the Global template's path in the StyleSource setting of the standards workbook."
             Exit Function
         End If
     End If
-    If Len(Dir$(source)) = 0 Then SKW_ImportTeamStyles = "Team style source not found: " & source: Exit Function
+    If Len(Dir$(source)) = 0 Then SKW_ImportTeamStyles = "Global style source not found: " & source: Exit Function
     If LCase$(source) = LCase$(d.FullName) Then SKW_ImportTeamStyles = "The document is its own style source; nothing to import.": Exit Function
-    msg = SKW_Begin("Import team styles", True)
+    msg = SKW_Begin("Import Global styles", True)
     If Len(msg) > 0 Then SKW_ImportTeamStyles = msg: Exit Function
     Set before = CreateObject("Scripting.Dictionary")
     SKW_Steps d.Styles.Count, "Style"
@@ -859,7 +859,7 @@ Private Function RmWalk(ByVal d As Object, ByVal pairs As String, ByVal doIt As 
                                         target = tname(kd): why = tname(kd & "?")
                                         If Len(target) > 0 Then
                                             If SKW_GetStyle(d, target) Is Nothing Then
-                                                why = target & " is not in this document (Import Team Styles brings it in)": target = ""
+                                                why = target & " is not in this document (Import Global Styles brings it in)": target = ""
                                             Else
                                                 will = True
                                             End If
@@ -1103,7 +1103,7 @@ End Function
 Public Sub RemoveUnusedCustomStyles()
     If Not SKW_IsQuiet() Then
         If MsgBox("Delete the custom styles that are not used in " & ActiveDocument.Name & "?" & vbCr & vbCr & _
-                  "Styles on the team's allowed list, built-in styles and styles other styles depend on are kept. One Ctrl+Z undoes it.", _
+                  "Styles on the Global allowed list, built-in styles and styles other styles depend on are kept. One Ctrl+Z undoes it.", _
                   vbOKCancel + vbQuestion, SKW_APP) <> vbOK Then Exit Sub
     End If
     SKW_Show SKW_RemoveUnusedCustomStyles()
@@ -1154,7 +1154,7 @@ Public Function SKW_FontNotAllowed() As String
         End If
     Next
     SKW_Finish
-    SKW_Report "Font Not Allowed", fonts.Count & " font(s) used, " & nBad & " not on the team list" & _
+    SKW_Report "Font Not Allowed", fonts.Count & " font(s) used, " & nBad & " not on the Global list" & _
         IIf(allowed.Count = 0, " (no Fonts list in the standards workbook, so none are flagged)", " (" & allowed.Count & " allowed)") & _
         ". Theme fonts are shown by their real names. Changes nothing.", Array("Rule", "Font", "Paragraphs", "Where first", "Page", "Text"), rows
     SKW_FontNotAllowed = fonts.Count & " font(s) used, " & nBad & " not allowed."
@@ -1231,7 +1231,7 @@ Public Function SKW_RemoveUnusedCustomStyles() As String
     Next
     SKW_Finish
     SKW_RemoveUnusedCustomStyles = "Deleted " & n & " unused custom style(s)" & IIf(n > 0, ": " & Mid$(names, 3), "") & "." & vbCr & _
-        "Kept built-in styles, styles on the team list, styles in use and styles others depend on. One Ctrl+Z undoes it."
+        "Kept built-in styles, styles on the Global list, styles in use and styles others depend on. One Ctrl+Z undoes it."
     Exit Function
 Fail:
     msg = Err.Description
@@ -1245,7 +1245,7 @@ End Function
 ' nobody uses is deleted. Word does not allow a built-in style to be
 ' deleted, so an unused built-in style that shows in the pane is hidden
 ' until it is used. Kept: styles in use, styles a kept style depends on,
-' the team's styles (list or prefix), Normal and Heading 1 to 9.
+' the Global styles (list or prefix), Normal and Heading 1 to 9.
 ' =====================================================================
 
 ' Lists the styles the document does not use: custom ones to delete and built-in ones to hide from the Styles pane (Word does not let a built-in style be deleted). Changes nothing, then asks before doing it. One Ctrl+Z undoes it.
@@ -1354,10 +1354,10 @@ Public Function SKW_DeleteUnusedStyles(ByVal how As String) As String
                     If pass = 1 Then
                         If tp = wdStyleTypeTable Then
                             nTeam = nTeam + 1
-                            If Not doIt Then rows.Add SKW_Row(nm, "Custom", StyleTypeName(tp), "Kept: a team style, not used")
+                            If Not doIt Then rows.Add SKW_Row(nm, "Custom", StyleTypeName(tp), "Kept: a Global style, not used")
                         ElseIf Not StyleInUse(d, st) Then
                             nTeam = nTeam + 1
-                            If Not doIt Then rows.Add SKW_Row(nm, "Custom", StyleTypeName(tp), "Kept: a team style, not used")
+                            If Not doIt Then rows.Add SKW_Row(nm, "Custom", StyleTypeName(tp), "Kept: a Global style, not used")
                         End If
                     End If
                 ElseIf failed.Exists(nm) Then
@@ -1426,16 +1426,16 @@ Public Function SKW_DeleteUnusedStyles(ByVal how As String) As String
     SKW_Finish
     If doIt Then
         SKW_DeleteUnusedStyles = "Deleted " & nDel & " unused custom style(s) and hid " & nHide & " unused built-in style(s) from the Styles pane." & vbCr & _
-            "Kept: styles in use, styles they depend on, " & nTeam & " unused team style(s), Normal and Heading 1 to 9." & _
+            "Kept: styles in use, styles they depend on, " & nTeam & " unused Global style(s), Normal and Heading 1 to 9." & _
             IIf(failed.Count > 0, " Word would not delete " & failed.Count & ": " & Join(failed.Keys, ", ") & ".", "") & " One Ctrl+Z undoes it."
     Else
         SKW_Report "Delete Unused Styles", nDel & " custom style(s) to delete, " & nHide & " built-in style(s) to hide, " & nTeam & _
-            " unused team style(s) kept" & IIf(nLean > 0, ", " & nLean & " that go once the style leaning on them is gone", "") & _
+            " unused Global style(s) kept" & IIf(nLean > 0, ", " & nLean & " that go once the style leaning on them is gone", "") & _
             ". Word does not let a built-in style be deleted, so an unused one is hidden from the Styles pane until it is used. " & _
-            "Kept: styles in use, styles they depend on, the team's styles (the Allowed styles list and the StylePrefix setting), Normal and Heading 1 to 9. Changes nothing.", _
+            "Kept: styles in use, styles they depend on, the Global styles (the Allowed styles list and the StylePrefix setting), Normal and Heading 1 to 9. Changes nothing.", _
             Array("Style", "Kind", "Type", "What happens"), rows
         SKW_Fixable = nDel + nHide
-        SKW_DeleteUnusedStyles = nDel & " custom style(s) to delete, " & nHide & " built-in style(s) to hide, " & nTeam & " unused team style(s) kept."
+        SKW_DeleteUnusedStyles = nDel & " custom style(s) to delete, " & nHide & " built-in style(s) to hide, " & nTeam & " unused Global style(s) kept."
     End If
     Exit Function
 Fail:

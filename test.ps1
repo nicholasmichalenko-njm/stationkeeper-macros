@@ -367,7 +367,7 @@ try {
         Check 'co-authored file: changes blocked, reports still run' (($r -match 'clear: This document is on SharePoint or OneDrive with AutoSave on') -and ($r -match 'report: 3 broken')) $r
         $r = RunW $word 'SKW_Test.TW_Tables'
         Write-Output "TABLES: $($r.Substring(0, [Math]::Min(900, $r.Length)))"
-        Check 'table audit: good table clean, bad and floating tables flagged' (($r -like '3 table(s) checked, 2 with findings*') -and ($r -match 'Header row does not repeat') -and ($r -match 'Rows can break') -and ($r -match 'Wider than the margins') -and ($r -match 'Floating') -and ($r -match 'Style Table Normal is not a team table type') -and ($r -notmatch '\| 1 \| \d+ \|')) ''
+        Check 'table audit: good table clean, bad and floating tables flagged' (($r -like '3 table(s) checked, 2 with findings*') -and ($r -match 'Header row does not repeat') -and ($r -match 'Rows can break') -and ($r -match 'Wider than the margins') -and ($r -match 'Floating') -and ($r -match 'Style Table Normal is not a Global table type') -and ($r -notmatch '\| 1 \| \d+ \|')) ''
         $r = RunW $word 'SKW_Test.TW_SafeUpdate'
         Write-Output "UPDATE: $r"
         Check 'safe update: included file kept, broken ref now shows, tracking restored' (($r -match 'kept as they were') -and ($r -match 'include same=True locked=False brokenref=Error!') -and ($r -match 'track=True') -and ($r -match 'Track changes was paused')) ''

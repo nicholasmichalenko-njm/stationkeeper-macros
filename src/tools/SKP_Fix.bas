@@ -27,7 +27,7 @@ Public Sub DeckMediaList()
     frmSKPMedia.Show vbModeless
 End Sub
 
-' Lists every master and layout against the team template: copies pasted in from other decks, foreign masters, unused ones, template layouts gone missing. When it finds any, it offers to fix a copy: move slides onto the template's layouts and remove what is unused, or only remove unused layouts and masters. The open deck is not changed.
+' Lists every master and layout against the Global template: copies pasted in from other decks, foreign masters, unused ones, template layouts gone missing. When it finds any, it offers to fix a copy: move slides onto the template's layouts and remove what is unused, or only remove unused layouts and masters. The open deck is not changed.
 Public Sub DeckTemplateCheck()
     If SKW_IsQuiet() Then Exit Sub
     Dim s As String
@@ -180,7 +180,7 @@ Private Function TemplateLayouts(ByVal p As Object, ByRef source As String) As O
             Next
             d("~master") = ref.Designs(1).Name
             ref.Close
-            source = "the team template " & Mid$(path, InStrRev(path, "\") + 1)
+            source = "the Global template " & Mid$(path, InStrRev(path, "\") + 1)
             Set TemplateLayouts = d
             Exit Function
         End If
@@ -514,7 +514,7 @@ Public Function SKP_DeckFontFix(ByVal target As String) As String
     Set p = SKP_Deck.SKP_Deck()
     If p Is Nothing Then SKP_DeckFontFix = SKP_Why(): Exit Function
     Set allowed = SKP_AllowedFonts()
-    If allowed.Count = 0 Then SKP_DeckFontFix = "No Fonts list in the team standards, so there is nothing to fix against. Run Deck Font Audit to see the fonts.": Exit Function
+    If allowed.Count = 0 Then SKP_DeckFontFix = "No Fonts list in the Global Standards, so there is nothing to fix against. Run Deck Font Audit to see the fonts.": Exit Function
     msg = FixCopy(p, "fixed", target, c)
     If Len(msg) > 0 Then SKP_DeckFontFix = msg: Exit Function
     On Error GoTo Fail
@@ -547,7 +547,7 @@ Public Function SKP_DeckFontFix(ByVal target As String) As String
     FinishCopy c
     SKW_ReportFor "Deck Font Fix", nFixed & " text run(s) set back to the theme font" & IIf(nSlots > 0, ", plus " & nSlots & " East Asian or complex-script slot(s)", "") & _
         ". Titles take the theme's heading font, the rest its body font, so the text follows the template from now on. If the theme's own font is not on the list, " & _
-        "apply the team template. The open deck is not changed. The fixed copy: " & SKP_LastCopy, Array("Where", "Was", "Now", "Runs", "Text"), rows, p.Name
+        "apply the Global template. The open deck is not changed. The fixed copy: " & SKP_LastCopy, Array("Where", "Was", "Now", "Runs", "Text"), rows, p.Name
     SKP_DeckFontFix = nFixed & " text run(s) set back to the theme font." & vbCr & "Fixed copy: " & SKP_LastCopy
     Exit Function
 Fail:
@@ -764,7 +764,7 @@ Public Function SKP_DeckSlideNumberCheck() As String
     If p Is Nothing Then SKP_DeckSlideNumberCheck = SKP_Why(): Exit Function
     SKW_Status "Deck slide numbers: " & p.Name & "..."
     NumberRules first, onTitle
-    If p.PageSetup.FirstSlideNumber <> first Then rows.Add SKW_Row("", "Deck", "Numbering starts at " & p.PageSetup.FirstSlideNumber, "The team starts at " & first, "")
+    If p.PageSetup.FirstSlideNumber <> first Then rows.Add SKW_Row("", "Deck", "Numbering starts at " & p.PageSetup.FirstSlideNumber, "Global Standards start at " & first, "")
     Set seen = CreateObject("Scripting.Dictionary")
     For Each sld In p.Slides
         Set lay = sld.CustomLayout
@@ -781,7 +781,7 @@ Public Function SKP_DeckSlideNumberCheck() As String
             nMissing = nMissing + 1
             rows.Add SKW_Row(sld.SlideIndex, SlideTitleOf(sld), "No slide number shows", IIf(lph Is Nothing, "Its layout has no number placeholder", "Insert > Slide Number, or Deck Slide Number Fix"), "")
         ElseIf vis And Not want And Not sld.SlideShowTransition.Hidden Then
-            rows.Add SKW_Row(sld.SlideIndex, SlideTitleOf(sld), "Number on a title slide", "The team does not number title slides (setting DeckNumberTitleSlide)", "")
+            rows.Add SKW_Row(sld.SlideIndex, SlideTitleOf(sld), "Number on a title slide", "Global Standards do not number title slides (setting DeckNumberTitleSlide)", "")
         End If
         If vis And Not lph Is Nothing Then
             If Abs(ph.Left - lph.Left) > 2 Or Abs(ph.Top - lph.Top) > 2 Or Abs(ph.Width - lph.Width) > 2 Or Abs(ph.Height - lph.Height) > 2 Then
@@ -800,7 +800,7 @@ Public Function SKP_DeckSlideNumberCheck() As String
     SKW_Status ""
     n = nMissing + nTyped + nDrift + nLay
     SKW_ReportFor "Deck Slide Number Check", nMissing & " slide(s) without a number, " & nLay & " layout(s) with no number placeholder, " & nTyped & " typed number(s), " & _
-        nDrift & " number(s) moved or restyled. Starts at " & p.PageSetup.FirstSlideNumber & ". Team rules: start at " & first & "; title slides " & IIf(onTitle, "numbered", "not numbered") & _
+        nDrift & " number(s) moved or restyled. Starts at " & p.PageSetup.FirstSlideNumber & ". Global Standards: start at " & first & "; title slides " & IIf(onTitle, "numbered", "not numbered") & _
         "; hidden slides count but need no number. Changes nothing.", Array("Slide", "Title or layout", "Finding", "Detail", ""), rows, p.Name
     SKW_Fixable = nMissing + nLay + nTyped + nDrift
     SKP_DeckSlideNumberCheck = nMissing & " slide(s) without a number, " & nLay & " layout(s) without the placeholder, " & nTyped & " typed, " & nDrift & " moved or restyled."
@@ -940,7 +940,7 @@ Public Function SKP_DeckBannedPhrasesFix(ByVal target As String) As String
     Set p = SKP_Deck.SKP_Deck()
     If p Is Nothing Then SKP_DeckBannedPhrasesFix = SKP_Why(): Exit Function
     Set rules = SKW_BannedPhrases()
-    If rules.Count = 0 Then SKP_DeckBannedPhrasesFix = "No banned phrases in the team standards.": Exit Function
+    If rules.Count = 0 Then SKP_DeckBannedPhrasesFix = "No banned phrases in the Global Standards.": Exit Function
     msg = FixCopy(p, "fixed", target, c)
     If Len(msg) > 0 Then SKP_DeckBannedPhrasesFix = msg: Exit Function
     On Error GoTo Fail

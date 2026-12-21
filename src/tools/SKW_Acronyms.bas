@@ -505,11 +505,11 @@ Public Function SKW_AcronymQuickCheck() As String
         IIf(nList > 0, nList & " place(s) in the document's own list tables (Acronyms, Abbreviations, Units, Symbols) left out; ", "") & _
         nOnce & " used only once (write it out there or keep the acronym: First Use, after the app's check); " & _
         nBelow & " used fewer than " & need & " times in the running text, so no first use (the first-use number: the Stationkeeper setting FirstUseNumber); " & _
-        nUnknown & " not on the team list (" & list.Count & _
+        nUnknown & " not on the acronym list (" & list.Count & _
         " meanings from the Acronyms sheet" & IIf(Len(SKW_Setting("AcronymList", "")) > 0, " and the app's export", "") & "). Changes nothing.", _
-        Array("Acronym", "Uses", "First use in running text (page)", "Spelled out there", "On the team list", "Team meaning", "Used once", _
+        Array("Acronym", "Uses", "First use in running text (page)", "Spelled out there", "On the acronym list", "Meaning", "Used once", _
               "Uses in running text", "Needs first use"), rows
-    SKW_AcronymQuickCheck = nTerms & " acronym(s), " & nNotDef & " not spelled out at first use, " & nUnknown & " not on the team list (text only)."
+    SKW_AcronymQuickCheck = nTerms & " acronym(s), " & nNotDef & " not spelled out at first use, " & nUnknown & " not on the acronym list (text only)."
 End Function
 
 ' =====================================================================
