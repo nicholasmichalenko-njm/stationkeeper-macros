@@ -4528,6 +4528,9 @@ Public Function TW_WrongFormsNone146() As String
     Set d = Documents.Add(Template:=ThisDocument.FullName)
     d.Content.Text = "The POP ends in June."
     TW_WrongFormsNone146 = SKW_MarkWrongForms() & " comments=" & d.Comments.Count
+    d.Close SaveChanges:=0
+End Function
+
 
 ' ---------------------------------------------------------------------
 ' 1.50.0 (TE5 to TE7 of claude/stationkeeper-technical-editing-direction.md, "Later groups"). Run with Effort B linked at

@@ -310,7 +310,7 @@ try {
         param($word)
         $k = OpenDoc $word $kit $true
         $msg = RunW $word 'SK_Install.SK_InstallToolsInto' $sample
-        Check 'tools install via Organizer' ($msg -like 'Stationkeeper Tools are in*(25 modules and 7 forms)*') ($msg -replace "`r", ' / ')
+        Check 'tools install via Organizer' ($msg -like 'Stationkeeper Tools are in*(27 modules and 8 forms)*') ($msg -replace "`r", ' / ')
         $k.Close([ref]0)
     }
     Invoke-WordJob -Root $Root -Job {
@@ -749,7 +749,7 @@ try {
         Check '1.52.0: a phrase is captured for the effort with its level, instead and why; the Global list and the banned phrases tool are unchanged' (($cp -match '## phrase: "game-changing" captured for the effort as Avoid\.') -and ($cp -match '## prow: level=Avoid instead=name the change why=Vague phrases=1 tool=1')) $cp
         Check '1.52.0: a phrase captured already, or on the list in use, is not captured; another one is added to the same file' (($cp -match '## dup: "Game-Changing" is captured for the effort already\. Nothing was written\.') -and ($cp -match '## onlist: "World-Class" is already on the list in use\. Nothing was written\.') -and ($cp -match '## second: "best-in-breed" captured for the effort as Banned\.[^#]* count=2')) $cp
         Check '1.52.0: the heading numbering check says what differs from the numbering in use' (($cp -match '## hcheck: 1 heading level\(s\) are numbered differently in this document than in the heading numbering in use, and 0 are not in it\. Left out: Heading 2 \(not numbered in this document\)') -and ($cp -match '\| Heading 1 \| Differs \| Text: %1 becomes Section %1; Text at: 0?\.5 becomes 0\.75')) $cp
-        Check '1.52.0: the numbering is captured in headings_word.json (0.75, as JSON writes it); the workbook keeps its own' (($cp -match '## hwrite: 1 heading level\(s\) captured for the effort\.') -and ($cp -match '## hjson: h1=True headings=9 h2=%1\.%2 book=%1$')) $cp
+        Check '1.52.0: the numbering is captured in headings_word.json (0.75, as JSON writes it); the workbook keeps its own' (($cp -match '## hwrite: 1 heading level\(s\) captured for the effort\.') -and ($cp -match '## hjson: h1=True headings=9 h2=%1\.%2 book=%1( ##|$)')) $cp
         Check '1.52.0: a document of no effort, with none linked, is refused with the reason' ($cp -match '## noeffort: This document is not in a Stationkeeper effort''s folder, and no effort is linked') $cp
         $asp = RunW $word 'SKW_Test.TW_AsShipped152'
         Write-Output "ASSHIPPED: $asp"
