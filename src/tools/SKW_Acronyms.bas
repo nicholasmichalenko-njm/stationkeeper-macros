@@ -989,13 +989,18 @@ Public Function SKW_FuItem(ByVal i As Long) As Object
 End Function
 
 Public Function SKW_FuKindWords(ByVal i As Long) As String
-    If Not SKW_FuItem(i) Is Nothing Then SKW_FuKindWords = FuKind(FuGet(SKW_FuItem(i), "kind"))
+    If SKW_FuItem(i) Is Nothing Then Exit Function
+    SKW_FuKindWords = FuKind(FuGet(SKW_FuItem(i), "kind"))
+    ' 1.47.0 (M-AM5, app 4.250.0 AM5; his C43): used but never spelled out in the volume is Missing first use. Such a
+    ' finding's fix is its first use alone (one edit); one spelled out later also takes the later words out (two or more)
+    If FuGet(SKW_FuItem(i), "kind") = "before" And FuList(SKW_FuItem(i), "edits").Count <= 1 Then SKW_FuKindWords = "Missing first use"
 End Function
 
 ' 1.41.0 (M-UO, app 4.211.1 UO-B; his answer UO2, 2026-12-16, "Ask each place, no default"): the two buttons' words for
-' finding i, as "Fix|Leave as it is"; a Used once finding's are Write it out here and Keep the acronym, as in the app.
+' finding i, as "Accept|Deny" (1.47.0, M-AM5: were Fix and Leave as it is, as in the app 4.250.0; his C41); a Used once
+' finding's are Write it out here and Keep the acronym, as in the app.
 Public Function SKW_FuButtonWords(ByVal i As Long) As String
-    If FuWrites(SKW_FuItem(i)) Then SKW_FuButtonWords = "Write it out here|Keep the acronym" Else SKW_FuButtonWords = "Fix|Leave as it is"
+    If FuWrites(SKW_FuItem(i)) Then SKW_FuButtonWords = "Write it out here|Keep the acronym" Else SKW_FuButtonWords = "Accept|Deny"
 End Function
 
 Public Function SKW_FuAnswerWords(ByVal i As Long) As String
@@ -1004,8 +1009,8 @@ Public Function SKW_FuAnswerWords(ByVal i As Long) As String
     If x Is Nothing Then Exit Function
     once = FuWrites(x)
     Select Case FuGet(x, "answer")
-        Case "fix": SKW_FuAnswerWords = IIf(once, "Write it out here", "Fix")
-        Case "leave": SKW_FuAnswerWords = IIf(once, "Keep the acronym", "Leave as it is")
+        Case "fix": SKW_FuAnswerWords = IIf(once, "Write it out here", "Accept")      ' 1.47.0 (M-AM5)
+        Case "leave": SKW_FuAnswerWords = IIf(once, "Keep the acronym", "Deny")
         Case "fixed": SKW_FuAnswerWords = IIf(once, "Written out in Word", "Fixed in Word")
         Case Else: SKW_FuAnswerWords = "Not answered yet"
     End Select
@@ -1127,7 +1132,7 @@ Public Function SKW_FuLeave(ByVal i As Long) As String
     If FuRecord(mFuFile, mFuVol, FuGet(x, "key"), "leave") Then SKW_FuLeave = msg Else SKW_FuLeave = msg & " The answer could not be kept for the app."
 End Function
 
-' Fix all answered Fix: the ones answered Fix (in the app or here), one tracked change each.
+' Make all accepted (was Fix all answered Fix; 1.47.0, M-AM5): the ones accepted (in the app or here), one tracked change each.
 Public Function SKW_FuFixAll() As String
     Dim i As Long, n As Long, s As String, r As String
     For i = 1 To SKW_FuCount()
@@ -1136,7 +1141,7 @@ Public Function SKW_FuFixAll() As String
             If Left$(r, 6) = "Fixed:" Or Left$(r, 12) = "Written out:" Then n = n + 1 Else s = s & vbCr & FuGet(SKW_FuItem(i), "term") & ": " & r
         End If
     Next
-    SKW_FuFixAll = n & " finding(s) answered Fix are fixed as tracked changes." & s
+    SKW_FuFixAll = n & " accepted finding(s) made as tracked changes." & s
 End Function
 
 ' Opens the First Use form beside the document (it stays open while you work in the document).

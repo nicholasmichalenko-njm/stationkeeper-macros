@@ -14,7 +14,11 @@ Attribute VB_Name = "SKR_Ribbon"
 Option Explicit
 
 Private Const APP As String = "Stationkeeper"
+<<<<<<< HEAD
 Private Const VER As String = "1.52.0"
+=======
+Private Const VER As String = "1.49.0"
+>>>>>>> origin/main
 Private mTold As String
 
 Public Sub SKR_Menu(ByVal control As Object)

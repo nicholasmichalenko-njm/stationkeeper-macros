@@ -4473,6 +4473,7 @@ Bad:
     d.Close SaveChanges:=0
 End Function
 
+<<<<<<< HEAD
 ' 1.46.0 (M-TF, app 4.249.0): Mark Wrong Forms comments each Never write form from the linked effort's Wall of Truth
 ' ("tf" publish: PoP never POP or Pop; Kestrel Ground Station never Kestral Ground Station). Fictional (Kestrel).
 Public Function TW_WrongForms146() As String
@@ -4610,6 +4611,8 @@ Bad:
     d.Close SaveChanges:=0
 End Function
 
+=======
+>>>>>>> origin/main
 ' 1.48.0 (M-XR, app 4.253.0 XR3): Apply Cross-reference Fixes on a fictional Kestrel draft saved in an effort folder with
 ' the app's xref_fixes.json: a broken reference pointed at a heading (Word's own cross-reference, as text), a typed
 ' "Figure 1" linked to its caption, a typed section number skipped (the headings have no number), a gone sentence skipped.
@@ -4683,5 +4686,66 @@ Bad:
     TW_XRef148 = s & " ## ERROR at " & stage & ": " & Err.Number & " " & Err.Description
     On Error Resume Next
     SK_SetLinkFolder prevLink
+<<<<<<< HEAD
+=======
+    If Not d Is Nothing Then d.Close SaveChanges:=0
+End Function
+
+' 1.46.0 (M-TF, app 4.249.0): Mark Wrong Forms comments each Never write form from the linked effort's Wall of Truth
+' ("tf" publish: PoP never POP or Pop; Kestrel Ground Station never Kestral Ground Station). Fictional (Kestrel).
+Public Function TW_WrongForms146() As String
+    Dim d As Object, s As String, stage As String, x As Object, n As Long, i As Long
+    SKW_Quiet = True
+    SKW_ForgetEffort
+    On Error GoTo Bad
+    stage = "rules"
+    s = "rules=" & SKW_Rows("Right forms").Count & " case=" & SKW_TfCaseOnly("POP", "PoP") & "/" & SKW_TfCaseOnly("Kestral Ground Station", "Kestrel Ground Station") & _
+        " note=" & SKW_TfNote("POP", "PoP") & " | " & SKW_TfNote("Kestral Ground Station", "Kestrel Ground Station")
+    stage = "places"
+    Set d = Documents.Add(Template:=ThisDocument.FullName)
+    d.TrackRevisions = False
+    d.Content.Text = "The PoP starts in May. The POP ends in June; the Pop is one year." & vbCr & _
+        "POPULAR words and pop music are not marked. The Kestral Ground Station and the kestral ground station track it." & vbCr & _
+        "The Kestrel Ground Station is right."
+    s = s & " ## places="
+    For Each x In SKW_TfPlaces(d, n)
+        s = s & "[" & x("wrong") & ">" & x("right") & "]"
+    Next
+    s = s & " read=" & n
+    stage = "mark"
+    s = s & " ## mark: " & SKW_MarkWrongForms()
+    s = s & " ## comments=" & d.Comments.Count & " revs=" & d.Revisions.Count
+    If d.Comments.Count > 0 Then s = s & " first=" & d.Comments(1).Scope.Text & ":" & d.Comments(1).Range.Text
+    s = s & " scopes="
+    For i = 1 To d.Comments.Count
+        s = s & "[" & d.Comments(i).Scope.Text & "]"
+    Next
+    s = s & " ## again: " & SKW_MarkWrongForms() & " comments=" & d.Comments.Count
+    stage = "undo"
+    d.Undo 1
+    s = s & " ## undone=" & d.Comments.Count & " text=" & (InStr(d.Content.Text, "The POP ends") > 0)
+    d.Close SaveChanges:=0
+    stage = "clean"
+    Set d = Documents.Add(Template:=ThisDocument.FullName)
+    d.Content.Text = "The PoP and the Kestrel Ground Station are right."
+    s = s & " ## clean: " & SKW_MarkWrongForms()
+    d.Close SaveChanges:=0
+    TW_WrongForms146 = s
+    Exit Function
+Bad:
+    TW_WrongForms146 = s & " ## ERROR at " & stage & ": " & Err.Number & " " & Err.Description
+    On Error Resume Next
+    d.Close SaveChanges:=0
+End Function
+
+' 1.46.0: with no effort linked there are no right forms.
+Public Function TW_WrongFormsNone146() As String
+    Dim d As Object
+    SKW_Quiet = True
+    SKW_ForgetEffort
+    Set d = Documents.Add(Template:=ThisDocument.FullName)
+    d.Content.Text = "The POP ends in June."
+    TW_WrongFormsNone146 = SKW_MarkWrongForms() & " comments=" & d.Comments.Count
+>>>>>>> origin/main
     d.Close SaveChanges:=0
 End Function

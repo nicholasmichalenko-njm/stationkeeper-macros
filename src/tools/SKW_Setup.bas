@@ -228,8 +228,8 @@ Public Function SKW_MakeStandardsWorkbook(ByVal p As String, ByVal openAfter As 
         Array("StyleSource", "", "Full path of the Global template to bring styles in from. Blank: the document's attached template."), _
         Array("AcronymList", "", "Full path of an acronym list exported from the Stationkeeper app (Excel or CSV), read with the Acronyms sheet."), _
         Array("PageLimitTotal", "", "Page limit for the whole document. Blank: no limit."), _
-        Array("BulletStyle", "List Bullet", "The Global bullet list style (Convert to Global List)."), _
-        Array("NumberStyle", "List Number", "The Global numbered list style (Convert to Global List)."), _
+        Array("BulletStyle", "List Bullet", "The Global bullet list style (Apply List Styles)."), _
+        Array("NumberStyle", "List Number", "The Global numbered list style (Apply List Styles)."), _
         Array("AcronymListUsedOnly", "Yes", "Insert Acronym List: Yes lists only acronyms used in the document; No lists every meaning."), _
         Array("DeckMinFontSize", "10", "Smallest text size allowed on slides (Deck Small Text)."), _
         Array("DeckTemplate", "", "Full path of the Global PowerPoint template (.potx) that decks are checked and conformed against. Blank: the master most slides use."), _
@@ -474,7 +474,7 @@ Public Function SKW_ToolList() As String
         "Report of the acronyms in the typed text: uses, first use in running text, spelled out there or not, and the meaning (Acronyms sheet or the app's export). Text only: pictures are not scanned; the Stationkeeper app does the full check. Changes nothing.", _
         "acronyms, abbreviations, first use, define, spelled out", "Acronyms, Text", "Whole document", "No, it only reports")
     s = s & "," & T("SKW_Acronyms.FirstUse", "First Use", "Acronyms", _
-        "A window beside the document that goes through the first-use problems the Stationkeeper app found in this volume (Acronyms > First use), in reading order. Fix makes the change now as a tracked change; Leave as it is keeps it; Fix all answered Fix makes the ones answered Fix in the app or here. The answers are one set with the app: an answer given here shows there. Nothing is saved: save the document yourself.", _
+        "A window beside the document that goes through the first-use problems the Stationkeeper app found in this volume (Acronyms > First use), in reading order. Accept makes the change now as a tracked change; Deny leaves the text as it is; Make all accepted makes the ones accepted in the app or here. The answers are one set with the app: an answer given here shows there. Nothing is saved: save the document yourself.", _
         "acronyms, first use, spell out, define, fix, apply, tracked changes, stationkeeper, apply first-use fixes", "Acronyms, Text, Comments and tracking", "Whole document", "Yes")
     s = s & "," & T("SKW_Acronyms.NotATermHere", "Not a term here", "Acronyms", _
         "On selected words: a real term that is not used as one here. This place only (it stays a find everywhere else) or This effort. The Stationkeeper app takes the answer in when Acronyms next opens. It never goes on an exclusion list. Also on the right-click.", _
@@ -512,12 +512,21 @@ Public Function SKW_ToolList() As String
     s = s & "," & T("SKW_TechEdit.TechnicalEditLists", "Technical Edit Lists", "Technical Edit", _
         "Report of the lists the technical edit tools read: the style sheet's terms, known words, edit rules, keep-together words and proper nouns, each with its count and where it comes from (the linked effort, written by the Stationkeeper app's Style Sheet page, or the Global Standards workbook). Changes nothing.", _
         "style sheet, technical edit, lists, proper nouns, keep together, rules, stationkeeper", "Text", "Whole document", "No, it only reports")
+<<<<<<< HEAD
     s = s & "," & T("SKW_TechEdit.RulesInUse", "Rules in Use", "Technical Edit", _
         "Report of the rules in use, writing and look, as the Stationkeeper app's Rules page keeps them: each rule's value, whether it is on, where its value came from, and which set this is (the linked effort, or the Global Standards workbook's Rules tab). Changes nothing.", _
         "rules, chicago, style, formatting, values, on, off, customer, stationkeeper, technical edit", "Text", "Whole document", "No, it only reports")
     s = s & "," & T("SKW_Fields.ApplyCrossReferenceFixes", "Apply Cross-reference Fixes", "Technical Edit", _
         "Applies the cross-reference fixes accepted in the Stationkeeper app's Copy Review to this document (the draft or its edited copy): out-of-date ones updated, broken or wrong ones pointed at the target chosen in the app, and references typed by hand made into cross-references, with tracked changes on. Then a report lists each one with its page, and any it skipped with why. One Ctrl+Z undoes it.", _
         "cross-reference, broken reference, update, link, figure, table, section, copy review, stationkeeper, technical edit, track", "Fields", "Whole document", "Yes; one Undo puts it back")
+=======
+    s = s & "," & T("SKW_Fields.ApplyCrossReferenceFixes", "Apply Cross-reference Fixes", "Technical Edit", _
+        "Applies the cross-reference fixes accepted in the Stationkeeper app's Copy Review to this document (the draft or its edited copy): out-of-date ones updated, broken or wrong ones pointed at the target chosen in the app, and references typed by hand made into cross-references, with tracked changes on. Then a report lists each one with its page, and any it skipped with why. One Ctrl+Z undoes it.", _
+        "cross-reference, broken reference, update, link, figure, table, section, copy review, stationkeeper, technical edit, track", "Fields", "Whole document", "Yes; one Undo puts it back")
+    s = s & "," & T("SKW_TechEdit.RulesInUse", "Rules in Use", "Technical Edit", _
+        "Report of the rules in use, writing and look, as the Stationkeeper app's Rules page keeps them: each rule's value, whether it is on, where its value came from, and which set this is (the linked effort, or the Global Standards workbook's Rules tab). Changes nothing.", _
+        "rules, chicago, style, formatting, values, on, off, customer, stationkeeper, technical edit", "Text", "Whole document", "No, it only reports")
+>>>>>>> origin/main
     s = s & "," & T("SKW_Text.LoadTeamDictionaries", "Load Global Dictionaries", "Tools setup", _
         "Adds the Global custom dictionaries (Dictionaries sheet) to Word on this PC, so Global words are not marked as misspelled.", _
         "dictionary, spelling, custom dictionary, proofing", "Template", "Template", "No, it changes Word's dictionary list")
@@ -701,7 +710,11 @@ Private Function SkKind(ByVal run As String) As String
         "DeckSmallText|DeckTemplateCheck|DeckSlideNumberCheck|DeckMarkingCheck|DeckLanguageCheck|DeckTableStyleCheck|DeckColorCheck|" & _
         "DeckDeliveryCheck|BookCheck|TableRolesCheck|ApplyTableRolesHere|AssignTableRole|ShowTableRoles|" & _
         "QuickTableFormatHere|QuickTableFormatAll|QuickCaptionFormatHere|QuickCaptionFormatAll|CaptionNumberingCheck|FixCaptionNumberHere|PageNumberChapters|PageNumberRestart|" & _
+<<<<<<< HEAD
         "KeepTogether|FixCapitals|MakeLowerCaseHere|AddAsProperNoun|TechnicalEditLists|RulesInUse|MarkWrongForms|FixDashesAndNumbers|FixListPunctuation|FixHeadingCase|ApplyCrossReferenceFixes|"
+=======
+        "KeepTogether|FixCapitals|MakeLowerCaseHere|AddAsProperNoun|TechnicalEditLists|RulesInUse|MarkWrongForms|ApplyCrossReferenceFixes|"
+>>>>>>> origin/main
     If InStr(1, BUILT, "|" & Mid$(run, InStr(run, ".") + 1) & "|", vbTextCompare) > 0 Then
         SkKind = "Built for Stationkeeper"
     Else
