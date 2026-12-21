@@ -5,11 +5,11 @@
 ' stays open while you click and type in the document. Each finding shows
 ' "3 of 14", the acronym and its meaning, what is wrong, the words around
 ' it, the change it would make and its answer so far. The document goes to
-' it and selects it. Fix makes the change now as a tracked change; Leave as
-' it is keeps it as it is. Both answers are kept for the app (one set of
+' it and selects it. Accept makes the change now as a tracked change; Deny
+' keeps the text as it is (1.47.0, M-AM5: were Fix and Leave as it is). Both answers are kept for the app (one set of
 ' answers, in the app or in Word). Next checks the next place again: text
-' that no longer matches says so and is left. Fix all answered Fix makes
-' the ones already answered Fix. Nothing is saved: save the document
+' that no longer matches says so and is left. Make all accepted makes
+' the ones already accepted. Nothing is saved: save the document
 ' yourself. The controls are built in code, so this form needs no designer.
 ' =====================================================================
 Option Explicit
@@ -81,14 +81,14 @@ Private Sub UserForm_Initialize()
     Set lblAnswer = AddLabel("lblAnswer", 10, 168, 414, 14)
     Set lblStatus = AddLabel("lblStatus", 10, 186, 414, 28)
     lblStatus.ForeColor = &H606060
-    Set btnFix = AddBtn("btnFix", "Fix", 10, 220, 60)
-    btnFix.ControlTipText = "Makes the change now, as a tracked change, then goes to the next"
+    Set btnFix = AddBtn("btnFix", "Accept", 10, 220, 60)
+    btnFix.ControlTipText = "Accepts this fix: makes the change now, as a tracked change, then goes to the next"
     btnFix.Default = True
-    Set btnLeave = AddBtn("btnLeave", "Leave as it is", 76, 220, 90)
+    Set btnLeave = AddBtn("btnLeave", "Deny", 76, 220, 90)
     Set btnBack = AddBtn("btnBack", "Back", 172, 220, 56)
     Set btnNext = AddBtn("btnNext", "Next", 234, 220, 56)
-    Set btnAll = AddBtn("btnAll", "Fix all answered Fix", 296, 220, 128)
-    btnAll.ControlTipText = "Makes every change already answered Fix, in the app or here, one tracked change each"
+    Set btnAll = AddBtn("btnAll", "Make all accepted", 296, 220, 128)
+    btnAll.ControlTipText = "Makes every change already accepted, in the app or here, one tracked change each"
     Set btnClose = AddBtn("btnClose", "Close", 364, 252, 60)
     btnClose.Cancel = True
     frmSKWBrand.Dress Me, "First Use", "Stationkeeper Tools   |   one set of answers with the Stationkeeper app   |   " & SKW_VERSION, "btnFix"
