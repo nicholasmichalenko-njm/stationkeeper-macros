@@ -4523,3 +4523,79 @@ Bad:
     Unload frmSKWTeFix
     d.Close SaveChanges:=0
 End Function
+
+' 1.48.0 (M-XR, app 4.253.0 XR3): Apply Cross-reference Fixes on a fictional Kestrel draft saved in an effort folder with
+' the app's xref_fixes.json: a broken reference pointed at a heading (Word's own cross-reference, as text), a typed
+' "Figure 1" linked to its caption, a typed section number skipped (the headings have no number), a gone sentence skipped.
+Public Function TW_XRef148(ByVal arg As String) As String
+    Dim s As String, stage As String, fso As Object, eff As String, d As Object, r As Object, j As String, f As Object
+    Dim prevLink As String, out As String, refs As String, q As String
+    SKW_Quiet = True
+    On Error GoTo Bad
+    stage = "setup"
+    prevLink = SK_LinkFolder()
+    SK_SetLinkFolder ""
+    Set fso = CreateObject("Scripting.FileSystemObject")
+    eff = arg & "\Kestrel Effort"
+    If fso.FolderExists(eff) Then fso.DeleteFolder eff, True
+    fso.CreateFolder eff
+    Set d = Documents.Add(Template:=ThisDocument.FullName)
+    d.TrackRevisions = False
+    d.Content.Delete
+    d.Content.InsertAfter "Introduction" & vbCr & "Ground segment" & vbCr & "Figure " & vbCr & _
+        "See  for the staffing." & vbCr & "Operators work as described in Figure 1 today." & vbCr & "Teams follow Section 1.1 now."
+    d.Paragraphs(1).Style = d.Styles(wdStyleHeading1)
+    d.Paragraphs(2).Style = d.Styles(wdStyleHeading2)
+    d.Paragraphs(3).Style = d.Styles(wdStyleCaption)
+    Set r = d.Paragraphs(3).Range: r.MoveEnd 1, -1: r.Collapse 0
+    d.Fields.Add r, -1, "SEQ Figure \* ARABIC", False
+    Set r = d.Paragraphs(3).Range: r.MoveEnd 1, -1: r.Collapse 0
+    r.InsertAfter ". Kestrel ground station"
+    Set r = d.Paragraphs(4).Range: r.SetRange r.Start + 4, r.Start + 4
+    d.Fields.Add r, -1, "REF _Ref299999999 \h", False
+    d.Fields.Update
+    d.SaveAs2 FileName:=eff & "\Kestrel Volume 2 draft 3.docx", FileFormat:=wdFormatXMLDocument
+    s = "built: p3=[" & Replace(d.Paragraphs(3).Range.Text, vbCr, "") & "] p4=[" & Replace(d.Paragraphs(4).Range.Text, vbCr, "") & "]"
+    stage = "none"
+    s = s & " ## none: " & Left$(SKW_ApplyCrossReferenceFixes("all"), 3)
+    fso.CreateFolder eff & "\Stationkeeper Data"
+    q = Replace(d.Paragraphs(4).Range.Text, vbCr, "")
+    j = "{'format': 1, 'written': '2026-12-20 10:00', 'drafts': {'Kestrel Volume 2 draft 3.docx': {'checked': '2026-12-20 10:00', 'copy': '', 'fixes': [" & _
+        "{'key': 'a', 'do': 'relink', 'para': 4, 'context': '" & q & "', 'shown': 'Error! Reference source not found.', 'old': '_Ref299999999', 'typed': '', 'as': 'text', " & _
+        "'target': {'kind': 'heading', 'label': 'Section', 'number': '1.1', 'text': 'Ground segment', 'bookmark': ''}}, " & _
+        "{'key': 'b', 'do': 'link', 'para': 5, 'context': 'Operators work as described in Figure 1 today.', 'shown': 'Figure 1', 'old': '', 'typed': 'Figure 1', 'as': 'label_number', " & _
+        "'target': {'kind': 'caption', 'label': 'Figure', 'number': '1', 'text': 'Figure 1. Kestrel ground station', 'bookmark': ''}}, " & _
+        "{'key': 'c', 'do': 'link', 'para': 6, 'context': 'Teams follow Section 1.1 now.', 'shown': 'Section 1.1', 'old': '', 'typed': '1.1', 'as': 'number', " & _
+        "'target': {'kind': 'heading', 'label': 'Section', 'number': '1.1', 'text': 'Ground segment', 'bookmark': ''}}, " & _
+        "{'key': 'd', 'do': 'update', 'para': 9, 'context': 'A sentence the draft no longer has.', 'shown': 'Table 4', 'old': '_Ref200000009', 'typed': '', 'as': 'label_number', 'target': null}" & _
+        "]}}}"
+    SKW_WriteUtf8 eff & "\Stationkeeper Data\xref_fixes.json", Replace(j, "'", """")
+    stage = "found"
+    s = s & " ## file=[" & Mid$(SKW_XrFile(d), Len(eff) + 2) & "]"
+    stage = "apply"
+    out = Replace(SKW_ApplyCrossReferenceFixes("all"), vbCr, " / ")
+    s = s & " ## apply: " & out & " ## " & ReportText()
+    CloseReport
+    d.Activate
+    stage = "after"
+    For Each f In d.Fields
+        If f.Type = wdFieldRef Then
+            If f.Code.Revisions.Count = 0 Then
+                refs = refs & "[" & Trim$(f.Result.Text) & "]"
+            ElseIf f.Code.Revisions(1).Type <> wdRevisionDelete Then
+                refs = refs & "[" & Trim$(f.Result.Text) & "]"
+            End If
+        End If
+    Next
+    s = s & " ## refs=" & refs & " tracked=" & (d.Revisions.Count > 0) & " track=" & d.TrackRevisions
+    s = s & " ## p6=[" & Replace(d.Paragraphs(6).Range.Text, vbCr, "") & "]"
+    d.Close SaveChanges:=0
+    SK_SetLinkFolder prevLink
+    TW_XRef148 = s
+    Exit Function
+Bad:
+    TW_XRef148 = s & " ## ERROR at " & stage & ": " & Err.Number & " " & Err.Description
+    On Error Resume Next
+    SK_SetLinkFolder prevLink
+    d.Close SaveChanges:=0
+End Function

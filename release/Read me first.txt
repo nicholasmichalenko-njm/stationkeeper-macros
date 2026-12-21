@@ -89,6 +89,14 @@ RIGHT FORMS FROM THE WALL OF TRUTH (1.46.0)
    no text; one Ctrl+Z takes the comments off. Add to exclusion list, Every
    effort, now puts an ordinary word on the Global Ordinary Words list
    (Ordinary Words.xlsx beside Exclusion Lists), where the app keeps them.
+CROSS-REFERENCE FIXES (1.48.0)
+   Goes with Stationkeeper 4.253.0. In the app, Technical Editing > Copy
+   Review lists every cross-reference (Broken, Shows an error, Out of date,
+   Mismatch, Typed by hand). Accept them there and make the edited copy;
+   then open the copy (or the draft) in Word and run Apply Cross-reference
+   Fixes (Technical Edit). It updates, re-points and links them with
+   tracked changes on, and lists each one with its page.
+
 FIRST USE TIGHTENED (1.44.0)
    Goes with Stationkeeper 4.232.0. The First Use window shows two new
    findings: Below the first-use number (used in the running text fewer
