@@ -121,11 +121,11 @@ End Function
 ' One change: the text at (story, base + at, n) becomes fix. Skipped when any of its characters is in an item already or
 ' the document's text there is not what was read.
 Private Sub AddFix(ByVal grp As String, ByVal sIdx As Long, ByVal base As Long, ByVal t As String, ByVal at As Long, _
-                   ByVal n As Long, ByVal fix As String, Optional ByVal note As String = "")
+                   ByVal n As Long, ByVal fixTo As String, Optional ByVal note As String = "")
     Dim i As Long, r As Object, x As Object, span As String
     If n <= 0 Then Exit Sub
     span = Mid$(t, at + 1, n)
-    If span = fix Then Exit Sub
+    If span = fixTo Then Exit Sub
     For i = 0 To n - 1
         If mClaimed.Exists(sIdx & "|" & (base + at + i)) Then Exit Sub
     Next
@@ -142,8 +142,8 @@ Private Sub AddFix(ByVal grp As String, ByVal sIdx As Long, ByVal base As Long, 
     x("grp") = grp
     x("text") = OneLine(span)
     x("raw") = span
-    x("fix") = fix
-    x("words") = Around(t, at, n) & "  ->  " & OneLine(fix) & IIf(Len(note) > 0, "  (" & note & ")", "")
+    x("fix") = fixTo
+    x("words") = Around(t, at, n) & "  ->  " & OneLine(fixTo) & IIf(Len(note) > 0, "  (" & note & ")", "")
     x("story") = sIdx: x("at") = base + at
     x("page") = ""
     x("ticked") = False
@@ -223,7 +223,7 @@ Private Sub Ranges(ByVal sIdx As Long, ByVal base As Long, ByVal t As String, By
 End Sub
 
 Private Sub Punct(ByVal sIdx As Long, ByVal base As Long, ByVal t As String, ByVal usMinor As String)
-    Dim m As Object, nb As String, rq As String, a As Long, rest As String, nx As Object, fix As String
+    Dim m As Object, nb As String, rq As String, a As Long, rest As String, nx As Object, fixTo As String
     nb = ChrW(160): rq = ChrW(8221)
     If SKW_TeRuleOn("eg_comma") Then
         For Each m In Rx("\b(e\.g\.|i\.e\.)(?=[ " & nb & "]+[\w(" & ChrW(8220) & """])", True).Execute(t)
@@ -239,16 +239,16 @@ Private Sub Punct(ByVal sIdx As Long, ByVal base As Long, ByVal t As String, ByV
     If usMinor = "U.S." Then
         For Each m In Rx("\bU\.\s?S\.(?!\s?A\b)").Execute(t)
             rest = Mid$(t, m.FirstIndex + Len(m.Value) + 1)
-            fix = "US"
+            fixTo = "US"
             If Len(Trim$(Replace(rest, vbCr, ""))) = 0 Then
-                fix = "US."
+                fixTo = "US."
             Else
                 Set nx = Rx("^\s+[" & ChrW(8220) & """]?([A-Z][a-z]*)").Execute(rest)
                 If nx.Count > 0 Then
-                    If InStr(STARTERS, "|" & LCase$(nx(0).SubMatches(0)) & "|") > 0 Then fix = "US."
+                    If InStr(STARTERS, "|" & LCase$(nx(0).SubMatches(0)) & "|") > 0 Then fixTo = "US."
                 End If
             End If
-            AddFix "punct", sIdx, base, t, m.FirstIndex, Len(m.Value), fix
+            AddFix "punct", sIdx, base, t, m.FirstIndex, Len(m.Value), fixTo
         Next
     Else
         For Each m In Rx("(^|[^\w.])US(?![\w.])").Execute(t)
@@ -266,7 +266,7 @@ Private Function PrefixAlt(ByVal list As String) As String
     PrefixAlt = s
 End Function
 
-Private Sub Prefixes(ByVal sIdx As Long, ByVal base As Long, ByVal t As String, ByVal way As String)
+Private Sub ClosePrefixes(ByVal sIdx As Long, ByVal base As Long, ByVal t As String, ByVal way As String)
     Dim m As Object, pre As String, rest As String, hit As String, a As Long
     If way = "Hyphenated" Then
         For Each m In Rx("\b(" & PrefixAlt(HYPHEN_MODE) & ")([a-z]{4,})\b").Execute(t)
@@ -288,7 +288,7 @@ NextOne:
     Next
 End Sub
 
-Private Sub Compounds(ByVal sIdx As Long, ByVal base As Long, ByVal t As String, ByVal doLy As Boolean, ByVal doComp As Boolean)
+Private Sub HyphenCompounds(ByVal sIdx As Long, ByVal base As Long, ByVal t As String, ByVal doLy As Boolean, ByVal doComp As Boolean)
     Dim m As Object, c As Variant, nxt As String, a As Long
     If doLy Then
         For Each m In Rx("\b([A-Za-z]{2,}ly)-([a-z]{2,})\b").Execute(t)
@@ -451,8 +451,8 @@ Public Function SKW_TfScan() As String
                     If SKW_TeRuleOn("dash_break") Then Dashes sIdx, p.Range.Start, t, dashWay
                     Ranges sIdx, p.Range.Start, t, SKW_TeRuleOn("range_from"), SKW_TeRuleOn("range_dash")
                     Punct sIdx, p.Range.Start, t, usMinor
-                    If SKW_TeRuleOn("prefix_closed") Then Prefixes sIdx, p.Range.Start, t, prefWay
-                    Compounds sIdx, p.Range.Start, t, SKW_TeRuleOn("ly_hyphen"), SKW_TeRuleOn("compound_mod")
+                    If SKW_TeRuleOn("prefix_closed") Then ClosePrefixes sIdx, p.Range.Start, t, prefWay
+                    HyphenCompounds sIdx, p.Range.Start, t, SKW_TeRuleOn("ly_hyphen"), SKW_TeRuleOn("compound_mod")
                     Units sIdx, p.Range.Start, t, SKW_TeRuleOn("unit_symbol"), SKW_TeRuleOn("unit_numeral"), rateMinor
                 End If
             Next

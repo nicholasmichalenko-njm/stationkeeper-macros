@@ -66,11 +66,11 @@ Private Function IsItem(ByVal p As Object) As Boolean
     IsItem = (p.Range.ListFormat.ListType <> 0) Or Bullet().Test(p.Range.Text) Or nm Like "list*"
 End Function
 
-Private Sub AddEdit(ByVal edits As Collection, ByVal at As Long, ByVal raw As String, ByVal fix As String, ByVal tracked As Boolean, _
+Private Sub AddEdit(ByVal edits As Collection, ByVal at As Long, ByVal raw As String, ByVal fixTo As String, ByVal tracked As Boolean, _
                     ByVal note As String, ByVal words As String)
     Dim x As Object
     Set x = CreateObject("Scripting.Dictionary")
-    x("at") = at: x("raw") = raw: x("fix") = fix: x("tracked") = tracked: x("note") = note: x("words") = words
+    x("at") = at: x("raw") = raw: x("fix") = fixTo: x("tracked") = tracked: x("note") = note: x("words") = words
     edits.Add x
 End Sub
 
