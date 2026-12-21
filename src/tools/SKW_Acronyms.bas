@@ -20,8 +20,6 @@ Private mFuDoc As Object
 ' 1.37.0 (M-XS): Not a term here and Add to exclusion list on selected text
 Private Const XS_FILE As String = "not_here_word.json"
 Private Const XS_DATA As String = "\Stationkeeper Data"
-Private Const XS_ORDINARY_BOOK As String = "Ordinary Words.xlsx"     ' 1.46.0 (open item 197)
-Private Const XS_ORDINARY As String = "Ordinary Words"
 Private Const XS_NO_SEL As String = "Select the words first (in the text), then choose again."
 Private Const TF_NONE As String = "No effort is linked, so there are no right forms to check. Link the effort's folder from the Stationkeeper menu (Link the effort's folder...), then run this again."   ' 1.46.0 (M-TF): module constants must sit above the first procedure
 
@@ -1161,9 +1159,10 @@ End Sub
 '     <effort's folder>\Stationkeeper Data\not_here_word.json (this file only; the app's files are never written):
 '     {"format": 1, "answers": [{"term", "where": "place" | "effort", "sentence", "document", "at"}]}
 '     The app takes each answer in once, when Acronyms opens or after a scan. Never an exclusion list.
-'   Add to exclusion list: the scan's mistake, never a term. This effort: a row on the Exclusion List tab of the
-'     effort's workbook (<effort>_Effort_Record.xlsx). Every effort: a row on Exclusion Lists.xlsx beside the chosen
-'     Global Standards workbook; an ordinary word on Ordinary Words.xlsx beside it (1.46.0, open item 197). If Excel has
+'   Add to exclusion list: the scan's mistake, never a term. A row on the Exclusion List tab of the effort's workbook
+'     (<effort>_Effort_Record.xlsx), its Note "Added from Macro, <document>". 1.52.0 (MC1, open item 214; his words
+'     2026-12-20 17:36 MT, "the macros fix and enforce but should not be the source of changes to the global lists of
+'     any kind"): this effort only; the Every effort choice is gone (a shared list is changed in the app). If Excel has
 '     the workbook open, nothing is written and Word says so.
 ' The ribbon's right-click (Stationkeeper Ribbon) calls SKW_XsNotHereMenu and SKW_XsExcludeMenu with the choice made.
 ' =====================================================================
@@ -1181,17 +1180,14 @@ Public Sub NotATermHere()
     If a = vbNo Then SKW_Say SKW_XsNotHere(t, "effort")
 End Sub
 
-' Puts the selected words on an exclusion list: the scan's mistake, never a term (an ordinary word, a misread). This effort's Exclusion List or the shared Exclusion Lists for every effort. Writes the row straight into the workbook.
+' Puts the selected words on this effort's Exclusion List: the scan's mistake, never a term (an ordinary word, a misread). Writes the row straight into the effort's workbook, marked Added from Macro. No Global list is changed.
 Public Sub AddToExclusionList()
-    Dim t As String, a As VbMsgBoxResult
+    Dim t As String
     t = SKW_XsSelected()
     If Len(t) = 0 Then SKW_Say XS_NO_SEL: Exit Sub
-    a = MsgBox("Add to exclusion list: " & t & vbCr & vbCr & _
-        "Yes: This effort. The Exclusion List tab of this effort's workbook." & vbCr & _
-        "No: Every effort. The shared Exclusion Lists beside Global Standards (an ordinary word: the Ordinary Words list)." & vbCr & _
-        "Cancel: nothing changes." & vbCr & vbCr & "Never offered again in the Stationkeeper app.", vbYesNoCancel + vbQuestion, SKW_APP)
-    If a = vbYes Then SKW_Say SKW_XsExclude(t, "effort")
-    If a = vbNo Then SKW_Say SKW_XsExclude(t, "every")
+    If MsgBox("Add to this effort's exclusion list: " & t & vbCr & vbCr & _
+        "The Exclusion List tab of this effort's workbook, marked Added from Macro. The Stationkeeper app does not offer it again in this effort." & vbCr & vbCr & _
+        "A shared list for every effort is changed in the Stationkeeper app.", vbOKCancel + vbQuestion, SKW_APP) = vbOK Then SKW_Say SKW_XsExclude(t, "effort")
 End Sub
 
 ' The right-click's items (Stationkeeper Ribbon): where is "place" or "effort".
@@ -1201,11 +1197,11 @@ Public Sub SKW_XsNotHereMenu(ByVal where As String)
     If Len(t) = 0 Then SKW_Say XS_NO_SEL Else SKW_Say SKW_XsNotHere(t, where)
 End Sub
 
-' where is "effort" or "every".
+' where: "effort" (1.52.0: an older ribbon's "every" is this effort too).
 Public Sub SKW_XsExcludeMenu(ByVal where As String)
     Dim t As String
     t = SKW_XsSelected()
-    If Len(t) = 0 Then SKW_Say XS_NO_SEL Else SKW_Say SKW_XsExclude(t, where)
+    If Len(t) = 0 Then SKW_Say XS_NO_SEL Else SKW_Say SKW_XsExclude(t, "effort")
 End Sub
 
 ' The selected words as written, spaces tidied; "" with nothing selected.
@@ -1313,14 +1309,6 @@ Public Function SKW_XsEffortBook(ByVal dd As String) As String
     If Len(nm) > 0 Then SKW_XsEffortBook = f & nm
 End Function
 
-' The shared Exclusion Lists.xlsx beside the chosen Global Standards workbook; "" when no workbook is chosen.
-Public Function SKW_XsSharedBook() As String
-    Dim std As String
-    std = SKW_StandardsPath()
-    If Len(std) = 0 Then Exit Function
-    SKW_XsSharedBook = Left$(std, InStrRev(std, "\")) & "Exclusion Lists.xlsx"
-End Function
-
 ' True when nothing (Excel) holds the file.
 Private Function XsFree(ByVal p As String) As Boolean
     Dim f As Integer
@@ -1333,69 +1321,39 @@ Private Function XsFree(ByVal p As String) As Boolean
 Held:
 End Function
 
-' Add to exclusion list, from Word: where "effort" or "every". The row goes straight into the workbook. Returns what to say.
+' Add to exclusion list, from Word: this effort's Exclusion List only (1.52.0; where is kept for older callers). The row goes
+' straight into the effort's workbook, its Note "Added from Macro, <document>". Returns what to say.
 Public Function SKW_XsExclude(ByVal t As String, ByVal where As String) As String
-    Dim p As String, sheet As String, tabName As String, rows As Collection, row As Object, added As Long, changed As Long, same As Long
-    Dim why As String, nm As String
+    Dim p As String, tabName As String, rows As Collection, row As Object, added As Long, changed As Long, same As Long, why As String
     If Documents.Count = 0 Then SKW_XsExclude = "Open a document first.": Exit Function
     If Len(t) = 0 Then SKW_XsExclude = XS_NO_SEL: Exit Function
     tabName = SKW_XsTab(t)
-    Set row = CreateObject("Scripting.Dictionary")
-    row("Term") = t
-    row("Added") = Format$(Date, "yyyy-mm-dd")
-    If where = "effort" Then
-        p = SKW_XsEffortBook(SKW_XsDataDir(ActiveDocument))
-        If Len(p) = 0 Then
-            SKW_XsExclude = "This document's effort has no workbook yet, so it has no Exclusion List of its own. Choose Every effort, or open the effort in the Stationkeeper app first. Nothing was written."
-            Exit Function
-        End If
-        sheet = "Exclusion List"
-        row("List") = tabName
-        nm = "the effort's workbook"
-    Else
-        p = SKW_XsSharedBook()
-        If Len(p) = 0 Then
-            SKW_XsExclude = "No Global Standards workbook is chosen, so the shared Exclusion Lists cannot be found. Run Choose Standards Workbook first. Nothing was written."
-            Exit Function
-        End If
-        ' 1.46.0 (open item 197): an ordinary word goes on the Global list, Ordinary Words.xlsx beside Exclusion
-        ' Lists (one tab, Ordinary Words), as Stationkeeper 4.233.0 keeps it; a new Exclusion Lists has no Terminology tab.
-        If tabName = "Terminology" Then
-            p = Left$(p, InStrRev(p, "\")) & XS_ORDINARY_BOOK
-            tabName = XS_ORDINARY
-        End If
-        nm = Mid$(p, InStrRev(p, "\") + 1)
-        If Len(Dir$(p)) = 0 Then
-            SKW_XsExclude = nm & " is not beside the Global Standards workbook (" & p & "). Open the Stationkeeper app once so it makes it. Nothing was written."
-            Exit Function
-        End If
-        sheet = tabName
-        row("Added from") = ActiveDocument.Name
-    End If
-    If Not XsFree(p) Then
-        SKW_XsExclude = Replace(nm, "the effort's", "The effort's") & " is open in Excel, so nothing was written to it. Close it there and try again."
+    p = SKW_XsEffortBook(SKW_XsDataDir(ActiveDocument))
+    If Len(p) = 0 Then
+        SKW_XsExclude = "This document's effort has no workbook yet, so it has no Exclusion List of its own. Open the effort in the Stationkeeper app first. Nothing was written."
         Exit Function
     End If
+    If Not XsFree(p) Then
+        SKW_XsExclude = "The effort's workbook is open in Excel, so nothing was written to it. Close it there and try again."
+        Exit Function
+    End If
+    Set row = CreateObject("Scripting.Dictionary")
+    row("Term") = t
+    row("List") = tabName
+    row("Note") = "Added from Macro, " & ActiveDocument.Name
+    row("Added") = Format$(Date, "yyyy-mm-dd")
     Set rows = New Collection
     rows.Add row
-    why = SKW_BookWriteTo(p, sheet, "Term", rows, False, added, changed, same)
+    why = SKW_BookWriteTo(p, "Exclusion List", "Term", rows, False, added, changed, same)
     If Len(why) > 0 Then
-        If where = "effort" And InStr(why, "has no " & sheet & " sheet") > 0 Then
+        If InStr(why, "has no Exclusion List sheet") > 0 Then
             why = "The effort's workbook has no Exclusion List tab yet. Add one term from the Stationkeeper app first (Not a term..., Add to exclusion list, This effort). Nothing was written."
         End If
         SKW_XsExclude = why
     ElseIf added > 0 Then
-        If where = "effort" Then
-            SKW_XsExclude = t & ": on this effort's Exclusion List (" & tabName & "). The Stationkeeper app does not offer it again in this effort."
-        Else
-            If tabName = XS_ORDINARY Then
-                SKW_XsExclude = t & ": on the Global Ordinary Words list (Ordinary Words.xlsx). The Stationkeeper app does not offer it again, in any effort."
-            Else
-                SKW_XsExclude = t & ": on the shared Exclusion Lists, " & tabName & " tab. The Stationkeeper app does not offer it again, in any effort."
-            End If
-        End If
+        SKW_XsExclude = t & ": on this effort's Exclusion List (" & tabName & "), marked Added from Macro. The Stationkeeper app does not offer it again in this effort."
     Else
-        SKW_XsExclude = t & " is already on " & IIf(where = "effort", "this effort's Exclusion List", IIf(tabName = XS_ORDINARY, "the Global Ordinary Words list", "the shared Exclusion Lists")) & ". Nothing was added."
+        SKW_XsExclude = t & " is already on this effort's Exclusion List. Nothing was added."
     End If
 End Function
 

@@ -356,15 +356,15 @@ Public Function SKW_ToolList() As String
     s = s & "," & T("SKW_Workbooks.AddReadMeTab", "Add a Read Me Tab", "Tools setup", _
         "Adds a Read me tab to a standards workbook that has none, as its first tab, so the workbook says what it is: Global Standards, Effort Standards or Program Standards, and who it belongs to. Nothing else in the workbook is changed. A workbook that already says what it is is left alone. Close the workbook in Excel first.", _
         "standards, workbook, excel, read me, this workbook is, it belongs to, kind, older workbook", "Template", "Template", "No: it changes the workbook, not a document")
-    s = s & "," & T("SKW_Capture.CaptureStyles", "Capture Styles to the Global Standards", "Standards", _
-        "For Stationkeeper Admins. Adds the document's styles that the Global Standards' Styles sheet lacks, as Draft rows the Stationkeeper app holds until they are approved there. Reports first; writes only on a yes. A style already on the sheet is never changed. A dated copy of the workbook is kept first.", _
-        "standards, styles, capture, global standards, excel, draft", "Styles", "Whole document", "No, it writes to the workbook on a yes")
+    s = s & "," & T("SKW_Capture.CaptureStyles", "Capture Styles", "Standards", _
+        "For Stationkeeper Admins. Keeps the document's styles that the effort lacks, for this effort only: the Stationkeeper app puts them on the effort's styles, in use at once and marked Added from Macro. Reports first; writes only on a yes. A style already there is never changed. No Global list is changed.", _
+        "standards, styles, capture, effort, added from macro", "Styles", "Whole document", "No, it keeps them for the effort on a yes")
     s = s & "," & T("SKW_Capture.CaptureBannedPhrase", "Capture Banned Phrase", "Standards", _
-        "For Stationkeeper Admins. Adds the selected words, or a phrase you type, to the Global Standards' Phrases sheet as Banned or Avoid, with what to use instead and why. A phrase already there is left as it is. A dated copy of the workbook is kept first.", _
-        "standards, banned phrases, phrases, capture, global standards, excel", "Text", "Selection", "No, it writes to the workbook")
+        "For Stationkeeper Admins. Keeps the selected words, or a phrase you type, for this effort's Words to avoid and fix, as Banned or Avoid, with what to use instead and why: in use at once, marked Added from Macro. A phrase already there is left as it is. No Global list is changed.", _
+        "standards, banned phrases, phrases, words to avoid, capture, effort, added from macro", "Text", "Selection", "No, it keeps it for the effort")
     s = s & "," & T("SKW_Capture.CaptureHeadingNumbering", "Capture Heading Numbering", "Standards", _
-        "For Stationkeeper Admins. Compares the document's heading numbering (Heading 1 to 9) with the Global Standards' Heading numbering sheet, then writes the document's numbering to the sheet on a yes. Changing an Approved row changes the standard for everyone. A dated copy of the workbook is kept first.", _
-        "standards, heading numbering, section numbering, capture, global standards, excel", "Lists, Pages and sections", "Whole document", "No, it writes to the workbook on a yes")
+        "For Stationkeeper Admins. Compares the document's heading numbering (Heading 1 to 9) with the heading numbering in use, then keeps the document's numbering for this effort on a yes: in use at once, marked Added from Macro. No Global list is changed.", _
+        "standards, heading numbering, section numbering, capture, effort, added from macro", "Lists, Pages and sections", "Whole document", "No, it keeps it for the effort on a yes")
     s = s & "," & T("SKW_Setup.ChooseReportsFolder", "Choose Reports Folder", "Tools setup", _
         "Chooses the folder on this PC where every report is saved as it is made, named for the report, the file it checked and the time. With no folder chosen, reports open and are not saved.", _
         "reports, folder, save, where, setup", "Template", "Template", "No, it only reports")
@@ -480,8 +480,8 @@ Public Function SKW_ToolList() As String
         "On selected words: a real term that is not used as one here. This place only (it stays a find everywhere else) or This effort. The Stationkeeper app takes the answer in when Acronyms next opens. It never goes on an exclusion list. Also on the right-click.", _
         "acronyms, not a term, wrong use, this place, this effort, stationkeeper, right-click", "Acronyms", "Selection", "No, it writes to the effort's data")
     s = s & "," & T("SKW_Acronyms.AddToExclusionList", "Add to exclusion list", "Acronyms", _
-        "On selected words: the scan's mistake, never a term (an ordinary word, a misread). Writes the row straight into this effort's Exclusion List or the shared Exclusion Lists beside Global Standards, so the Stationkeeper app never offers it again. Also on the right-click.", _
-        "acronyms, exclusion list, exclude, never a term, scan mistake, stationkeeper, right-click", "Acronyms", "Selection", "No, it writes to the workbook")
+        "On selected words: the scan's mistake, never a term (an ordinary word, a misread). Writes the row straight into this effort's Exclusion List, marked Added from Macro, so the Stationkeeper app does not offer it again in this effort. A shared list for every effort is changed in the app. Also on the right-click.", _
+        "acronyms, exclusion list, exclude, never a term, scan mistake, stationkeeper, right-click, effort", "Acronyms", "Selection", "No, it writes to the effort's workbook")
     s = s & "," & T("SKW_Acronyms.MarkWrongForms", "Mark Wrong Forms", "Acronyms", _
         "Puts a comment on each place the document writes a form the effort's Wall of Truth says never to write (POP where the wall says PoP): Write PoP: incorrect letter case, or Write PoP: misspelling. Reads the right forms the Stationkeeper app publishes for the linked effort. Changes no text; one Ctrl+Z takes the comments off.", _
         "wall of truth, right form, wrong form, never write, letter case, misspelling, acronyms, comments, stationkeeper", "Acronyms, Comments and tracking", "Whole document", "Yes; comments only")
@@ -545,9 +545,9 @@ Public Function SKW_ToolList() As String
     s = s & "," & T("SKW_Utils.LockFieldsSelection", "Lock or Unlock Fields (Selection)", "Fields", _
         "Locks the fields in the selected text so updating fields leaves them as they are. When every field there is already locked, it unlocks them. One Ctrl+Z undoes it.", _
         "lock, fields, freeze, ctrl+f11", "Fields", "Selection", "Yes")
-    s = s & "," & T("SKW_Utils.ConvertToTeamList", "Convert to Global List", "Lists", _
-        "Turns selected paragraphs that start with a typed bullet or number into the Global list styles and takes the typed marker out. One Ctrl+Z undoes it.", _
-        "lists, bullets, numbering, convert, typed", "Lists", "Selection", "Yes")
+    s = s & "," & T("SKW_Utils.ConvertToTeamList", "Apply List Styles", "Technical Edit", _
+        "Turns selected paragraphs that start with a typed bullet or number into the list styles (bullets and numbers) and takes the typed marker out. It changes only the document. One Ctrl+Z undoes it.", _
+        "lists, bullets, numbering, list styles, apply, typed, technical edit", "Lists", "Selection", "Yes")
     s = s & "," & T("SKW_Utils.FitAllTables", "Fit All Tables", "Tables", _
         "Fits every table wider than the margins to the page width (or only the tables in the selection). One Ctrl+Z undoes it.", _
         "tables, fit, width, margins, autofit", "Tables", "Selection or whole document", "Yes")
@@ -606,7 +606,7 @@ Public Function SKW_ToolList() As String
         "Report of slides with no number, layouts with no number placeholder, numbers typed as text and numbers moved or restyled. When it finds any, it offers to fix a copy. The open deck is not changed.", _
         "powerpoint, deck, slide numbers, page numbers, footer", "Page numbers", "Whole document", "No, it reports; a fix goes to a copy")
     s = s & "," & T("SKP_Tidy.DeckMarkingCheck", "Deck Marking Check", "PowerPoint", _
-        "Report of slides without the Global footer (DeckFooterText) or the marking (DeckMarking, such as CUI or Proprietary). When some lack the footer, it offers to fix a copy: the team footer goes on every slide. The open deck is not changed.", _
+        "Report of slides without the Global footer (DeckFooterText) or the marking (DeckMarking, such as CUI or Proprietary). When some lack the footer, it offers to fix a copy: the footer goes on every slide. The open deck is not changed.", _
         "powerpoint, deck, marking, cui, proprietary, footer, banner, classification", "Headers and footers", "Whole document", "No, it reports; a fix goes to a copy")
     s = s & "," & T("SKP_Tidy.DeckTextOverflowCheck", "Deck Text Overflow Check", "PowerPoint", _
         "Report of text running past the bottom of its box or off the slide, and tables running off the slide. Changes nothing.", _
@@ -661,7 +661,33 @@ Private Function T(ByVal run As String, ByVal title As String, ByVal cat As Stri
                    ByVal kw As String, ByVal affects As String, ByVal works As String, ByVal changes As String) As String
     T = "{""Macro"": """ & run & """, ""Title"": """ & title & """, ""Category"": """ & cat & """, ""Description"": """ & desc & _
         """, ""Keywords"": """ & kw & """, ""Affects"": """ & affects & """, ""Works on"": """ & works & _
-        """, ""Changes"": """ & changes & """, ""Show in menu"": ""Yes"", ""Stationkeeper"": """ & SkKind(run) & """}"
+        """, ""Changes"": """ & changes & """, ""Show in menu"": ""Yes"", ""Stationkeeper"": """ & SkKind(run) & """" & SkWas(run) & "}"
+End Function
+
+' 1.52.0 (MC1; his card 2026-12-20 17:34 MT, "Update rows still as shipped"): the titles and categories earlier releases
+' shipped for a tool, joined with "|". On update the menu gives a row still holding one of them this release's; a row
+' changed by hand keeps its own. Read from this module's history (every release that changed a title or category).
+Private Function SkWas(ByVal run As String) As String
+    Dim t As String, c As String
+    Select Case LCase$(Mid$(run, InStr(run, ".") + 1))
+        Case "keepwithnextaudit": t = "Keep-With-Next Audit"
+        Case "typedlistsfinder": c = "Lists"
+        Case "bannedphrasesreview": c = "Before delivery"
+        Case "importteamstyles": t = "Import Team Styles"
+        Case "nonallowedstylereport": t = "Non-Allowed Style Report"
+        Case "loadteamdictionaries": t = "Load Team Dictionaries"
+        Case "typographysweep": c = "Text"
+        Case "converttoteamlist": t = "Convert to Team List|Convert to Global List": c = "Lists"
+        Case "lockfieldsselection": t = "Lock Fields (Selection)"
+        Case "capturestyles": t = "Capture Styles to the Global Standards"
+    End Select
+    If Len(t) > 0 Then SkWas = ", ""Shipped titles"": """ & t & """"
+    If Len(c) > 0 Then SkWas = SkWas & ", ""Shipped categories"": """ & c & """"
+End Function
+
+' 1.52.0: categories earlier releases shipped that no tool has now. The menu drops one that no row uses.
+Public Function SKW_RetiredCategories() As String
+    SKW_RetiredCategories = "Lists|Text"
 End Function
 
 ' Tools that read team rules (the standards workbook now, the effort's data once linked) are

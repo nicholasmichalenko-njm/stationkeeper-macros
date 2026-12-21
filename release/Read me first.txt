@@ -1,4 +1,4 @@
-STATIONKEEPER MACROS 1.46.0
+STATIONKEEPER MACROS 1.52.0
 A menu and a bookshelf for the macros in a Word template. It never edits your code.
 
 1. TRY IT ON A COPY OF YOUR TEMPLATE FIRST.
@@ -80,6 +80,18 @@ STATIONKEEPER TOOLS (checks and fixes for Word documents)
    - 1.5.0 adds checks and fixes for acronyms at first use, the footer and marking (CUI),
      text that does not fit, titles that moved, pictures, colors, proofing language, links
      and table style. Fill in DeckFooterText, DeckMarking and DeckTableStyle on Settings.
+
+CAPTURES GO TO THE EFFORT ONLY (1.52.0)
+   Goes with Stationkeeper 4.269.0. Capture Styles, Capture Banned Phrase,
+   Capture Heading Numbering and Add to exclusion list now keep what they
+   capture for the linked effort only. No macro changes a Global list.
+   The Stationkeeper app puts each capture on the effort's list, in use at
+   once and marked Added from Macro with the document's name and date, when
+   a page opens or you come back to the app. It is safe to run them with
+   the app open. Convert to Global List is now Apply List Styles, under
+   Technical Edit; the Lists category is gone. When you update a template,
+   a Stationkeeper Tools row that still holds an older release's title or
+   category takes the new one; rows an admin changed by hand stay.
 
 RIGHT FORMS FROM THE WALL OF TRUTH (1.46.0)
    Goes with Stationkeeper 4.249.0. Mark Wrong Forms (Acronyms) puts a

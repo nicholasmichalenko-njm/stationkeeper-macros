@@ -1,27 +1,35 @@
 Attribute VB_Name = "SKW_Capture"
 ' =====================================================================
-' Stationkeeper Tools: capture into the Global Standards workbook (1.17.0).
-' The Stationkeeper app reads its Global Standards workbook again whenever the
-' file changes, so a row written here in the app's own shape reaches the app.
-'   CaptureStyles              the document's styles that the Styles sheet lacks, as Draft rows
-'   CaptureBannedPhrase        a phrase onto the Phrases sheet
-'   CaptureHeadingNumbering    the document's heading numbering onto the Heading numbering sheet
-' Rules the writer keeps, from the app's code (standardsbook.py):
-'   - a row is found by its Name; the app gives a row with no ID one of its own
-'   - a Draft row is held by the app and reaches no template until it is approved there
-'   - rows are only added or changed, never removed: the app reads a missing row as taken out
-'   - only columns the workbook already has are filled; a style's other values go in Other Word settings
-'   - nothing is written while Excel has the workbook open, and a dated copy is kept before every write
+' Stationkeeper Tools: capture for the effort (1.17.0; to the effort only since 1.52.0).
+' 1.52.0 (MC1, open item 214; claude/stationkeeper-decisions-macros.md, "Macro catalog: categories, and macros never
+' change a Global list"; his words 2026-12-20 17:36 MT "the macros fix and enforce but should not be the source of
+' changes to the global lists of any kind", 17:41 MT "Can it be strictly about the effort lists maybe?", 17:46 MT, and
+' his card "On the effort at once", 18:10 MT). A capture is kept for the effort the document belongs to (its folder, or
+' the linked effort), in its own file in the effort's Stationkeeper Data folder, never in a file of the app's or in the
+' Global Standards workbook, so the app may be open:
+'   CaptureStyles              the document's styles the effort lacks     -> styles_word.json
+'   CaptureBannedPhrase        a phrase to avoid                          -> phrases_word.json
+'   CaptureHeadingNumbering    the document's heading numbering           -> headings_word.json
+'   each {"format": 1, "added": [{..., "document", "at"}]}. Stationkeeper 4.269.0 (macrocapture.py) puts each capture
+'   on the open effort's list, in use at once and marked Added from Macro, when a page opens or its window comes back
+'   to the front. Each tool reports first and writes only on a yes.
+' SKW_BookWrite (the workbook writer, 1.17.0) stays for the tools that write a workbook the person chose.
 ' 1.31.0: Capture Styles writes the forms agreed 2026-12-03 (shared shapes point 4; the column lists page, "Agreed
 ' 2026-12-03"), as Stationkeeper 4.109.0 writes them: Type in Word's words; Tab stops in inches with the kind and the
 ' leader; the four borders as width, color, then the line and the distance; Shading; and the 16 values a style sets
 ' itself (Strikethrough to Order in the gallery). Theme font and Linked style are left blank, as the app leaves them
-' for a style it learns from a file. A workbook's Format line is left to the app (Nicholas, 2026-12-03).
-' Each tool reports first and writes only on a yes.
+' for a style it learns from a file.
 ' =====================================================================
 Option Explicit
 
 Public SKW_LastBookBackup As String      ' the copy kept before the last write
+Public SKW_CapTestDir As String          ' tests: the effort's Stationkeeper Data folder
+
+Private Const CAP_STYLES As String = "styles_word.json"
+Private Const CAP_PHRASES As String = "phrases_word.json"
+Private Const CAP_HEADINGS As String = "headings_word.json"
+Private Const CAP_NONE As String = "This document is not in a Stationkeeper effort's folder, and no effort is linked, so there is nowhere to keep it. Nothing was written."
+Private Const CAP_TAKEN As String = " The Stationkeeper app puts it on the effort's list, in use at once and marked Added from Macro, when a page opens there or you come back to it. No Global list is changed."
 
 Private Function Q(ByVal s As String) As String
     Q = """" & Replace(Replace(s, "\", "\\"), """", "\""") & """"
@@ -31,7 +39,10 @@ Private Function JVal(ByVal v As Variant) As String
     Select Case VarType(v)
         Case vbBoolean: JVal = IIf(v, "true", "false")
         Case vbString: JVal = Q(CStr(v))
-        Case Else: JVal = Trim$(Str$(v))
+        Case Else
+            JVal = Trim$(Str$(v))
+            If Left$(JVal, 1) = "." Then JVal = "0" & JVal             ' 1.52.0: JSON needs 0.75, not .75
+            If Left$(JVal, 2) = "-." Then JVal = "-0" & Mid$(JVal, 2)
     End Select
 End Function
 
@@ -236,11 +247,6 @@ Fail:
     If Not wb Is Nothing Then wb.Close False
     If Not xl Is Nothing Then xl.Quit
     SKW_BookWriteTo = "Stopped: " & ed & ". The workbook was closed without saving. The copy kept first is " & SKW_LastBookBackup & "."
-End Function
-
-Private Function AfterWrite(ByVal added As Long, ByVal changed As Long) As String
-    If added + changed = 0 Then AfterWrite = "The workbook already held it. Nothing was written.": Exit Function
-    AfterWrite = "The Stationkeeper app takes it in the next time it reads the workbook. A copy of the workbook as it was is kept at " & SKW_LastBookBackup & "."
 End Function
 
 ' ---------------------------------------------------------------------
@@ -636,7 +642,7 @@ End Function
 Private Function OnSheet(ByVal sheet As String, ByVal keyHeader As String) As Object
     Dim d As Object, r As Object
     Set d = CreateObject("Scripting.Dictionary")
-    For Each r In SKW_WbRows(sheet)
+    For Each r In SKW_Rows(sheet)
         If r.Exists(LCase$(keyHeader)) Then
             If Len(r(LCase$(keyHeader))) > 0 Then Set d(LCase$(r(LCase$(keyHeader)))) = r
         End If
@@ -651,22 +657,111 @@ Private Function SetWords(ByVal setName As String, ByVal tpl As String) As Strin
     SetWords = " for the style set " & setName & " (the template " & tpl & " names it on the Templates tab)"
 End Function
 
+' ---------------------------------------------------------------------
+' 1.52.0: the effort's capture files
+' ---------------------------------------------------------------------
+' The effort's Stationkeeper Data folder for the document in front: in its folder or up to eight above, else the linked
+' effort's; "" when there is none.
+Private Function CapDir() As String
+    If Len(SKW_CapTestDir) > 0 Then CapDir = SKW_CapTestDir: Exit Function
+    If Documents.Count > 0 Then CapDir = SKW_XsDataDir(ActiveDocument)
+End Function
+
+Private Function CapGet(ByVal a As Object, ByVal k As String) As String
+    On Error Resume Next
+    If a.Exists(k) Then CapGet = CStr(a(k))
+End Function
+
+' The captures already in one of the files: a Collection of Dictionaries (empty when there is none or it is unreadable).
+Public Function SKW_CapItems(ByVal file As String) As Collection
+    Dim p As String, data As Object, c As New Collection, a As Variant
+    Set SKW_CapItems = c
+    p = CapDir()
+    If Len(p) = 0 Then Exit Function
+    p = p & "\" & file
+    On Error Resume Next
+    If Len(Dir$(p)) > 0 Then Set data = SKW_Json(SKW_ReadUtf8(p))
+    If data Is Nothing Then Exit Function
+    If TypeName(data("added")) <> "Collection" Then Exit Function
+    For Each a In data("added")
+        If IsObject(a) Then c.Add a
+    Next
+End Function
+
+' When a capture was made, to the thousandth of a second, so two in one second are both taken in.
+Private Function CapNow() As String
+    Dim t As Single
+    t = Timer
+    CapNow = Format$(Now, "yyyy-mm-dd hh:nn:ss") & "." & Format$(Int((t - Int(t)) * 1000), "000")
+End Function
+
+' Adds captures (each the inside of its JSON object, without "document" and "at") to one of the files. "" or why not.
+Private Function CapAppend(ByVal file As String, ByVal bodies As Collection) As String
+    Dim p As String, t As String, items As String, b As Variant, stamp As String
+    p = CapDir()
+    If Len(p) = 0 Then CapAppend = CAP_NONE: Exit Function
+    p = p & "\" & file
+    stamp = ", ""document"": " & Q(ActiveDocument.Name) & ", ""at"": " & Q(CapNow()) & "}"
+    For Each b In bodies
+        items = items & IIf(Len(items) > 0, ", ", "") & "{" & b & stamp
+    Next
+    On Error GoTo Fail
+    If SKW_CapItems(file).Count > 0 Then t = SKW_ReadUtf8(p)
+    Do While Len(t) > 0 And InStr(" " & vbCr & vbLf & vbTab, Right$(t, 1)) > 0
+        t = Left$(t, Len(t) - 1)
+    Loop
+    If Right$(t, 2) = "]}" Then
+        t = Left$(t, Len(t) - 2) & ", " & items & "]}"
+    Else
+        t = "{""format"": 1, ""added"": [" & items & "]}"
+    End If
+    SKW_WriteUtf8 p, t
+    Exit Function
+Fail:
+    CapAppend = "It could not be written (" & Err.Description & "). Nothing was changed."
+End Function
+
+' A style's row as JSON: its columns and values, in the Styles tab's forms.
+Private Function RowJson(ByVal row As Object) As String
+    Dim k As Variant, s As String
+    For Each k In row.Keys
+        If Left$(k, 1) <> "*" And k <> "Name" And k <> "Status" And k <> "Notes" And k <> "Set" Then
+            s = s & IIf(Len(s) > 0, ", ", "") & Q(CStr(k)) & ": " & JVal(row(k))
+        End If
+    Next
+    RowJson = "{" & s & "}"
+End Function
+
+' The styles already captured for the effort, as "name|set" in lower case.
+Private Function StylesCaptured() As Object
+    Dim d As Object, a As Variant
+    Set d = CreateObject("Scripting.Dictionary")
+    For Each a In SKW_CapItems(CAP_STYLES)
+        d(LCase$(CapGet(a, "name") & "|" & CapGet(a, "set"))) = True
+    Next
+    Set StylesCaptured = d
+End Function
+
+' The row's Status in brackets, as the list in use holds it; nothing when it has none.
+Private Function StatusWords(ByVal hr As Object) As String
+    If hr.Exists("status") Then
+        If Len(Trim$(CStr(hr("status")))) > 0 Then StatusWords = " (" & Trim$(CStr(hr("status"))) & ")"
+    End If
+End Function
+
 Public Function SKW_CaptureStylesCheck(ByVal only As String) As String
     Dim d As Object, msg As String, rows As New Collection, st As Object, have As Collection, n As Long, row As Object, wasSaved As Boolean, there As Long, sx As Object
-    Dim setName As String, tpl As String, hr As Object, hs As String
+    Dim setName As String, tpl As String, hr As Object, hs As String, took As Object, nTook As Long
     Set SKW_LastReport = Nothing
     SKW_Fixable = 0
     msg = SKW_Begin("Capture styles: reading", False)
     If Len(msg) > 0 Then SKW_CaptureStylesCheck = msg: Exit Function
+    If Len(CapDir()) = 0 Then SKW_Finish: SKW_CaptureStylesCheck = CAP_NONE: Exit Function
     Set d = ActiveDocument
     wasSaved = d.Saved
-    If SKW_WbRows("Styles").Count = 0 And SKW_WbRows("Captions").Count = 0 And SKW_WbRows("Table looks").Count = 0 Then
-        SKW_Finish
-        SKW_CaptureStylesCheck = "No Global Standards workbook from the Stationkeeper app is chosen. Choose it first (the menu's Global Standards line). Nothing was read."
-        Exit Function
-    End If
     ' 1.32.0: a style is there when the style set in use has a row of it: its own row, or the name's row with a blank Set.
-    Set have = SKW_WbRows("Styles")
+    Set have = SKW_Rows("Styles")
+    Set took = StylesCaptured()
     setName = SKW_StyleSetInUse(d, tpl)
     Set sx = StyleXml(d)
     For Each st In StylesToCapture(d, only)
@@ -676,56 +771,59 @@ Public Function SKW_CaptureStylesCheck(ByVal only As String) As String
             there = there + 1
             hs = "": If hr.Exists("set") Then hs = Trim$(hr("set"))
             If Len(setName) = 0 Then
-                rows.Add SKW_Row(st.NameLocal, row("Type"), "Already there (" & hr("status") & ")", "Left as it is")
+                rows.Add SKW_Row(st.NameLocal, row("Type"), "Already there" & StatusWords(hr), "Left as it is")
             ElseIf Len(hs) = 0 Then
-                rows.Add SKW_Row(st.NameLocal, row("Type"), "Already there, in every set (" & hr("status") & ")", "Left as it is")
+                rows.Add SKW_Row(st.NameLocal, row("Type"), "Already there, in every set" & StatusWords(hr), "Left as it is")
             Else
-                rows.Add SKW_Row(st.NameLocal, row("Type"), "Already there for " & hs & " (" & hr("status") & ")", "Left as it is")
+                rows.Add SKW_Row(st.NameLocal, row("Type"), "Already there for " & hs & StatusWords(hr), "Left as it is")
             End If
+        ElseIf took.Exists(LCase$(st.NameLocal & "|" & setName)) Then
+            nTook = nTook + 1
+            rows.Add SKW_Row(st.NameLocal, row("Type"), "Captured already", "Left as it is")
         Else
             n = n + 1
-            rows.Add SKW_Row(st.NameLocal, row("Type"), "Not there", "Added as a Draft row" & IIf(Len(setName) > 0, " for the set " & setName, "") & ": " & RowWords(row))
+            rows.Add SKW_Row(st.NameLocal, row("Type"), "Not there", "Captured for the effort" & IIf(Len(setName) > 0, ", set " & setName, "") & ": " & RowWords(row))
         End If
     Next
     If wasSaved And Not d.Saved Then d.Saved = True
     SKW_Finish
     SKW_Fixable = n
-    msg = n & " style(s) of this document are not on the Global Standards' Styles sheet" & SetWords(setName, tpl) & "; " & there & " already are."
-    SKW_Report "Capture Styles", msg & " A captured style is added as a Draft row: the Stationkeeper app holds a Draft and it reaches no template until it is approved in the app. " & _
-        "A style already on the sheet is never changed. The values are as Word shows them; the ones a style can only set itself (Strikethrough to Order in the gallery) are its own. " & _
+    msg = n & " style(s) of this document are not on the effort's styles" & SetWords(setName, tpl) & "; " & there & " already are" & _
+        IIf(nTook > 0, " and " & nTook & " are captured already", "") & "."
+    SKW_Report "Capture Styles", msg & " A captured style is kept for this effort only: the Stationkeeper app puts it on the effort's styles, in use at once and marked Added from Macro. " & _
+        "No Global list is changed. A style already there is never changed. The values are as Word shows them; the ones a style can only set itself (Strikethrough to Order in the gallery) are its own. " & _
         "Tab stops, borders and the choice words are written in the forms agreed with Stationkeeper. " & _
-        IIf(Len(setName) > 0, "A row is told apart by its Name and its Set: a style of this set's is there when the set has its own row of it or the name has a row with a blank Set (every set), and a captured row carries the Set " & setName & ". ", "") & _
+        IIf(Len(setName) > 0, "A style is told apart by its Name and its Set: a style of this set's is there when the set has its own row of it or the name has a row with a blank Set (every set). ", "") & _
         "Changes nothing.", _
-        Array("Style", "Type", "On the Styles sheet", "What capture does"), rows
+        Array("Style", "Type", "On the effort's styles", "What capture does"), rows
     SKW_CaptureStylesCheck = msg
 End Function
 
 Public Function SKW_CaptureStylesWrite(ByVal only As String) As String
-    Dim d As Object, rows As New Collection, st As Object, have As Collection, e As String, a As Long, c As Long, s As Long, sx As Object
+    Dim d As Object, bodies As New Collection, st As Object, have As Collection, e As String, sx As Object, took As Object
     Dim setName As String, tpl As String, row As Object
     Set SKW_LastReport = Nothing
     If Not SKW_IsAdmin() Then SKW_CaptureStylesWrite = SKW_NotAdminMsg(): Exit Function
     If Documents.Count = 0 Then SKW_CaptureStylesWrite = "Open a document first.": Exit Function
+    If Len(CapDir()) = 0 Then SKW_CaptureStylesWrite = CAP_NONE: Exit Function
     Set d = ActiveDocument
-    ' 1.32.0: by Name and Set: a style the set in use lacks is added as a row of that set.
-    Set have = SKW_WbRows("Styles")
+    Set have = SKW_Rows("Styles")
+    Set took = StylesCaptured()
     setName = SKW_StyleSetInUse(d, tpl)
     Set sx = StyleXml(d)
     For Each st In StylesToCapture(d, only)
-        If SKW_StyleRowFor(have, st.NameLocal, setName) Is Nothing Then
+        If SKW_StyleRowFor(have, st.NameLocal, setName) Is Nothing And Not took.Exists(LCase$(st.NameLocal & "|" & setName)) Then
             Set row = StyleRow(d, st, sx)
-            If Len(setName) > 0 Then row("Set") = setName
-            rows.Add row
+            bodies.Add """name"": " & Q(st.NameLocal) & ", ""set"": " & Q(setName) & ", ""row"": " & RowJson(row)
         End If
     Next
-    If rows.Count = 0 Then SKW_CaptureStylesWrite = "Every one of those styles is already on the Styles sheet" & SetWords(setName, tpl) & ". Nothing was written.": Exit Function
-    e = SKW_BookWrite("Styles", "Name", rows, False, a, c, s)
-    Application.StatusBar = False
+    If bodies.Count = 0 Then SKW_CaptureStylesWrite = "Every one of those styles is already on the effort's styles or captured" & SetWords(setName, tpl) & ". Nothing was written.": Exit Function
+    e = CapAppend(CAP_STYLES, bodies)
     If Len(e) > 0 Then SKW_CaptureStylesWrite = e: Exit Function
-    SKW_CaptureStylesWrite = a & " style(s) added to the Global Standards' Styles sheet as Draft rows" & SetWords(setName, tpl) & ". " & AfterWrite(a, c)
+    SKW_CaptureStylesWrite = bodies.Count & " style(s) captured for the effort" & SetWords(setName, tpl) & "." & CAP_TAKEN
 End Function
 
-' Adds the document's styles that the Global Standards' Styles sheet lacks, as Draft rows the Stationkeeper app holds until they are approved there. Reports first; writes only on a yes. A style already on the sheet is never changed. A dated copy of the workbook is kept first.
+' Keeps the document's styles that the effort lacks, for this effort only: the Stationkeeper app puts them on the effort's styles, in use at once and marked Added from Macro. Reports first; writes only on a yes. No Global list is changed.
 Public Sub CaptureStyles()
     Dim msg As String
     If SKW_IsQuiet() Then Exit Sub
@@ -734,35 +832,37 @@ Public Sub CaptureStyles()
     SKW_Fixable = 0
     msg = SKW_CaptureStylesCheck("")
     If SKW_Fixable <= 0 Or SKW_LastReport Is Nothing Then SKW_Show msg: Exit Sub
-    If MsgBox(msg & vbCr & vbCr & "Add the " & SKW_Fixable & " missing style(s) to the Global Standards workbook as Draft rows?" & vbCr & vbCr & _
-        "A copy of the workbook is kept first. Close the workbook in Excel before you say yes. The report stays open.", vbYesNo + vbQuestion, SKW_APP) <> vbYes Then Exit Sub
+    If MsgBox(msg & vbCr & vbCr & "Capture the " & SKW_Fixable & " style(s) for this effort?" & vbCr & vbCr & _
+        "They go on this effort's styles only, marked Added from Macro. The Stationkeeper app may stay open. The report stays open.", vbYesNo + vbQuestion, SKW_APP) <> vbYes Then Exit Sub
     SKW_Say SKW_CaptureStylesWrite("")
 End Sub
 
 ' ---------------------------------------------------------------------
-' Banned phrases (the Phrases sheet: Phrase, Level, Use instead, Why)
+' Phrases to avoid (the effort's Words to avoid and fix: phrase, level, use instead, why)
 ' ---------------------------------------------------------------------
 Public Function SKW_CapturePhrase(ByVal phrase As String, ByVal level As String, ByVal useInstead As String, ByVal why As String) As String
-    Dim rows As New Collection, row As Object, e As String, a As Long, c As Long, s As Long
+    Dim bodies As New Collection, e As String, r As Object, a As Variant
     If Not SKW_IsAdmin() Then SKW_CapturePhrase = SKW_NotAdminMsg(): Exit Function
     phrase = Trim$(Replace(Replace(phrase, vbCr, " "), vbTab, " "))
     If Len(phrase) = 0 Then SKW_CapturePhrase = "No phrase was given. Nothing was written.": Exit Function
     If Len(phrase) > 120 Then SKW_CapturePhrase = "That is longer than a phrase (120 characters). Nothing was written.": Exit Function
+    If Len(CapDir()) = 0 Then SKW_CapturePhrase = CAP_NONE: Exit Function
     level = IIf(LCase$(Left$(Trim$(level), 1)) = "a", "Avoid", "Banned")
-    Set row = CreateObject("Scripting.Dictionary")
-    row("Phrase") = phrase
-    row("Level") = level
-    If Len(Trim$(useInstead)) > 0 Then row("Use instead") = Trim$(useInstead)
-    If Len(Trim$(why)) > 0 Then row("Why") = Trim$(why)
-    rows.Add row
-    e = SKW_BookWrite("Phrases", "Phrase", rows, False, a, c, s)
-    Application.StatusBar = False
+    For Each r In SKW_Rows("Phrases")
+        If r.Exists("phrase") Then
+            If StrComp(Trim$(r("phrase")), phrase, vbTextCompare) = 0 Then SKW_CapturePhrase = """" & phrase & """ is already on the list in use. Nothing was written.": Exit Function
+        End If
+    Next
+    For Each a In SKW_CapItems(CAP_PHRASES)
+        If StrComp(CapGet(a, "phrase"), phrase, vbTextCompare) = 0 Then SKW_CapturePhrase = """" & phrase & """ is captured for the effort already. Nothing was written.": Exit Function
+    Next
+    bodies.Add """phrase"": " & Q(phrase) & ", ""level"": " & Q(level) & ", ""use_instead"": " & Q(Trim$(useInstead)) & ", ""why"": " & Q(Trim$(why))
+    e = CapAppend(CAP_PHRASES, bodies)
     If Len(e) > 0 Then SKW_CapturePhrase = e: Exit Function
-    If a = 0 Then SKW_CapturePhrase = """" & phrase & """ is already on the Phrases sheet. Nothing was written.": Exit Function
-    SKW_CapturePhrase = """" & phrase & """ added to the Global Standards' Phrases sheet as " & level & ". " & AfterWrite(a, c)
+    SKW_CapturePhrase = """" & phrase & """ captured for the effort as " & level & "." & CAP_TAKEN
 End Function
 
-' Adds the selected words (or a phrase you type) to the Global Standards' Phrases sheet as Banned or Avoid, with what to use instead and why. A phrase already on the sheet is left as it is. A dated copy of the workbook is kept first.
+' Keeps the selected words (or a phrase you type) for this effort's Words to avoid and fix, as Banned or Avoid, with what to use instead and why. In use at once, marked Added from Macro. No Global list is changed.
 Public Sub CaptureBannedPhrase()
     Dim ph As String, lv As String, ui As String, wy As String
     If SKW_IsQuiet() Then Exit Sub
@@ -772,7 +872,7 @@ Public Sub CaptureBannedPhrase()
         If Selection.Type = wdSelectionNormal And Len(Selection.Range.Text) <= 120 Then ph = Trim$(Replace(Selection.Range.Text, vbCr, " "))
     End If
     On Error GoTo 0
-    ph = InputBox("The phrase to add to the Global Standards' Phrases sheet:", "Capture Banned Phrase", ph)
+    ph = InputBox("The phrase to capture for this effort's Words to avoid and fix:", "Capture Banned Phrase", ph)
     If Len(Trim$(ph)) = 0 Then Exit Sub
     lv = InputBox("1  Banned" & vbCr & "2  Avoid" & vbCr & vbCr & "Type the number.", "Capture Banned Phrase", "1")
     If Len(lv) = 0 Then Exit Sub
@@ -836,6 +936,7 @@ Public Function SKW_CaptureHeadingsCheck() As String
     SKW_Fixable = 0
     msg = SKW_Begin("Capture heading numbering: reading", False)
     If Len(msg) > 0 Then SKW_CaptureHeadingsCheck = msg: Exit Function
+    If Len(CapDir()) = 0 Then SKW_Finish: SKW_CaptureHeadingsCheck = CAP_NONE: Exit Function
     Set d = ActiveDocument
     wasSaved = d.Saved
     Set have = OnSheet("Heading numbering", "Style")
@@ -861,50 +962,39 @@ Public Function SKW_CaptureHeadingsCheck() As String
             End If
         Else
             nNew = nNew + 1
-            rows.Add SKW_Row(row("Style"), "Not on the sheet", "Added: " & RowWords(row))
+            rows.Add SKW_Row(row("Style"), "Not on the list in use", "Added: " & RowWords(row))
         End If
     Next
     If wasSaved And Not d.Saved Then d.Saved = True
     SKW_Finish
     SKW_Fixable = n + nNew
-    msg = n & " heading level(s) are numbered differently in this document than on the Global Standards' Heading numbering sheet, and " & nNew & " are not on the sheet." & _
+    msg = n & " heading level(s) are numbered differently in this document than in the heading numbering in use, and " & nNew & " are not in it." & _
         IIf(Len(skipped) > 0, " Left out: " & Mid$(skipped, 3) & ".", "")
-    SKW_Report "Capture Heading Numbering", msg & " Writing changes the rows that differ. A changed row keeps its status, so an Approved row changes the standard " & _
-        "for everyone the next time the Stationkeeper app reads the workbook. Changes nothing.", Array("Heading style", "Against the sheet", "What capture does"), rows
+    SKW_Report "Capture Heading Numbering", msg & " Capturing keeps this document's numbering for this effort only: the Stationkeeper app puts it on the effort's heading numbering, " & _
+        "in use at once and marked Added from Macro. No Global list is changed. Changes nothing.", Array("Heading style", "Against the numbering in use", "What capture does"), rows
     SKW_CaptureHeadingsCheck = msg
 End Function
 
 Public Function SKW_CaptureHeadingsWrite() As String
-    Dim d As Object, rows As Collection, row As Object, e As String, a As Long, c As Long, s As Long, skipped As String
+    Dim d As Object, rows As Collection, row As Object, e As String, skipped As String, lv As String, bodies As New Collection
     Set SKW_LastReport = Nothing
     If Not SKW_IsAdmin() Then SKW_CaptureHeadingsWrite = SKW_NotAdminMsg(): Exit Function
     If Documents.Count = 0 Then SKW_CaptureHeadingsWrite = "Open a document first.": Exit Function
+    If Len(CapDir()) = 0 Then SKW_CaptureHeadingsWrite = CAP_NONE: Exit Function
     Set d = ActiveDocument
     Set rows = HeadingRows(d, skipped)
-    If rows.Count = 0 Then SKW_CaptureHeadingsWrite = "No heading in this document is numbered in a way the sheet can hold. Nothing was written.": Exit Function
+    If rows.Count = 0 Then SKW_CaptureHeadingsWrite = "No heading in this document is numbered in a way the list can hold. Nothing was written.": Exit Function
     For Each row In rows
-        row("Status") = "Draft"       ' used only for a row that is new; a row already there keeps its own
+        lv = lv & IIf(Len(lv) > 0, ", ", "") & "{""style"": " & Q(row("Style")) & ", ""fmt"": " & Q(row("Fmt")) & ", ""text"": " & Q(row("Text")) & _
+            ", ""number_at"": " & JVal(row("Number at")) & ", ""text_at"": " & JVal(row("Text at")) & "}"
     Next
-    e = SKW_BookWriteHeadings(rows, a, c, s)
-    Application.StatusBar = False
+    bodies.Add """levels"": [" & lv & "]"
+    e = CapAppend(CAP_HEADINGS, bodies)
     If Len(e) > 0 Then SKW_CaptureHeadingsWrite = e: Exit Function
-    SKW_CaptureHeadingsWrite = c & " heading level(s) changed and " & a & " added (as Draft) on the Global Standards' Heading numbering sheet; " & s & " were the same. " & AfterWrite(a, c)
+    SKW_CaptureHeadingsWrite = rows.Count & " heading level(s) captured for the effort." & CAP_TAKEN
 End Function
 
-' A row already on the sheet keeps its Status: only a new row is written as Draft.
-Private Function SKW_BookWriteHeadings(ByVal rows As Collection, ByRef a As Long, ByRef c As Long, ByRef s As Long) As String
-    Dim have As Object, row As Object
-    Set have = OnSheet("Heading numbering", "Style")
-    For Each row In rows
-        If have.Exists(LCase$(row("Style"))) Then
-            row.Remove "Status"
-            row.Remove "Name"
-        End If
-    Next
-    SKW_BookWriteHeadings = SKW_BookWrite("Heading numbering", "Style", rows, True, a, c, s)
-End Function
-
-' Compares the document's heading numbering (Heading 1 to 9: format, text, positions) with the Global Standards' Heading numbering sheet, then writes the document's numbering to the sheet on a yes. Changing an Approved row changes the standard for everyone. A dated copy of the workbook is kept first.
+' Compares the document's heading numbering (Heading 1 to 9: format, text, positions) with the heading numbering in use, then keeps the document's numbering for this effort on a yes: in use at once, marked Added from Macro. No Global list is changed.
 Public Sub CaptureHeadingNumbering()
     Dim msg As String
     If SKW_IsQuiet() Then Exit Sub
@@ -913,8 +1003,7 @@ Public Sub CaptureHeadingNumbering()
     SKW_Fixable = 0
     msg = SKW_CaptureHeadingsCheck()
     If SKW_Fixable <= 0 Or SKW_LastReport Is Nothing Then SKW_Show msg: Exit Sub
-    If MsgBox(msg & vbCr & vbCr & "Write this document's heading numbering to the Global Standards workbook?" & vbCr & vbCr & _
-        "This changes the standard for everyone the next time the Stationkeeper app reads the workbook. A copy of the workbook is kept first. " & _
-        "Close the workbook in Excel before you say yes. The report stays open.", vbYesNo + vbExclamation + vbDefaultButton2, SKW_APP) <> vbYes Then Exit Sub
+    If MsgBox(msg & vbCr & vbCr & "Capture this document's heading numbering for this effort?" & vbCr & vbCr & _
+        "It goes on this effort's heading numbering only, marked Added from Macro. The Stationkeeper app may stay open. The report stays open.", vbYesNo + vbQuestion, SKW_APP) <> vbYes Then Exit Sub
     SKW_Say SKW_CaptureHeadingsWrite()
 End Sub

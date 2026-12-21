@@ -23,10 +23,7 @@
         <button id="skXsPlaceT" label="This place only" onAction="SKR_XsPlace" supertip="A real term, not used as one here. It stays a find everywhere else in the effort."/>
         <button id="skXsEffortT" label="This effort" onAction="SKR_XsEffortNot" supertip="A real term, not used as one in this effort: hidden from To decide in every document of it."/>
       </menu>
-      <menu id="skXsExcludeT" label="Add to exclusion list" supertip="The scan's mistake, never a term. Never offered again in the Stationkeeper app.">
-        <button id="skXsBookT" label="This effort" onAction="SKR_XsBook" supertip="The Exclusion List tab of this effort's workbook."/>
-        <button id="skXsEveryT" label="Every effort" onAction="SKR_XsEvery" supertip="The shared Exclusion Lists workbook, beside Global Standards: every effort, every PC that reads it."/>
-      </menu>
+      <button id="skXsExcludeT" label="Add to exclusion list" onAction="SKR_XsBook" supertip="The scan's mistake, never a term: on this effort's Exclusion List, marked Added from Macro. Never offered again in this effort."/>
       <button id="skTeLowerT" label="Make lower case here" onAction="SKR_TeLower" supertip="Technical Edit: the capitalized word here made lower case as a tracked change, with a comment naming the rule."/>
       <button id="skTeProperT" label="Add as a proper noun" onAction="SKR_TeProper" supertip="Technical Edit: the word goes on the effort's proper nouns, so the capitals checks leave it alone."/>
     </contextMenu>
@@ -36,10 +33,7 @@
         <button id="skXsPlaceB" label="This place only" onAction="SKR_XsPlace" supertip="A real term, not used as one here. It stays a find everywhere else in the effort."/>
         <button id="skXsEffortB" label="This effort" onAction="SKR_XsEffortNot" supertip="A real term, not used as one in this effort: hidden from To decide in every document of it."/>
       </menu>
-      <menu id="skXsExcludeB" label="Add to exclusion list" supertip="The scan's mistake, never a term. Never offered again in the Stationkeeper app.">
-        <button id="skXsBookB" label="This effort" onAction="SKR_XsBook" supertip="The Exclusion List tab of this effort's workbook."/>
-        <button id="skXsEveryB" label="Every effort" onAction="SKR_XsEvery" supertip="The shared Exclusion Lists workbook, beside Global Standards: every effort, every PC that reads it."/>
-      </menu>
+      <button id="skXsExcludeB" label="Add to exclusion list" onAction="SKR_XsBook" supertip="The scan's mistake, never a term: on this effort's Exclusion List, marked Added from Macro. Never offered again in this effort."/>
       <button id="skTeLowerB" label="Make lower case here" onAction="SKR_TeLower" supertip="Technical Edit: the capitalized word here made lower case as a tracked change, with a comment naming the rule."/>
       <button id="skTeProperB" label="Add as a proper noun" onAction="SKR_TeProper" supertip="Technical Edit: the word goes on the effort's proper nouns, so the capitals checks leave it alone."/>
     </contextMenu>

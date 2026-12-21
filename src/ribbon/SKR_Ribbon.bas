@@ -14,7 +14,7 @@ Attribute VB_Name = "SKR_Ribbon"
 Option Explicit
 
 Private Const APP As String = "Stationkeeper"
-Private Const VER As String = "1.51.0"
+Private Const VER As String = "1.52.0"
 Private mTold As String
 
 Public Sub SKR_Menu(ByVal control As Object)
@@ -26,7 +26,7 @@ Public Sub SKR_Admin(ByVal control As Object)
 End Sub
 
 ' 1.37.0 (M-XS; app 4.201.0): the right-click on selected text: Not a term here (This place only, This effort) and
-' Add to exclusion list (This effort, Every effort). The template's tools do the work (SKW_Acronyms).
+' Add to exclusion list (this effort only since 1.52.0). The template's tools do the work (SKW_Acronyms).
 Public Sub SKR_XsPlace(ByVal control As Object)
     RunWith "SKW_XsNotHereMenu", "place"
 End Sub
@@ -37,10 +37,6 @@ End Sub
 
 Public Sub SKR_XsBook(ByVal control As Object)
     RunWith "SKW_XsExcludeMenu", "effort"
-End Sub
-
-Public Sub SKR_XsEvery(ByVal control As Object)
-    RunWith "SKW_XsExcludeMenu", "every"
 End Sub
 
 ' 1.43.0 (TE4): Make lower case here and Add as a proper noun on the right-click (SKW_TechEdit does the work).

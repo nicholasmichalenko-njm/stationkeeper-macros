@@ -15,7 +15,7 @@ Attribute VB_Name = "SK_Macros"
 Option Explicit
 
 Public Const SK_APP As String = "Stationkeeper Macros"
-Public Const SK_VERSION As String = "1.51.0"
+Public Const SK_VERSION As String = "1.52.0"
 Public Const SK_NS As String = "urn:stationkeeper:macros:1"
 Public Const SK_LINK_APP As String = "Stationkeeper Tools"   ' where the Stationkeeper link is kept (shared with the tools)
 Private Const SK_READER As Double = 1#                     ' effort data contract versions this kit reads
@@ -682,6 +682,7 @@ NextEntry:
         End If
     Next
     SK_PrefillTools entries
+    SK_DropRetiredCats cats, entries
     For Each e In entries
         If Len(e("category")) > 0 Then SK_AddUnique cats, e("category")
     Next
@@ -714,6 +715,31 @@ Private Sub SK_PrefillTools(ByVal entries As Collection)
     SK_PrefillFrom entries, js
 End Sub
 
+' True when v is one of the values in bar ("a|b|c"), case aside.
+Private Function SK_InBar(ByVal bar As String, ByVal v As String) As Boolean
+    If Len(Trim$(v)) = 0 Then Exit Function
+    SK_InBar = InStr(1, "|" & bar & "|", "|" & Trim$(v) & "|", vbTextCompare) > 0
+End Function
+
+' 1.52.0: a category an earlier release shipped and no tool has now (Lists) goes from the saved list once no row uses it.
+' A category of the admin's own, or one a row still uses, stays.
+Private Sub SK_DropRetiredCats(ByVal cats As Collection, ByVal entries As Collection)
+    Dim gone As String, i As Long, e As Object, used As Boolean
+    On Error Resume Next
+    gone = Application.Run("SKW_Setup.SKW_RetiredCategories")
+    On Error GoTo 0
+    If Len(gone) = 0 Then Exit Sub
+    For i = cats.Count To 1 Step -1
+        If SK_InBar(gone, cats(i)) Then
+            used = False
+            For Each e In entries
+                If StrComp(e("category"), cats(i), vbTextCompare) = 0 Then used = True: Exit For
+            Next
+            If Not used Then cats.Remove i
+        End If
+    Next
+End Sub
+
 Private Sub SK_PrefillFrom(ByVal entries As Collection, ByVal js As String)
     Dim rows As Collection, r As Object, e As Object, hit As Object, f As Variant
     On Error Resume Next
@@ -736,8 +762,16 @@ Private Sub SK_PrefillFrom(ByVal entries As Collection, ByVal js As String)
                     If r.Exists(f) Then hit(f) = r(f)
                 Next
                 If r.Exists("shown") Then hit("shown") = SK_ShownFromText(r("shown"))
-            ElseIf Len(hit("stationkeeper")) = 0 And r.Exists("stationkeeper") Then
-                hit("stationkeeper") = r("stationkeeper")   ' catalogs from before 0.10.0
+            Else
+                If Len(hit("stationkeeper")) = 0 And r.Exists("stationkeeper") Then hit("stationkeeper") = r("stationkeeper")   ' catalogs from before 0.10.0
+                ' 1.52.0 (his card 2026-12-20 17:34 MT, "Update rows still as shipped"): a row still holding a title or
+                ' category an earlier release shipped takes this release's; one changed by hand keeps its own.
+                If r.Exists("title") And r.Exists("wastitle") Then
+                    If SK_InBar(r("wastitle"), hit("title")) Then hit("title") = r("title")
+                End If
+                If r.Exists("category") And r.Exists("wascategory") Then
+                    If SK_InBar(r("wascategory"), hit("category")) Then hit("category") = r("category")
+                End If
             End If
         End If
     Next
@@ -1148,6 +1182,8 @@ Public Function SK_FieldKey(ByVal h As String) As String
             SK_FieldKey = "changes"
         Case "show in menu", "show in the menu", "showinmenu", "in menu", "shown": SK_FieldKey = "shown"
         Case "stationkeeper", "stationkeeper link", "built for stationkeeper": SK_FieldKey = "stationkeeper"
+        Case "shipped titles": SK_FieldKey = "wastitle"            ' 1.52.0: what earlier releases shipped
+        Case "shipped categories": SK_FieldKey = "wascategory"
     End Select
 End Function
 

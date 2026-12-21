@@ -20,7 +20,7 @@ Private Const TPH_TITLE As Long = 1, TPH_BODY As Long = 2, TPH_CTITLE As Long = 
 Private Const TPH_OBJECT As Long = 7, TPH_NUMBER As Long = 13, TPH_FOOTER As Long = 15, TPH_DATE As Long = 16
 Private Const NEAR_PT As Single = 2   ' points: closer than this counts as the same place
 
-' Checks that every slide shows the team footer (DeckFooterText) and the marking (DeckMarking, such as CUI or Proprietary). When some do not, it offers to fix a copy: the team footer goes on every slide. The open deck is not changed.
+' Checks that every slide shows the footer (DeckFooterText) and the marking (DeckMarking, such as CUI or Proprietary). When some do not, it offers to fix a copy: the footer goes on every slide. The open deck is not changed.
 Public Sub DeckMarkingCheck()
     If SKW_IsQuiet() Then Exit Sub   ' tests run the SKP_ functions on their own deck
     Dim s As String

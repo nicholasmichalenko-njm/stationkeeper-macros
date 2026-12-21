@@ -2238,8 +2238,38 @@ Private Function CapVal(ByVal r As Object, ByVal k As String) As String
     If r.Exists(k) Then CapVal = r(k) Else CapVal = "(none)"
 End Function
 
+' 1.52.0 (MC1): a capture kept for the effort, read back from its file in the effort's Stationkeeper Data folder: the
+' entry whose key is want (the last one when there are several), its fields in lower case; a style's row cells beside them.
+Private Function CapEntry(ByVal file As String, ByVal key As String, ByVal want As String) As Object
+    Dim a As Variant, r As Object, k As Variant, hit As Object
+    Set r = CreateObject("Scripting.Dictionary")
+    For Each a In SKW_CapItems(file)
+        If a.Exists(key) Then
+            If LCase$(CStr(a(key))) = LCase$(want) Then Set hit = a
+        End If
+    Next
+    If Not hit Is Nothing Then
+        For Each k In hit.Keys
+            If IsObject(hit(k)) Then
+                If TypeName(hit(k)) = "Dictionary" Then
+                    For Each a In hit(k).Keys
+                        r(LCase$(CStr(a))) = CStr(hit(k)(a))
+                    Next
+                End If
+            Else
+                r(LCase$(CStr(k))) = CStr(hit(k))
+            End If
+        Next
+    End If
+    Set CapEntry = r
+End Function
+
+' 1.17.0, effort only since 1.52.0: arg is "<Global Standards workbook>|<a workbook with no sheets>|<the effort's
+' Stationkeeper Data folder>". The checks read the list in use (the workbook here, no effort linked); captures go to the
+' effort's files only, and the workbook is never written.
 Public Function TW_Capture(ByVal arg As String) As String
-    Dim a() As String, d As Object, s As String, prev As String, prevE As String, st As Object, lt As Object, r As Object, f As Integer, stage As String
+    Dim a() As String, d As Object, s As String, prev As String, prevE As String, st As Object, lt As Object, r As Object, stage As String
+    Dim j As String
     SKW_Quiet = True
     On Error GoTo Bad
     stage = "setup"
@@ -2247,6 +2277,7 @@ Public Function TW_Capture(ByVal arg As String) As String
     prev = SKW_StandardsPath(): prevE = SKW_EffortStdPath()
     SKW_SetEffortStdPath ""
     SKW_SetStandardsPath a(0)
+    SKW_CapTestDir = a(2)
     Set d = Documents.Add(Template:=ThisDocument.FullName)
     d.TrackRevisions = False
     d.Content.Delete
@@ -2269,39 +2300,35 @@ Public Function TW_Capture(ByVal arg As String) As String
     CloseReport
     d.Activate
     stage = "styles write"
-    s = s & " ## write: " & SKW_CaptureStylesWrite("ZZ Body") & " backup=" & (Len(Dir$(SKW_LastBookBackup)) > 0)
-    Set r = CapRowOf("Styles", "name", "ZZ Body")
-    s = s & " ## row: status=" & CapVal(r, "status") & " type=" & CapVal(r, "type") & " size=" & CapVal(r, "size (pt)") & " font=" & CapVal(r, "font") & _
-        " bold=" & CapVal(r, "bold") & " id=[" & CapVal(r, "id") & "] other=" & CapVal(r, "other word settings") & " styles=" & SKW_WbRows("Styles").Count
+    s = s & " ## write: " & SKW_CaptureStylesWrite("ZZ Body")
+    Set r = CapEntry("styles_word.json", "name", "ZZ Body")
+    s = s & " ## row: type=" & CapVal(r, "type") & " size=" & CapVal(r, "size (pt)") & " font=" & CapVal(r, "font") & _
+        " bold=" & CapVal(r, "bold") & " based=" & CapVal(r, "based on") & " after=" & CapVal(r, "space after (pt)") & " status=" & CapVal(r, "status") & _
+        " doc=" & (CapVal(r, "document") = d.Name) & " at=" & (Len(CapVal(r, "at")) = 23) & " styles=" & SKW_WbRows("Styles").Count
     s = s & " ## again: " & SKW_CaptureStylesWrite("ZZ Body")
     s = s & " ## recheck: " & SKW_CaptureStylesCheck("ZZ Body") & " ## " & ReportText()
     CloseReport
     d.Activate
     stage = "phrase"
     s = s & " ## phrase: " & SKW_CapturePhrase("game-changing", "avoid", "name the change", "Vague")
-    Set r = CapRowOf("Phrases", "phrase", "game-changing")
-    s = s & " ## prow: level=" & CapVal(r, "level") & " instead=" & CapVal(r, "use instead") & " why=" & CapVal(r, "why") & " phrases=" & SKW_WbRows("Phrases").Count & _
-        " kept=" & CapVal(CapRowOf("Phrases", "phrase", "world-class"), "level") & " tool=" & SKW_BannedPhrases().Count
+    Set r = CapEntry("phrases_word.json", "phrase", "game-changing")
+    s = s & " ## prow: level=" & CapVal(r, "level") & " instead=" & CapVal(r, "use_instead") & " why=" & CapVal(r, "why") & " phrases=" & SKW_WbRows("Phrases").Count & _
+        " tool=" & SKW_BannedPhrases().Count
     s = s & " ## dup: " & SKW_CapturePhrase("Game-Changing", "banned", "", "")
+    s = s & " ## onlist: " & SKW_CapturePhrase("World-Class", "banned", "", "")
+    s = s & " ## second: " & SKW_CapturePhrase("best-in-breed", "banned", "", "") & " count=" & SKW_CapItems("phrases_word.json").Count
     stage = "headings"
     s = s & " ## hcheck: " & SKW_CaptureHeadingsCheck() & " fixable=" & SKW_Fixable & " ## " & ReportText()
     CloseReport
     d.Activate
     s = s & " ## hwrite: " & SKW_CaptureHeadingsWrite()
-    Set r = CapRowOf("Heading numbering", "style", "Heading 1")
-    s = s & " ## hrow: text=" & CapVal(r, "text") & " at=" & CapVal(r, "text at") & " status=" & CapVal(r, "status") & " name=" & CapVal(r, "name") & _
-        " headings=" & SKW_WbRows("Heading numbering").Count & " h2=" & CapVal(CapRowOf("Heading numbering", "style", "Heading 2"), "text")
-    stage = "locked"
-    f = FreeFile
-    Open a(0) For Binary Access Read Write Lock Read Write As #f
-    s = s & " ## locked: " & SKW_CapturePhrase("held-open", "banned", "", "")
-    Close #f
-    s = s & " after=" & SKW_WbRows("Phrases").Count
-    stage = "no sheet"
-    SKW_SetStandardsPath a(1)
-    s = s & " ## nosheet: " & SKW_CapturePhrase("no-sheet", "banned", "", "")
-    SKW_SetStandardsPath ""
-    s = s & " ## nostd: " & SKW_CapturePhrase("no-book", "banned", "", "")
+    j = SKW_ReadUtf8(a(2) & "\headings_word.json")
+    s = s & " ## hjson: h1=" & (InStr(j, """style"": ""Heading 1"", ""fmt"": ""1, 2, 3"", ""text"": ""Section %1"", ""number_at"": 0, ""text_at"": 0.75") > 0) & _
+        " headings=" & SKW_WbRows("Heading numbering").Count & " h2=" & CapVal(CapRowOf("Heading numbering", "style", "Heading 2"), "text") & _
+        " book=" & CapVal(CapRowOf("Heading numbering", "style", "Heading 1"), "text")
+    stage = "no effort"
+    SKW_CapTestDir = ""
+    s = s & " ## noeffort: " & SKW_CapturePhrase("no-effort", "banned", "", "")
     SKW_SetStandardsPath prev
     SKW_SetEffortStdPath prevE
     d.Close SaveChanges:=0
@@ -2310,10 +2337,49 @@ Public Function TW_Capture(ByVal arg As String) As String
 Bad:
     TW_Capture = s & " ## ERROR at " & stage & ": " & Err.Number & " " & Err.Description
     On Error Resume Next
-    Close #f
+    SKW_CapTestDir = ""
     SKW_SetStandardsPath prev
     SKW_SetEffortStdPath prevE
     d.Close SaveChanges:=0
+End Function
+
+' 1.52.0 (MC1, his card 2026-12-20 17:34 MT "Update rows still as shipped"): a template's saved catalog holding an
+' earlier release's title or category for a tool takes this release's; a title changed by hand stays; Lists goes once
+' no row uses it. The catalog is put back as it was.
+Public Function TW_AsShipped152() As String
+    Dim m As Object, e As Object, s As String, v As Variant, before As String, i As Long
+    Set m = SK_LoadModel()
+    before = SK_BuildXml(m)
+    For Each e In m("entries")
+        Select Case LCase$(e("run"))
+            Case "skw_utils.converttoteamlist": e("title") = "Convert to Team List": e("category") = "Lists"
+            Case "skw_text.typographysweep": e("category") = "Text"
+            Case "skw_layout.keepwithnextaudit": e("title") = "Keep-With-Next Audit"
+            Case "skw_utils.fitalltables": e("title") = "Fit Tables (ours)"
+            Case "skw_lists.typedlistsfinder": e("category") = "Our lists"
+        End Select
+    Next
+    SK_AddUnique m("cats"), "Lists"
+    SK_AddUnique m("cats"), "Text"
+    SK_AddUnique m("cats"), "Our lists"
+    s = "saved: " & Split(SK_SaveModel(m, "self-test: as shipped"), vbCr)(0)
+    Set m = SK_LoadModel()
+    For Each e In m("entries")
+        Select Case LCase$(e("run"))
+            Case "skw_utils.converttoteamlist", "skw_text.typographysweep", "skw_layout.keepwithnextaudit", "skw_utils.fitalltables", "skw_lists.typedlistsfinder"
+                s = s & " ## " & e("run") & "=" & e("title") & "/" & e("category")
+        End Select
+    Next
+    s = s & " ## cats:"
+    For Each v In m("cats")
+        If v = "Lists" Or v = "Text" Or v = "Our lists" Or v = "Technical Edit" Then s = s & " [" & v & "]"
+    Next
+    For i = ThisDocument.CustomXMLParts.Count To 1 Step -1
+        If ThisDocument.CustomXMLParts(i).NamespaceURI = SK_NS Then ThisDocument.CustomXMLParts(i).Delete
+    Next
+    ThisDocument.CustomXMLParts.Add before
+    SK_SaveTemplate
+    TW_AsShipped152 = s
 End Function
 
 ' 1.18.0: add rows to the table at the cursor. A fictional 3 by 3 table: a bold header row, then two body rows.
@@ -3169,6 +3235,10 @@ Public Function TW_CaptureForms(ByVal arg As String) As String
     seed.Add sr
     s = s & " ## seed: [" & SKW_BookWriteTo(book, "Styles", "Name", seed, False, nA, nC, nS) & "] added=" & nA
     stage = "styles"
+    ' 1.52.0 (MC1): Capture Styles keeps the rows for the effort (styles_word.json), every value under its column's name.
+    If Len(Dir$(a(0) & "\Stationkeeper Data", vbDirectory)) = 0 Then MkDir a(0) & "\Stationkeeper Data"
+    If Len(Dir$(a(0) & "\Stationkeeper Data\styles_word.json")) > 0 Then Kill a(0) & "\Stationkeeper Data\styles_word.json"
+    SKW_CapTestDir = a(0) & "\Stationkeeper Data"
     Set d = Documents.Add(Template:=ThisDocument.FullName)
     d.TrackRevisions = False
     d.Content.Delete
@@ -3211,7 +3281,7 @@ Public Function TW_CaptureForms(ByVal arg As String) As String
     stage = "write"
     s = s & " ## write: " & SKW_CaptureStylesWrite("ZZ Tabs|ZZ Heavy|ZZ Sup")
     For Each nm In Array("ZZ Tabs", "ZZ Heavy", "ZZ Sup")
-        Set r = CapRowOf("Styles", "name", CStr(nm))
+        Set r = CapEntry("styles_word.json", "name", CStr(nm))
         s = s & " ## " & nm & ":"
         For Each c In Array("Type", "Tab stops", "Border above", "Border below", "Border left", "Border right", "Shading (hex, or none)", "Strikethrough", _
                 "Character spacing (pt)", "Kerning from (pt)", "Do not check spelling", "Superscript or subscript", "Outline level", "No hyphenation", _
@@ -3224,19 +3294,15 @@ Public Function TW_CaptureForms(ByVal arg As String) As String
         Next
     Next
     stage = "read back"
-    Set r = CapRowOf("Styles", "name", "ZZ Tabs")
+    Set r = CapEntry("styles_word.json", "name", "ZZ Tabs")
     s = s & " ## read: tabs=" & TabsOf(CapVal(r, "tab stops")) & " above=" & BorderOf(CapVal(r, "border above")) & " below=" & BorderOf(CapVal(r, "border below")) & _
-        " heavy=" & TabsOf(CapVal(CapRowOf("Styles", "name", "ZZ Heavy"), "tab stops")) & " same=" & SKW_SameChoice("Styles", "Type", CapVal(r, "type"), "paragraph")
+        " heavy=" & TabsOf(CapVal(CapEntry("styles_word.json", "name", "ZZ Heavy"), "tab stops")) & " same=" & SKW_SameChoice("Styles", "Type", CapVal(r, "type"), "paragraph")
     s = s & " held=" & SKW_ChoiceHeld("Styles", "Type", "Paragraph") & "," & SKW_ChoiceHeld("Styles", "Type", "List") & "," & SKW_ChoiceHeld("Styles", "Outline level", "Level 2") & _
         "," & SKW_ChoiceHeld("Table types", "Caption position", "Above")
     stage = "files"
     PutUtf8 a(0) & "\forms-styles.xml", d.Range(0, 0).WordOpenXML
     PutUtf8 a(0) & "\forms-cells.txt", cells
-    stage = "old workbook"
-    SKW_SetStandardsPath a(1)
-    s = s & " ## old: " & SKW_CaptureStylesWrite("ZZ Tabs")
-    Set r = CapRowOf("Styles", "name", "ZZ Tabs")
-    s = s & " ## oldrow: type=" & CapVal(r, "type") & " other=" & CapVal(r, "other word settings")
+    SKW_CapTestDir = ""
     SKW_SetStandardsPath prev
     SKW_SetEffortStdPath prevE
     d.Close SaveChanges:=0
@@ -3245,6 +3311,7 @@ Public Function TW_CaptureForms(ByVal arg As String) As String
 Bad:
     TW_CaptureForms = s & " ## ERROR at " & stage & ": " & Err.Number & " " & Err.Description
     On Error Resume Next
+    SKW_CapTestDir = ""
     SKW_SetStandardsPath prev
     SKW_SetEffortStdPath prevE
     d.Close SaveChanges:=0
@@ -3284,6 +3351,15 @@ Private Function NsList(ByVal nm As String) As String
         If StrComp(r("name"), nm, vbTextCompare) = 0 Then s = s & IIf(Len(s) > 0, ";", "") & r("set") & ":" & r("status")
     Next
     NsList = s
+End Function
+
+' 1.52.0: the styles captured for the effort, as name:set in the order captured.
+Private Function CapList() As String
+    Dim a As Variant, s As String
+    For Each a In SKW_CapItems("styles_word.json")
+        s = s & IIf(Len(s) > 0, ";", "") & a("name") & ":" & a("set")
+    Next
+    CapList = s
 End Function
 
 ' Adds one row to a workbook's Styles tab by hand, as a person would in Excel.
@@ -3370,6 +3446,9 @@ Public Function TW_NameSet(ByVal arg As String) As String
     CloseReport
     SKW_SetStandardsPath book
     stage = "capture"
+    ' 1.52.0 (MC1): captures go to the effort's styles_word.json; the workbook rows stay as they were.
+    If Len(Dir$(arg & "\Stationkeeper Data", vbDirectory)) = 0 Then MkDir arg & "\Stationkeeper Data"
+    SKW_CapTestDir = arg & "\Stationkeeper Data"
     Set d = Documents.Add(Template:=ThisDocument.FullName)
     d.TrackRevisions = False
     d.Content.Delete
@@ -3386,7 +3465,7 @@ Public Function TW_NameSet(ByVal arg As String) As String
     CloseReport
     d.Activate
     s = s & " ## setwrite: " & SKW_CaptureStylesWrite("ZZ Body|ZZ Only|ZZ New")
-    s = s & " ## after: only=[" & NsList("ZZ Only") & "] new=[" & NsList("ZZ New") & "] body=[" & NsList("ZZ Body") & "]"
+    s = s & " ## after: only=[" & NsList("ZZ Only") & "] new=[" & NsList("ZZ New") & "] body=[" & NsList("ZZ Body") & "] captured=[" & CapList() & "]"
     d.Activate
     s = s & " ## setagain: " & SKW_CaptureStylesWrite("ZZ Body|ZZ Only|ZZ New")
     stage = "no set"
@@ -3395,9 +3474,10 @@ Public Function TW_NameSet(ByVal arg As String) As String
     s = s & " ## noset: " & SKW_CaptureStylesCheck("ZZ Body|ZZ Only|ZZ New|ZZ Plain") & " ## " & ReportText()
     CloseReport
     d.Activate
-    s = s & " ## nosetwrite: " & SKW_CaptureStylesWrite("ZZ Body|ZZ Only|ZZ New|ZZ Plain") & " plain=[" & NsList("ZZ Plain") & "]"
+    s = s & " ## nosetwrite: " & SKW_CaptureStylesWrite("ZZ Body|ZZ Only|ZZ New|ZZ Plain") & " plain=[" & NsList("ZZ Plain") & "] captured=[" & CapList() & "]"
     d.Close False
     SKW_TestTemplate = ""
+    SKW_CapTestDir = ""
     SKW_SetStandardsPath prev
     SKW_SetEffortStdPath prevE
     TW_NameSet = s
@@ -3779,12 +3859,14 @@ Public Function TW_Exclude137(ByVal arg As String) As String
     stage = "effort"
     s = s & " ## book: " & SKW_XsExclude("KRI", "effort")
     s = s & " ## again: " & SKW_XsExclude("KRI", "effort")
+    ' 1.52.0 (MC1): this effort only; an older ribbon's "every" is this effort too, and nothing Global is written.
     s = s & " ## every: " & SKW_XsExclude("survey", "every")
     s = s & " ## every2: " & SKW_XsExclude("KRI", "every")
     stage = "read"
     Set xl = CreateObject("Excel.Application")
     Set wb = xl.Workbooks.Open(book, 0, True)
-    s = s & " ## bookrow=" & wb.Worksheets("Exclusion List").Range("A2").Value & "|" & wb.Worksheets("Exclusion List").Range("B2").Value & "|" & (Len(wb.Worksheets("Exclusion List").Range("F2").Value) = 10) & "|" & (Len(wb.Worksheets("Exclusion List").Range("A3").Value) = 0)
+    s = s & " ## bookrow=" & wb.Worksheets("Exclusion List").Range("A2").Value & "|" & wb.Worksheets("Exclusion List").Range("B2").Value & "|" & (Len(wb.Worksheets("Exclusion List").Range("F2").Value) = 10) & "|" & wb.Worksheets("Exclusion List").Range("E2").Value & _
+        " ## row3=" & wb.Worksheets("Exclusion List").Range("A3").Value & "|" & wb.Worksheets("Exclusion List").Range("B3").Value & " row4=[" & wb.Worksheets("Exclusion List").Range("A4").Value & "]"
     wb.Close False
     Set wb = xl.Workbooks.Open(sharedBook, 0, True)
     s = s & " ## sharedrows=" & wb.Worksheets("Acronyms, Abbreviations, Units").Range("A2").Value & " tabs=" & wb.Worksheets.Count
@@ -3796,7 +3878,11 @@ Public Function TW_Exclude137(ByVal arg As String) As String
     f = FreeFile
     Open sharedBook For Binary Access Read Write Lock Read Write As #f
     ' 1.46.0 (item 197): an ordinary word (CONTRACT) now goes to Ordinary Words.xlsx, so the held Exclusion Lists takes an acronym-shaped word
-    s = s & " ## held: " & SKW_XsExclude("ZQV", "every")
+    s = s & " ## sharedheld: " & SKW_XsExclude("ZQV", "every")
+    Close #f
+    f = FreeFile
+    Open book For Binary Access Read Write Lock Read Write As #f
+    s = s & " ## held: " & SKW_XsExclude("ZQV", "effort")
     Close #f
     xl.Quit: Set xl = Nothing
     stage = "nobook"
