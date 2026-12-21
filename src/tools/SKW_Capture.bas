@@ -689,10 +689,13 @@ Public Function SKW_CapItems(ByVal file As String) As Collection
 End Function
 
 ' When a capture was made, to the thousandth of a second, so two in one second are both taken in.
+' The time comes from one reading of the clock (Now and Timer read apart can disagree at the turn of a second).
 Private Function CapNow() As String
-    Dim t As Single
+    Dim t As Double, sec As Long
     t = Timer
-    CapNow = Format$(Now, "yyyy-mm-dd hh:nn:ss") & "." & Format$(Int((t - Int(t)) * 1000), "000")
+    sec = Int(t)
+    CapNow = Format$(Date, "yyyy-mm-dd") & " " & Format$(sec \ 3600, "00") & ":" & Format$((sec Mod 3600) \ 60, "00") & ":" & _
+        Format$(sec Mod 60, "00") & "." & Format$(Int((t - sec) * 1000), "000")
 End Function
 
 ' Adds captures (each the inside of its JSON object, without "document" and "at") to one of the files. "" or why not.
