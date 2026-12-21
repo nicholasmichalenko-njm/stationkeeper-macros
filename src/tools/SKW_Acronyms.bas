@@ -1411,7 +1411,7 @@ Public Function SKW_TfPlaces(ByVal d As Object, Optional ByRef n As Long) As Col
                     Set rg = d.Content.Duplicate
                     With rg.Find
                         .ClearFormatting
-                        .Text = ww
+                        .Text = SKW_FuFindText(ww)      ' 1.53.0: ^ is Find's code mark, so in^3 is looked for as in^^3
                         .MatchCase = SKW_TfCaseOnly(ww, rf)
                         .MatchWholeWord = False
                         .MatchWildcards = False

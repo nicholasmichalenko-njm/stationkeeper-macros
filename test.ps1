@@ -1285,6 +1285,12 @@ try {
             Check '1.51.0 (RF1): the linked effort''s rules set for the effort are named, with the standard each departs from' ($rf -match '^note=2 rule\(s\) set for this effort: Break dash: Spaced en dash \(standard: Closed em dash\); A list of three or more takes a comma before and or or: Set aside as the customer asks \(RFP L\.3\) \(standard: Followed\)\. ##') $rf
             Check '1.51.0 (RF1): every run''s message names them before its result; the value in force is the effort''s' (($rf -match '## say=2 rule\(s\) set for this effort: [^#]* /  / Done\. ##') -and ($rf -match '## value=Spaced en dash ##')) $rf
             Check '1.51.0 (RF1): Rules in Use lists the rules set for the effort first, and says how many' (($rf -match '## said=3 rules from [^#]*Effort B[^#]*, 1 off, 2 set for this effort\.') -and ($rf -match 'Set for effort') -and ($rf -match 'Yes \(standard: Closed em dash\)') -and ($rf -notmatch 'ERROR')) $rf
+            # 1.53.0: a Never write form with a caret (in^3 for in3 raised) is found and marked; Find no longer reads ^3 as a code.
+            [void](TR1 $word 'T_SkPublish' "$effB|12|12|Effort Caption 5|tfc")
+            $tc = RunW $word 'SKW_Test.TW_WrongFormsCaret153'
+            Write-Output "WRONGFORMSCARET153: $tc"
+            Check '1.53.0: in^3 and m^2 are found as written, cm^2 is not m^2, the right in3 is not marked' (($tc -match '^places=\[in\^3>True\]\[m\^2>True\] read=2') -and ($tc -notmatch 'ERROR')) $tc
+            Check '1.53.0: Mark Wrong Forms comments both, changes no text' (($tc -match '## mark: Marked 2 place\(s\) with a comment: in\^3 \(1\), m\^2 \(1\)\. The text was not changed\.') -and ($tc -match '## comments=2 revs=0 scopes=\[in\^3\]\[m\^2\] text=True')) $tc
             [void](TR1 $word 'T_SkLink' '')
             $rn = RunW $word 'SKW_Test.TW_RulesSetNone151'
             Check '1.51.0 (RF1): with no effort linked, a run names nothing' ($rn -eq 'note=[] say=Done.') $rn

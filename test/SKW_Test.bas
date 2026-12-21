@@ -4520,6 +4520,38 @@ Bad:
     d.Close SaveChanges:=0
 End Function
 
+' 1.53.0: a Never write form with a caret (in^3 for a raised 3) is found; Word's Find read ^3 as a code and missed it. cm^2 is
+' not m^2 (a letter before it). Fictional.
+Public Function TW_WrongFormsCaret153() As String
+    Dim d As Object, s As String, stage As String, x As Object, n As Long, i As Long
+    SKW_Quiet = True
+    SKW_ForgetEffort
+    On Error GoTo Bad
+    stage = "places"
+    Set d = Documents.Add(Template:=ThisDocument.FullName)
+    d.TrackRevisions = False
+    d.Content.Text = "The Kestrel tank holds 40 in^3 of fuel and the bay is 12 m^2; the hatch is 3 cm^2. The spare holds 40 in" & ChrW(179) & "."
+    s = "places="
+    For Each x In SKW_TfPlaces(d, n)
+        s = s & "[" & x("wrong") & ">" & (x("right") = "in" & ChrW(179) Or x("right") = "m" & ChrW(178)) & "]"
+    Next
+    s = s & " read=" & n
+    stage = "mark"
+    s = s & " ## mark: " & SKW_MarkWrongForms()
+    s = s & " ## comments=" & d.Comments.Count & " revs=" & d.Revisions.Count & " scopes="
+    For i = 1 To d.Comments.Count
+        s = s & "[" & d.Comments(i).Scope.Text & "]"
+    Next
+    s = s & " text=" & (InStr(d.Content.Text, "40 in^3 of fuel") > 0)
+    d.Close SaveChanges:=0
+    TW_WrongFormsCaret153 = s
+    Exit Function
+Bad:
+    TW_WrongFormsCaret153 = s & " ## ERROR at " & stage & ": " & Err.Number & " " & Err.Description
+    On Error Resume Next
+    d.Close SaveChanges:=0
+End Function
+
 ' 1.46.0: with no effort linked there are no right forms.
 Public Function TW_WrongFormsNone146() As String
     Dim d As Object

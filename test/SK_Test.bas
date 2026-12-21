@@ -407,6 +407,9 @@ Public Function T_SkPublish(ByVal arg As String) As String
     If UBound(a) >= 4 Then
         If a(4) = "tf" Then rules = rules & ", ""right_forms"": [{""write"": ""PoP"", ""never"": ""POP, Pop"", ""kind"": ""Term""}, " & _
             "{""write"": ""Kestrel Ground Station"", ""never"": ""Kestral Ground Station"", ""kind"": ""Name""}]"
+        ' 1.53.0: "tfc" publishes a unit's power written with a caret (in\u00b3 never in^3; m\u00b2 never m^2).
+        If a(4) = "tfc" Then rules = rules & ", ""right_forms"": [{""write"": ""in\u00b3"", ""never"": ""in^3"", ""kind"": ""Term""}, " & _
+            "{""write"": ""m\u00b2"", ""never"": ""m^2"", ""kind"": ""Term""}]"
     End If
     rules = rules & "}"
     SK_WriteUtf8 dd & "\rules\rules.json", rules
