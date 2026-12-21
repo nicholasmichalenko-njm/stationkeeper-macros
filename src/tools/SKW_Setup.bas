@@ -474,7 +474,7 @@ Public Function SKW_ToolList() As String
         "Report of the acronyms in the typed text: uses, first use in running text, spelled out there or not, and the team meaning (Acronyms sheet or the app's export). Text only: pictures are not scanned; the Stationkeeper app does the full check. Changes nothing.", _
         "acronyms, abbreviations, first use, define, spelled out", "Acronyms, Text", "Whole document", "No, it only reports")
     s = s & "," & T("SKW_Acronyms.FirstUse", "First Use", "Acronyms", _
-        "A window beside the document that goes through the first-use problems the Stationkeeper app found in this volume (Acronyms > First use), in reading order. Fix makes the change now as a tracked change; Leave as it is keeps it; Fix all answered Fix makes the ones answered Fix in the app or here. The answers are one set with the app: an answer given here shows there. Nothing is saved: save the document yourself.", _
+        "A window beside the document that goes through the first-use problems the Stationkeeper app found in this volume (Acronyms > First use), in reading order. Accept makes the change now as a tracked change; Deny leaves the text as it is; Make all accepted makes the ones accepted in the app or here. The answers are one set with the app: an answer given here shows there. Nothing is saved: save the document yourself.", _
         "acronyms, first use, spell out, define, fix, apply, tracked changes, stationkeeper, apply first-use fixes", "Acronyms, Text, Comments and tracking", "Whole document", "Yes")
     s = s & "," & T("SKW_Acronyms.NotATermHere", "Not a term here", "Acronyms", _
         "On selected words: a real term that is not used as one here. This place only (it stays a find everywhere else) or This effort. The Stationkeeper app takes the answer in when Acronyms next opens. It never goes on an exclusion list. Also on the right-click.", _
@@ -482,6 +482,9 @@ Public Function SKW_ToolList() As String
     s = s & "," & T("SKW_Acronyms.AddToExclusionList", "Add to exclusion list", "Acronyms", _
         "On selected words: the scan's mistake, never a term (an ordinary word, a misread). Writes the row straight into this effort's Exclusion List or the shared Exclusion Lists beside Global Standards, so the Stationkeeper app never offers it again. Also on the right-click.", _
         "acronyms, exclusion list, exclude, never a term, scan mistake, stationkeeper, right-click", "Acronyms", "Selection", "No, it writes to the workbook")
+    s = s & "," & T("SKW_Acronyms.MarkWrongForms", "Mark Wrong Forms", "Acronyms", _
+        "Puts a comment on each place the document writes a form the effort's Wall of Truth says never to write (POP where the wall says PoP): Write PoP: incorrect letter case, or Write PoP: misspelling. Reads the right forms the Stationkeeper app publishes for the linked effort. Changes no text; one Ctrl+Z takes the comments off.", _
+        "wall of truth, right form, wrong form, never write, letter case, misspelling, acronyms, comments, stationkeeper", "Acronyms, Comments and tracking", "Whole document", "Yes; comments only")
     s = s & "," & T("SKW_Text.TypographySweep", "Typography Sweep", "Technical Edit", _
         "Report of typing slips: double spaces, spaces before punctuation, straight quotes, double or spaced hyphens, three dots and spaces at paragraph ends. Changes nothing.", _
         "typography, double spaces, quotes, dashes, ellipsis, typos", "Text", "Whole document", "No, it only reports")
@@ -503,6 +506,9 @@ Public Function SKW_ToolList() As String
     s = s & "," & T("SKW_Fields.ApplyCrossReferenceFixes", "Apply Cross-reference Fixes", "Technical Edit", _
         "Applies the cross-reference fixes accepted in the Stationkeeper app's Copy Review to this document (the draft or its edited copy): out-of-date ones updated, broken or wrong ones pointed at the target chosen in the app, and references typed by hand made into cross-references, with tracked changes on. Then a report lists each one with its page, and any it skipped with why. One Ctrl+Z undoes it.", _
         "cross-reference, broken reference, update, link, figure, table, section, copy review, stationkeeper, technical edit, track", "Fields", "Whole document", "Yes; one Undo puts it back")
+    s = s & "," & T("SKW_TechEdit.RulesInUse", "Rules in Use", "Technical Edit", _
+        "Report of the rules in use, writing and look, as the Stationkeeper app's Rules page keeps them: each rule's value, whether it is on, where its value came from, and which set this is (the linked effort, or the Global Standards workbook's Rules tab). Changes nothing.", _
+        "rules, chicago, style, formatting, values, on, off, customer, stationkeeper, technical edit", "Text", "Whole document", "No, it only reports")
     s = s & "," & T("SKW_Text.LoadTeamDictionaries", "Load Team Dictionaries", "Tools setup", _
         "Adds the team's custom dictionaries (Dictionaries sheet) to Word on this PC, so team words are not marked as misspelled.", _
         "dictionary, spelling, custom dictionary, proofing", "Template", "Template", "No, it changes Word's dictionary list")
@@ -660,7 +666,7 @@ Private Function SkKind(ByVal run As String) As String
         "DeckSmallText|DeckTemplateCheck|DeckSlideNumberCheck|DeckMarkingCheck|DeckLanguageCheck|DeckTableStyleCheck|DeckColorCheck|" & _
         "DeckDeliveryCheck|BookCheck|TableRolesCheck|ApplyTableRolesHere|AssignTableRole|ShowTableRoles|" & _
         "QuickTableFormatHere|QuickTableFormatAll|QuickCaptionFormatHere|QuickCaptionFormatAll|CaptionNumberingCheck|FixCaptionNumberHere|PageNumberChapters|PageNumberRestart|" & _
-        "KeepTogether|FixCapitals|MakeLowerCaseHere|AddAsProperNoun|TechnicalEditLists|ApplyCrossReferenceFixes|"
+        "KeepTogether|FixCapitals|MakeLowerCaseHere|AddAsProperNoun|TechnicalEditLists|RulesInUse|MarkWrongForms|ApplyCrossReferenceFixes|"
     If InStr(1, BUILT, "|" & Mid$(run, InStr(run, ".") + 1) & "|", vbTextCompare) > 0 Then
         SkKind = "Built for Stationkeeper"
     Else
