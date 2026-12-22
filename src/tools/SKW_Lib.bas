@@ -2553,6 +2553,13 @@ Public Function SKW_Title(ByVal s As String) As String
             first = (e = ":" Or e = "?" Or e = "!")
         ElseIf w(i) = "-" Or w(i) = ChrW$(8212) Or w(i) = ChrW$(8211) Then
             first = True
+        ElseIf Len(w(i)) > 0 Then
+            e = Right$(w(i), 1)
+            If e = ":" Or e = "?" Or e = "!" Then
+                first = True
+            ElseIf w(i) Like "*#*" Then
+                first = False                                   ' "1 of 1": a number ends a colon's reach
+            End If
         End If
     Next
     SKW_Title = Join(w, " ")
