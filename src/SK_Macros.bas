@@ -15,7 +15,7 @@ Attribute VB_Name = "SK_Macros"
 Option Explicit
 
 Public Const SK_APP As String = "Stationkeeper Macros"
-Public Const SK_VERSION As String = "1.54.0"
+Public Const SK_VERSION As String = "1.55.0"
 Public Const SK_NS As String = "urn:stationkeeper:macros:1"
 Public Const SK_LINK_APP As String = "Stationkeeper Tools"   ' where the Stationkeeper link is kept (shared with the tools)
 Private Const SK_READER As Double = 1#                     ' effort data contract versions this kit reads
@@ -2442,4 +2442,91 @@ Public Function SK_MenuAdminProbe() As String
     Exit Function
 Bad:
     SK_MenuAdminProbe = "ERROR " & Err.Number & " " & Err.Description
+End Function
+
+' ---------------------------------------------------------------------
+' 1.55.0 (with Stationkeeper 4.290.0; his words 2026-12-21 "I want first letter capitalized titles and button text",
+' his card 2026-12-22 "Chicago: small words lower"): a button's or tab's words in title case, Chicago's (8.159 to
+' 8.162) as the app's: first and last words and a word after a colon capitalized; articles, and, but, for, or, nor
+' and short prepositions lower case; each part of a hyphenated word capitalized. It only raises first letters: a
+' capital is never lowered, and a word with a capital inside, a numeral, or . _ / \ @ in it (an acronym, a file name,
+' a version) or in quotation marks is kept as written. Check box text and messages stay as sentences.
+' ---------------------------------------------------------------------
+Public Function SK_Title(ByVal s As String) As String
+    Dim w() As String, i As Long, lastW As Long, first As Boolean, e As String
+    If Len(s) = 0 Then SK_Title = s: Exit Function
+    w = Split(s, " ")
+    lastW = -1
+    For i = UBound(w) To 0 Step -1
+        If SK_TitleLetters(w(i)) Then lastW = i: Exit For
+    Next
+    first = True
+    For i = 0 To UBound(w)
+        If SK_TitleLetters(w(i)) Then
+            w(i) = SK_TitleWord(w(i), first, i = lastW)
+            e = Right$(w(i), 1)
+            first = (e = ":" Or e = "?" Or e = "!")
+        ElseIf w(i) = "-" Or w(i) = ChrW$(8212) Or w(i) = ChrW$(8211) Then
+            first = True
+        End If
+    Next
+    SK_Title = Join(w, " ")
+End Function
+
+Private Function SK_TitleLetters(ByVal t As String) As Boolean
+    Dim i As Long, c As String
+    For i = 1 To Len(t)
+        c = Mid$(t, i, 1)
+        If LCase$(c) <> UCase$(c) Then SK_TitleLetters = True: Exit Function
+    Next
+End Function
+
+Private Function SK_TitleWord(ByVal t As String, ByVal first As Boolean, ByVal last As Boolean) As String
+    Const SMALL As String = " a an the and but for or nor as at by in of off on to up via per from into onto over upon with down near past like than out vs vs. "
+    Dim a As Long, b As Long, c As String, lead As String, core As String, trail As String, bare As String
+    Dim p() As String, k As Long, isSmall As Boolean, q As String, i As Long
+    SK_TitleWord = t
+    a = 1
+    Do While a <= Len(t)
+        c = Mid$(t, a, 1)
+        If LCase$(c) <> UCase$(c) Then Exit Do
+        a = a + 1
+    Loop
+    b = Len(t)
+    Do While b >= a
+        c = Mid$(t, b, 1)
+        If LCase$(c) <> UCase$(c) Then Exit Do
+        b = b - 1
+    Loop
+    If b < a Then Exit Function
+    lead = Left$(t, a - 1): core = Mid$(t, a, b - a + 1): trail = Mid$(t, b + 1)
+    If InStr(lead, """") > 0 Or InStr(lead, "'") > 0 Or InStr(lead, ChrW$(8220)) > 0 Or InStr(lead, ChrW$(8216)) > 0 Then Exit Function
+    bare = t
+    Do While Len(bare) > 0 And InStr("([{+", Left$(bare, 1)) > 0
+        bare = Mid$(bare, 2)
+    Loop
+    Do While Len(bare) > 0 And InStr(".,:;!?)]}" & ChrW$(8230), Right$(bare, 1)) > 0
+        bare = Left$(bare, Len(bare) - 1)
+    Loop
+    bare = Replace(Replace(Replace(bare, "'", ""), ChrW$(8217), ""), "-", "")
+    For i = 1 To Len(bare)
+        c = Mid$(bare, i, 1)
+        If c Like "#" Or InStr("._/\@#$%=<>{}[]|~`", c) > 0 Then Exit Function
+        If i > 1 And c <> LCase$(c) Then Exit Function
+    Next
+    p = Split(core, "-")
+    For k = 0 To UBound(p)
+        If Len(p(k)) > 0 Then
+            c = Left$(p(k), 1)
+            If c <> UCase$(c) Then
+                q = LCase$(p(k))
+                If Right$(q, 1) = "'" Or Right$(q, 1) = ChrW$(8217) Then q = Left$(q, Len(q) - 1)
+                isSmall = InStr(SMALL, " " & q & " ") > 0
+                If Not (k > 0 And isSmall) Then
+                    If Not isSmall Or (first And k = 0) Or (last And k = UBound(p)) Then p(k) = UCase$(c) & Mid$(p(k), 2)
+                End If
+            End If
+        End If
+    Next
+    SK_TitleWord = lead & Join(p, "-") & trail
 End Function

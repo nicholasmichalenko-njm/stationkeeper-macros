@@ -162,10 +162,10 @@ Private Sub UserForm_Initialize()
     lblTitle.WordWrap = True
 
     Set btnRun = AddCtl("Forms.CommandButton.1", "btnRun", 322, 340, 90, 26)
-    btnRun.Caption = "Run"
+    btnRun.Caption = SK_Title("Run")
     btnRun.Default = True
     Set btnPin = AddCtl("Forms.CommandButton.1", "btnPin", 418, 340, 90, 26)
-    btnPin.Caption = "Pin to top"
+    btnPin.Caption = SK_Title("Pin to top")
     Set chkKeep = AddCtl("Forms.CheckBox.1", "chkKeep", 516, 344, 134, 18)
     chkKeep.Caption = "Keep this menu open"
     chkKeep.BackStyle = fmBackStyleTransparent
@@ -175,34 +175,34 @@ Private Sub UserForm_Initialize()
     lblLink.WordWrap = True
     Set btnLink = AddCtl("Forms.CommandButton.1", "btnLink", 390, 376, 132, 22)
     Set btnRefresh = AddCtl("Forms.CommandButton.1", "btnRefresh", 526, 376, 64, 22)
-    btnRefresh.Caption = "Check now"
+    btnRefresh.Caption = SK_Title("Check now")
     Set btnUnlink = AddCtl("Forms.CommandButton.1", "btnUnlink", 592, 376, 58, 22)
-    btnUnlink.Caption = "Unlink"
+    btnUnlink.Caption = SK_Title("Unlink")
 
     Set lblSuggest = AddLabel("lblSuggest", "", 10, 422, 428, 16)
     lblSuggest.ForeColor = &H8B4513
     Set btnSuggest = AddCtl("Forms.CommandButton.1", "btnSuggest", 444, 418, 206, 22)
-    btnSuggest.Caption = "Use this folder"
+    btnSuggest.Caption = SK_Title("Use this folder")
 
     Set lblStatus = AddLabel("lblStatus", "Type to search. Up and Down move, Enter runs, Esc closes.", 10, 448, 332, 14)
     lblStatus.ForeColor = &H808080
     Set btnClose = AddCtl("Forms.CommandButton.1", "btnClose", 570, 442, 80, 24)
     Set btnReports = AddCtl("Forms.CommandButton.1", "btnReports", 466, 442, 98, 24)
-    btnReports.Caption = "Reports folder..."
+    btnReports.Caption = SK_Title("Reports folder...")
     btnReports.ControlTipText = IIf(Len(SK_ReportsDir()) > 0, "Reports are saved in " & SK_ReportsDir(), "Reports open and are not saved. Choose a folder to keep them.")
-    btnClose.Caption = "Close"
+    btnClose.Caption = SK_Title("Close")
     btnClose.Cancel = True
     ' The Global Standards workbook the tools read. It is not the effort's folder: that is the link strip above.
     Set btnStd = AddCtl("Forms.CommandButton.1", "btnStd", 346, 442, 116, 22)
-    btnStd.Caption = "Choose..."
+    btnStd.Caption = SK_Title("Choose...")
     btnStd.ControlTipText = StdTip()
     Set lblStdG = AddLabel("lblStdG", "", 10, 400, 300, 14)
     Set lblStdE = AddLabel("lblStdE", "", 10, 420, 300, 14)
     Set btnEff = AddCtl("Forms.CommandButton.1", "btnEff", 346, 420, 84, 22)
-    btnEff.Caption = "Choose..."
+    btnEff.Caption = SK_Title("Choose...")
     btnEff.ControlTipText = "The effort's or the program's own standards workbook. Where it sets a value it wins; a blank keeps the Global Standards' value."
     Set btnEffClear = AddCtl("Forms.CommandButton.1", "btnEffClear", 432, 420, 56, 22)
-    btnEffClear.Caption = "Clear"
+    btnEffClear.Caption = SK_Title("Clear")
     btnEffClear.ControlTipText = "Stop laying an effort's standards over the Global Standards"
     StdLines
 
@@ -225,10 +225,10 @@ Private Sub UserForm_Initialize()
     chkAskNever.Caption = "Don't ask again"
     chkAskNever.BackStyle = fmBackStyleTransparent
     Set btnAskRun = AddIn(fraAsk, "Forms.CommandButton.1", "btnAskRun", 10, 206, 80, 24)
-    btnAskRun.Caption = "Run it"
+    btnAskRun.Caption = SK_Title("Run it")
     Set btnAskLink = AddIn(fraAsk, "Forms.CommandButton.1", "btnAskLink", 96, 206, 140, 24)
     Set btnAskCancel = AddIn(fraAsk, "Forms.CommandButton.1", "btnAskCancel", 242, 206, 74, 24)
-    btnAskCancel.Caption = "Cancel"
+    btnAskCancel.Caption = SK_Title("Cancel")
     fraAsk.Visible = False
 
     ' What the menu shows: macros in the template that the admin put in the menu.
@@ -629,7 +629,7 @@ Private Sub ShowDetail()
            "Does it change the document?  " & Dash(e("changes"), "not set") & vbCrLf & _
            "Stationkeeper:  " & SK_SkLabel(e("stationkeeper"))
     lblInfo.Caption = info
-    btnPin.Caption = IIf(SK_IsPinned(e("run")), "Unpin", "Pin to top")
+    btnPin.Caption = SK_Title(IIf(SK_IsPinned(e("run")), "Unpin", "Pin to top"))
     btnRun.Enabled = True
     btnPin.Enabled = True
 End Sub
@@ -829,7 +829,7 @@ Private Sub ShowLink()
         Case "Aging", "Stale", "Incomplete": lblLink.ForeColor = &H1A6FB8
         Case Else: lblLink.ForeColor = &H2828C0
     End Select
-    btnLink.Caption = IIf(st = "Not linked", "Link the effort's folder...", "Change...")
+    btnLink.Caption = SK_Title(IIf(st = "Not linked", "Link the effort's folder...", "Change..."))
     btnUnlink.Enabled = (st <> "Not linked")
     If Len(mInfo("warn")) > 0 And (st = "Current" Or st = "Aging" Or st = "Stale") Then lblLink.ForeColor = &H1A6FB8
     ' Offer the effort's folder this document sits in, when the menu reads another one (or none).
@@ -868,7 +868,7 @@ Private Sub ShowAsk(ByVal e As Object, ByVal kind As String, ByVal why As String
             "Link the effort's folder to use what Stationkeeper saved for the effort."
         btnAskRun.Visible = True
         chkAskNever.Visible = True
-        btnAskLink.Caption = "Link the effort's folder..."
+        btnAskLink.Caption = SK_Title("Link the effort's folder...")
         btnAskRun.Default = True
     Else
         parts = SK_SkParts(e("stationkeeper"))
@@ -882,7 +882,7 @@ Private Sub ShowAsk(ByVal e As Object, ByVal kind As String, ByVal why As String
             "Pick the effort's folder (or the Stationkeeper Data folder in it)." & vbCrLf & vbCrLf & "Right now: " & why
         btnAskRun.Visible = False
         chkAskNever.Visible = False
-        btnAskLink.Caption = "Point to the effort's folder..."
+        btnAskLink.Caption = SK_Title("Point to the effort's folder...")
         btnAskLink.Default = True
     End If
     fraAsk.Visible = True

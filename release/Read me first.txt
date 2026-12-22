@@ -1,4 +1,4 @@
-STATIONKEEPER MACROS 1.54.0
+STATIONKEEPER MACROS 1.55.0
 A menu and a bookshelf for the macros in a Word template. It never edits your code.
 
 1. TRY IT ON A COPY OF YOUR TEMPLATE FIRST.
@@ -92,6 +92,13 @@ CAPTURES GO TO THE EFFORT ONLY (1.52.0)
    Technical Edit; the Lists category is gone. When you update a template,
    a Stationkeeper Tools row that still holds an older release's title or
    category takes the new one; rows an admin changed by hand stay.
+
+BUTTONS AND TABS IN TITLE CASE (1.55.0)
+   Goes with Stationkeeper 4.290.0. The menu's, the admin's and the tools'
+   buttons and tabs, and the ribbon's labels, are in title case, as in the
+   app: Add to Exclusion List, Link the Effort's Folder..., Write It Out
+   Here. Small words stay lower case. Messages and tick boxes stay as
+   sentences.
 
 UNIT POWERS (1.54.0)
    Goes with Stationkeeper 4.279.0. Fix Dashes and Numbers has a Unit

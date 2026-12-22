@@ -4,13 +4,13 @@
     <tabs>
       <tab id="skTab" label="Stationkeeper" insertAfterMso="TabView">
         <group id="skGroupMacros" label="Stationkeeper Macros">
-          <button id="skMenu" label="Macro menu" size="large" image="skIcon" onAction="SKR_Menu"
+          <button id="skMenu" label="Macro Menu" size="large" image="skIcon" onAction="SKR_Menu"
                   screentip="Stationkeeper Macros" supertip="Search and run this template's macros and the Stationkeeper Tools."/>
           <button id="skAdmin" label="Admin" size="large" imageMso="PropertySheet" onAction="SKR_Admin"
                   screentip="Stationkeeper Macros Admin" supertip="Describe, sort, group and hide this template's macros."/>
         </group>
-        <group id="skGroupAbout" label="This tab">
-          <button id="skAbout" label="About and removal" size="large" imageMso="Help" onAction="SKR_About"
+        <group id="skGroupAbout" label="This Tab">
+          <button id="skAbout" label="About and Removal" size="large" imageMso="Help" onAction="SKR_About"
                   screentip="About this tab" supertip="What this tab is, and how to turn it off or remove it."/>
         </group>
       </tab>
@@ -19,23 +19,23 @@
   <contextMenus>
     <contextMenu idMso="ContextMenuText">
       <menuSeparator id="skXsSepT"/>
-      <menu id="skXsNotHereT" label="Not a term here" supertip="A real term, not used as one here. It never goes on an exclusion list.">
-        <button id="skXsPlaceT" label="This place only" onAction="SKR_XsPlace" supertip="A real term, not used as one here. It stays a find everywhere else in the effort."/>
-        <button id="skXsEffortT" label="This effort" onAction="SKR_XsEffortNot" supertip="A real term, not used as one in this effort: hidden from To decide in every document of it."/>
+      <menu id="skXsNotHereT" label="Not a Term Here" supertip="A real term, not used as one here. It never goes on an exclusion list.">
+        <button id="skXsPlaceT" label="This Place Only" onAction="SKR_XsPlace" supertip="A real term, not used as one here. It stays a find everywhere else in the effort."/>
+        <button id="skXsEffortT" label="This Effort" onAction="SKR_XsEffortNot" supertip="A real term, not used as one in this effort: hidden from To decide in every document of it."/>
       </menu>
-      <button id="skXsExcludeT" label="Add to exclusion list" onAction="SKR_XsBook" supertip="The scan's mistake, never a term: on this effort's Exclusion List, marked Added from Macro. Never offered again in this effort."/>
-      <button id="skTeLowerT" label="Make lower case here" onAction="SKR_TeLower" supertip="Technical Edit: the capitalized word here made lower case as a tracked change, with a comment naming the rule."/>
-      <button id="skTeProperT" label="Add as a proper noun" onAction="SKR_TeProper" supertip="Technical Edit: the word goes on the effort's proper nouns, so the capitals checks leave it alone."/>
+      <button id="skXsExcludeT" label="Add to Exclusion List" onAction="SKR_XsBook" supertip="The scan's mistake, never a term: on this effort's Exclusion List, marked Added from Macro. Never offered again in this effort."/>
+      <button id="skTeLowerT" label="Make Lower Case Here" onAction="SKR_TeLower" supertip="Technical Edit: the capitalized word here made lower case as a tracked change, with a comment naming the rule."/>
+      <button id="skTeProperT" label="Add as a Proper Noun" onAction="SKR_TeProper" supertip="Technical Edit: the word goes on the effort's proper nouns, so the capitals checks leave it alone."/>
     </contextMenu>
     <contextMenu idMso="ContextMenuTextTable">
       <menuSeparator id="skXsSepB"/>
-      <menu id="skXsNotHereB" label="Not a term here" supertip="A real term, not used as one here. It never goes on an exclusion list.">
-        <button id="skXsPlaceB" label="This place only" onAction="SKR_XsPlace" supertip="A real term, not used as one here. It stays a find everywhere else in the effort."/>
-        <button id="skXsEffortB" label="This effort" onAction="SKR_XsEffortNot" supertip="A real term, not used as one in this effort: hidden from To decide in every document of it."/>
+      <menu id="skXsNotHereB" label="Not a Term Here" supertip="A real term, not used as one here. It never goes on an exclusion list.">
+        <button id="skXsPlaceB" label="This Place Only" onAction="SKR_XsPlace" supertip="A real term, not used as one here. It stays a find everywhere else in the effort."/>
+        <button id="skXsEffortB" label="This Effort" onAction="SKR_XsEffortNot" supertip="A real term, not used as one in this effort: hidden from To decide in every document of it."/>
       </menu>
-      <button id="skXsExcludeB" label="Add to exclusion list" onAction="SKR_XsBook" supertip="The scan's mistake, never a term: on this effort's Exclusion List, marked Added from Macro. Never offered again in this effort."/>
-      <button id="skTeLowerB" label="Make lower case here" onAction="SKR_TeLower" supertip="Technical Edit: the capitalized word here made lower case as a tracked change, with a comment naming the rule."/>
-      <button id="skTeProperB" label="Add as a proper noun" onAction="SKR_TeProper" supertip="Technical Edit: the word goes on the effort's proper nouns, so the capitals checks leave it alone."/>
+      <button id="skXsExcludeB" label="Add to Exclusion List" onAction="SKR_XsBook" supertip="The scan's mistake, never a term: on this effort's Exclusion List, marked Added from Macro. Never offered again in this effort."/>
+      <button id="skTeLowerB" label="Make Lower Case Here" onAction="SKR_TeLower" supertip="Technical Edit: the capitalized word here made lower case as a tracked change, with a comment naming the rule."/>
+      <button id="skTeProperB" label="Add as a Proper Noun" onAction="SKR_TeProper" supertip="Technical Edit: the word goes on the effort's proper nouns, so the capitals checks leave it alone."/>
     </contextMenu>
   </contextMenus>
 </customUI>

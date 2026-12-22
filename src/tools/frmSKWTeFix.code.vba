@@ -62,7 +62,7 @@ End Function
 Private Function AddBtn(ByVal nm As String, ByVal cap As String, ByVal l As Single, ByVal t As Single, ByVal w As Single) As MSForms.CommandButton
     Dim c As MSForms.CommandButton
     Set c = AddCtl("Forms.CommandButton.1", nm, l, t, w, 24)
-    c.Caption = cap
+    c.Caption = SKW_Title(cap)            ' 1.55.0: button words in title case
     Set AddBtn = c
 End Function
 

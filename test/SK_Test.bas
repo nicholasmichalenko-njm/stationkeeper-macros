@@ -587,3 +587,10 @@ Public Function T_Ribbon(ByVal folder As String) As String
     SK_RibbonStartup = ""
     T_Ribbon = s
 End Function
+
+' 1.55.0 (with Stationkeeper 4.290.0): button and tab words in title case, Chicago's, raising first letters only.
+Public Function T_Title155() As String
+    T_Title155 = SK_Title("Add to effort list") & "|" & SK_Title("Not a term: this effort") & "|" & _
+        SK_Title("Link the effort's folder...") & "|" & SK_Title("Use v1.5 for kestrel_plan.docx") & "|" & _
+        SK_Title("Pre-award look at the KSAT link") & "|" & SK_Title("Leave out") & "|" & SK_Title("Say ""ksat"" here") & "|" & SK_Title("")
+End Function

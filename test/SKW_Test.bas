@@ -4769,3 +4769,9 @@ Bad:
     SK_SetLinkFolder prevLink
     d.Close SaveChanges:=0
 End Function
+
+' 1.55.0 (with Stationkeeper 4.290.0): the tools' button words in title case, as the menu's.
+Public Function TW_Title155() As String
+    TW_Title155 = SKW_Title("Write it out here") & "|" & SKW_Title("Keep the acronym") & "|" & SKW_Title("Fix") & "|" & _
+        SKW_Title("Pick a row: then fix") & "|" & SKW_Title("Make 3 in^3 right")
+End Function

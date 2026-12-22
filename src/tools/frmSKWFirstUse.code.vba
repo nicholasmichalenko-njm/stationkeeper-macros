@@ -55,7 +55,7 @@ End Function
 Private Function AddBtn(ByVal nm As String, ByVal cap As String, ByVal l As Single, ByVal t As Single, ByVal w As Single) As MSForms.CommandButton
     Dim c As MSForms.CommandButton
     Set c = AddCtl("Forms.CommandButton.1", nm, l, t, w, 26)
-    c.Caption = cap
+    c.Caption = SKW_Title(cap)            ' 1.55.0: button words in title case
     Set AddBtn = c
 End Function
 
@@ -141,8 +141,8 @@ Private Sub ShowAt(ByVal i As Long)
     lblWhere.Caption = "..." & x("where") & "..."
     lblChange.Caption = SKW_FuChange(i)
     lblAnswer.Caption = "Answer: " & SKW_FuAnswerWords(i)
-    btnFix.Caption = Split(SKW_FuButtonWords(i), "|")(0)       ' 1.41.0 (M-UO): Used once is Write it out here / Keep the acronym
-    btnLeave.Caption = Split(SKW_FuButtonWords(i), "|")(1)
+    btnFix.Caption = SKW_Title(Split(SKW_FuButtonWords(i), "|")(0))       ' 1.41.0 (M-UO): Used once is Write it out here / Keep the acronym
+    btnLeave.Caption = SKW_Title(Split(SKW_FuButtonWords(i), "|")(1))
     why = SKW_FuShow(i)
     If Len(why) > 0 Then lblStatus.Caption = why
 End Sub

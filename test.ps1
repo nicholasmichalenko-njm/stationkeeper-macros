@@ -139,7 +139,9 @@ try {
         $adm = TR $word 'T_Admin'
         Check 'admin loads and edits' (($adm -match '^8 rows') -and ($adm -match 'pending')) $adm
         Check 'admin list has In menu and Description columns' (($adm -match 'Clear Direct Formatting \| Not set \| Missing') -and ($adm -match '\| Shown \| Written')) ''
-        Check 'admin tabs and labels' (($adm -match 'Macros\|Categories\|Settings\|Bulk tools\|Add from a template\|History\|') -and ($adm -match 'A=What this macro affects') -and ($adm -match 'Ch=Does this change the document\?') -and ($adm -match 'also box=none')) ''
+        Check 'admin tabs and labels' (($adm -match 'Macros\|Categories\|Settings\|Bulk Tools\|Add from a Template\|History\|') -and ($adm -match 'A=What this macro affects') -and ($adm -match 'Ch=Does this change the document\?') -and ($adm -match 'also box=none')) ''
+        $ttl = TR $word 'T_Title155'
+        Check '1.55.0: button and tab words in title case (Chicago, small words lower, data kept)' ($ttl -eq 'Add to Effort List|Not a Term: This Effort|Link the Effort''s Folder...|Use v1.5 for kestrel_plan.docx|Pre-Award Look at the KSAT Link|Leave Out|Say "ksat" Here|') $ttl
         Check 'Save disabled with nothing to save' ($adm -match 'gate0: pending=0 unticked=False ticked=False') ''
         Check 'Save needs Ready to save ticked' ($adm -match 'gate1: pending=\d+ unticked=False ticked=True') ''
         $csv = TR $word 'T_Csv'
@@ -323,6 +325,8 @@ try {
         $tc = RunW $word 'SKW_Test.TW_ToolCount'
         Write-Output "TOOLS: $tc"
         Check 'catalog: 105 tools arrive described, categorised and in the menu (1.42.0: Remove Shapes from Headers and Footers, in Layout; 1.43.0: the Technical Edit category; 1.45.0: Rules in Use; 1.46.0: Mark Wrong Forms, in Acronyms; 1.50.0: Fix Dashes and Numbers, Fix List Punctuation, Fix Heading Case; 1.48.0: Apply Cross-reference Fixes)' (($tc -like '105 |*') -and ($tc -match 'SKW_Fields\.ApplyCrossReferenceFixes\[[^/]*/Technical Edit/Whole document/1\]') -and ($tc -match 'SKW_TeFix\.FixDashesAndNumbers\[[^/]*/Technical Edit/Whole document/1\]') -and ($tc -match 'SKW_TeLists\.FixListPunctuation\[[^/]*/Technical Edit/Whole document/1\]') -and ($tc -match 'SKW_TeLists\.FixHeadingCase\[[^/]*/Technical Edit/Whole document/1\]') -and ($tc -match 'SKW_Acronyms\.MarkWrongForms\[[^/]*/Acronyms/Whole document/1\]') -and ($tc -match 'SKW_TechEdit\.RulesInUse\[[^/]*/Technical Edit/Whole document/1\]') -and ($tc -match 'SKW_HFShapes\.RemoveHeaderFooterShapes\[[^/]*/Layout/Whole document or this section/1\]') -and ($tc -match 'SKW_KeepTogether\.KeepTogether\[[^/]*/Technical Edit/Whole document/1\]') -and ($tc -match 'SKW_TechEdit\.FixCapitals\[[^/]*/Technical Edit/') -and ($tc -match 'SKW_TechEdit\.AddAsProperNoun\[[^/]*/Technical Edit/Selection/1\]') -and ($tc -match 'SKW_Text\.TypographySweep\[[^/]*/Technical Edit/') -and ($tc -match 'SKW_Review\.BannedPhrasesReview\[[^/]*/Technical Edit/') -and ($tc -match 'SKW_Lists\.TypedListsFinder\[[^/]*/Technical Edit/') -and ($tc -match 'SKW_Workbooks\.NewWorkbook\[[^/]*/Tools setup/Template/1\]') -and ($tc -match 'SKW_Workbooks\.AddReadMeTab\[[^/]*/Tools setup/Template/1\]') -and ($tc -match 'SKW_Workbooks\.CheckThisWorkbook\[[^/]*/Tools setup/Template/1\]') -and ($tc -match 'SKW_Proof\.ProofThisPC\[[^/]*/Work PC proofs/Template/1\]') -and ($tc -match 'SKW_Fields\.SafeUpdateAllFields\[[^/]*/Fields/Whole document/1\]') -and ($tc -match 'SKW_Tables\.ApplyTableRolesHere\[[^/]*/Tables/Table at the cursor/1\]') -and ($tc -notmatch 'ApplyTeamTableType|AddTableRolesSheet') -and ($tc -notmatch '/0\]|//')) ''
+        $ttw = RunW $word 'SKW_Test.TW_Title155'
+        Check '1.55.0: the tools'' button words in title case' ($ttw -eq 'Write It Out Here|Keep the Acronym|Fix|Pick a Row: Then Fix|Make 3 in^3 Right') $ttw
         $ms = TR1 $word 'T_MenuSearch' 'broken'
         Check 'menu search finds a tool' ($ms -match '^[1-9]') $ms
         $sum = TR $word 'T_ModelSummary'
@@ -1143,7 +1147,7 @@ try {
             [void](TR1 $word 'T_SkAskPref' '1')
             $mn = TR $word 'T_SkMenu'
             Write-Output "MENU0: $mn"
-            Check 'menu link strip: not linked, Link the effort''s folder, legend (1.28.0 words)' (($mn -match 'LINK The effort''s folder: not linked / Not linked\.') -and ($mn -match 'button=Link the effort''s folder\.\.\. unlink=False') -and ($mn -match 'legend=<o> SK  built for Stationkeeper, works alone +<f> SK  needs the effort''s folder')) ''
+            Check 'menu link strip: not linked, Link the effort''s folder, legend (1.28.0 words)' (($mn -match 'LINK The effort''s folder: not linked / Not linked\.') -and ($mn -match 'button=Link the Effort''s Folder\.\.\. unlink=False') -and ($mn -match 'legend=<o> SK  built for Stationkeeper, works alone +<f> SK  needs the effort''s folder')) ''
             Check '1.16.0: one row of filters; the first is Application: All, Word, Excel, PowerPoint' (($mn -match 'SHOW=All\|Word\|Excel\|PowerPoint ##') -and ($mn -match 'filters=True')) ''
             Check '1.16.0: each application lists its own macros, and together they are the whole list' (($mn -match '## APP=PowerPoint (\d+): \[[^#]*; Excel (\d+):[^#]*; Word (\d+): \[[^#]*; All (\d+): \[') -and ([int]$Matches[1] -gt 0) -and ([int]$Matches[3] -gt [int]$Matches[1]) -and ([int]$Matches[1] + [int]$Matches[2] + [int]$Matches[3] -eq [int]$Matches[4])) ''
             Check '1.16.0: sort by Name or by Category; What it affects is no longer a filter' (($mn -match '## SORT=Category\|Name\|Most used\|Recent -> Name: \[') -and ($mn -match '## SORT2=Category\|Name\|Most used\|Recent -> Category: \[')) ''
@@ -1151,8 +1155,8 @@ try {
             Check '1.13.1: the menu opens compact, its border can be dragged, and every control stays inside at any size' (($mn -match '## SIZE=w=500 h=600 list=\d+ inside=all cols=\d+ pt;34 pt;0 pt sizable=True') -and ($mn -match '\|\| wide: w=800 h=620 grew=True list=\d+ inside=all band=True cols=\d+ pt;34 pt;84 pt') -and ($mn -match '\|\| small: w=460 h=540 inside=all')) $mn
             Check 'filter Stationkeeper: tools with outlined badge, own macros left out' (($mn -match 'STATIONKEEPER \d+:[^|]*\[Style Inspector SK-\]') -and ($mn -match 'STATIONKEEPER \d+:[^|]*\[Fit All Tables\]') -and ($mn -notmatch 'STATIONKEEPER \d+:[^|]*Fit Tables To Margins')) ''
             Check 'filter Other: own macros only' (($mn -match 'OTHER \d+:[^|]*\[Fit Tables To Margins\]') -and ($mn -notmatch 'OTHER \d+:[^|]*(SK-|SK\+|Style Inspector)')) ''
-            Check 'built, not linked: the gentle question' ($mn -match 'GATE built: ask \| Built for Stationkeeper \| This is built for Stationkeeper but is still functional\. Would you like to run it\?[^|]*\| buttons: Run it, Link the effort''s folder\.\.\., Cancel \| Don''t ask again') ''
-            Check 'needs data, not linked: says what and where, offers the picker' ($mn -match 'GATE needs: needs \| Needs the effort''s folder \| This macro is used with the Stationkeeper application\. Please point to your effort''s folder\.[^|]*It needs the effort rules\.[^|]*Stationkeeper Data\\rules\\rules\.json[^|]*Right now: Not linked\.[^|]*\| buttons: Point to the effort''s folder\.\.\., Cancel \|\|') ''
+            Check 'built, not linked: the gentle question' ($mn -match 'GATE built: ask \| Built for Stationkeeper \| This is built for Stationkeeper but is still functional\. Would you like to run it\?[^|]*\| buttons: Run It, Link the Effort''s Folder\.\.\., Cancel \| Don''t ask again') ''
+            Check 'needs data, not linked: says what and where, offers the picker' ($mn -match 'GATE needs: needs \| Needs the effort''s folder \| This macro is used with the Stationkeeper application\. Please point to your effort''s folder\.[^|]*It needs the effort rules\.[^|]*Stationkeeper Data\\rules\\rules\.json[^|]*Right now: Not linked\.[^|]*\| buttons: Point to the Effort''s Folder\.\.\., Cancel \|\|') ''
             Check 'not related: runs with no question' ($mn -match 'GATE none: run') ''
             $t1 = TR1 $word 'T_SkTestOne' 'Module2.WriteTestMarker'
             Check 'test run skips a needs-data macro when not linked' ($t1 -like 'Skipped: it needs the effort''s folder. Not linked*') $t1
@@ -1322,10 +1326,10 @@ try {
             [void](TR1 $word 'T_SkMakeData' "$effA|current")
             [void](TR1 $word 'T_SkLink' '')
             $sg = TR1 $word 'T_SkSuggest' "$effC\Volume I|0"
-            Check 'not linked, document inside an effort folder: offers to link it' ($sg -eq 'suggest=This document is in the effort''s folder for Effort B. Link it? [Use this folder]') $sg
+            Check 'not linked, document inside an effort folder: offers to link it' ($sg -eq 'suggest=This document is in the effort''s folder for Effort B. Link it? [Use This Folder]') $sg
             [void](TR1 $word 'T_SkLink' $effA)
             $sg = TR1 $word 'T_SkSuggest' "$effC\Volume I|0"
-            Check 'linked to another effort: offers to switch' ($sg -eq 'suggest=This document is in Effort B, but the menu reads Effort A. Switch? [Use this folder]') $sg
+            Check 'linked to another effort: offers to switch' ($sg -eq 'suggest=This document is in Effort B, but the menu reads Effort A. Switch? [Use This Folder]') $sg
             $sg = TR1 $word 'T_SkSuggest' "$effC\Volume I|1"
             $lf = TR $word 'T_SkLinkFiles'
             Check 'Use this folder links the document''s effort, and the offer goes away' (($sg -match 'after: The effort''s folder: Current  \|  [^|]*\\Effort C /') -and ($sg -match 'suggest now=none') -and ($lf -like 'Current*')) "$sg ;; $lf"

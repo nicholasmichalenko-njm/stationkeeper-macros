@@ -123,7 +123,7 @@ Private Function Btn(ByVal parent As Object, ByVal nm As String, ByVal cap As St
                      ByVal t As Single, ByVal w As Single, ByVal h As Single) As MSForms.CommandButton
     Dim c As MSForms.CommandButton
     Set c = AddTo(parent, "Forms.CommandButton.1", nm, l, t, w, h)
-    c.Caption = cap
+    c.Caption = SK_Title(cap)             ' 1.55.0: button words in title case
     Set Btn = c
 End Function
 
@@ -161,12 +161,12 @@ Private Sub UserForm_Initialize()
     Set lblHeader = Lbl(Me, "lblHeader", "", 10, 6, 764, 16)
 
     Set mp = AddTo(Me, "Forms.MultiPage.1", "mp", 6, 24, 772, 444)
-    mp.Pages(0).Caption = "Macros"
-    mp.Pages(1).Caption = "Categories"
-    mp.Pages.Add "pSettings", "Settings"
-    mp.Pages.Add "pBulk", "Bulk tools"
-    mp.Pages.Add "pAdd", "Add from a template"
-    mp.Pages.Add "pHistory", "History"
+    mp.Pages(0).Caption = SK_Title("Macros")
+    mp.Pages(1).Caption = SK_Title("Categories")
+    mp.Pages.Add "pSettings", SK_Title("Settings")
+    mp.Pages.Add "pBulk", SK_Title("Bulk tools")       ' 1.55.0: tab names in title case
+    mp.Pages.Add "pAdd", SK_Title("Add from a template")
+    mp.Pages.Add "pHistory", SK_Title("History")
 
     ' ----- Macros -----
     Set pg = mp.Pages(0)
