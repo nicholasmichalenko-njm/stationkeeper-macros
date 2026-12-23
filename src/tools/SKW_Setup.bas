@@ -485,6 +485,12 @@ Public Function SKW_ToolList() As String
     s = s & "," & T("SKW_Acronyms.MarkWrongForms", "Mark Wrong Forms", "Acronyms", _
         "Puts a comment on each place the document writes a form the effort's Wall of Truth says never to write (POP where the wall says PoP): Write PoP: incorrect letter case, or Write PoP: misspelling. Reads the right forms the Stationkeeper app publishes for the linked effort. Changes no text; one Ctrl+Z takes the comments off.", _
         "wall of truth, right form, wrong form, never write, letter case, misspelling, acronyms, comments, stationkeeper", "Acronyms, Comments and tracking", "Whole document", "Yes; comments only")
+    s = s & "," & T("SKW_Acronyms.ShowChoicesOnPurpose", "Show Choices on Purpose", "Acronyms", _
+        "Puts a comment by Stationkeeper on each place this volume writes a term its way on purpose, with the reason, so the person editing keeps it. The choices are marked in the Stationkeeper app: Acronyms, First use, On Purpose. Run it again to bring them up to date. Changes no text; one Ctrl+Z takes the comments off.", _
+        "on purpose, choices, first use, acronyms, comments, keep, warn, stationkeeper", "Acronyms, Comments and tracking", "Whole document", "Yes; comments only")
+    s = s & "," & T("SKW_Acronyms.TakeOutStationkeeperComments", "Take Out Stationkeeper's Comments", "Acronyms", _
+        "Takes every comment by Stationkeeper out of this document before it goes out: the choices made on purpose, and the setup's references for authors. Comments by people stay, and so does one of Stationkeeper's that has a reply. Changes no text; one Ctrl+Z puts them back.", _
+        "comments, delete comments, on purpose, references, submission, clean, stationkeeper", "Comments and tracking", "Whole document", "Yes; comments only")
     s = s & "," & T("SKW_Text.TypographySweep", "Typography Sweep", "Technical Edit", _
         "Report of typing slips: double spaces, spaces before punctuation, straight quotes, double or spaced hyphens, three dots and spaces at paragraph ends. Changes nothing.", _
         "typography, double spaces, quotes, dashes, ellipsis, typos", "Text", "Whole document", "No, it only reports")
@@ -704,7 +710,7 @@ Private Function SkKind(ByVal run As String) As String
         "DeckSmallText|DeckTemplateCheck|DeckSlideNumberCheck|DeckMarkingCheck|DeckLanguageCheck|DeckTableStyleCheck|DeckColorCheck|" & _
         "DeckDeliveryCheck|BookCheck|TableRolesCheck|ApplyTableRolesHere|AssignTableRole|ShowTableRoles|" & _
         "QuickTableFormatHere|QuickTableFormatAll|QuickCaptionFormatHere|QuickCaptionFormatAll|CaptionNumberingCheck|FixCaptionNumberHere|PageNumberChapters|PageNumberRestart|" & _
-        "KeepTogether|FixCapitals|MakeLowerCaseHere|AddAsProperNoun|TechnicalEditLists|RulesInUse|MarkWrongForms|FixDashesAndNumbers|FixListPunctuation|FixHeadingCase|ApplyCrossReferenceFixes|"
+        "KeepTogether|FixCapitals|MakeLowerCaseHere|AddAsProperNoun|TechnicalEditLists|RulesInUse|MarkWrongForms|ShowChoicesOnPurpose|TakeOutStationkeeperComments|FixDashesAndNumbers|FixListPunctuation|FixHeadingCase|ApplyCrossReferenceFixes|"
     If InStr(1, BUILT, "|" & Mid$(run, InStr(run, ".") + 1) & "|", vbTextCompare) > 0 Then
         SkKind = "Built for Stationkeeper"
     Else
