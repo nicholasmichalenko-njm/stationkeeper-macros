@@ -526,22 +526,27 @@ End Function
 ' The first_use_fixes.json for this document: in the Stationkeeper Data folder of the effort folder it sits in
 ' (it or one up to eight folders above), else in the linked effort's.
 Public Function SKW_FirstUseFile(ByVal d As Object) As String
-    Dim fso As Object, f As String, i As Long, info As Object
-    Const NM As String = "\Stationkeeper Data\first_use_fixes.json"
+    SKW_FirstUseFile = FuDataFile(d, "first_use_fixes.json")
+End Function
+
+' 1.57.0: a file the app writes to the Stationkeeper Data folder of the effort's folder d is in, or of the linked effort; "" with none.
+Private Function FuDataFile(ByVal d As Object, ByVal fileName As String) As String
+    Dim fso As Object, f As String, i As Long, info As Object, NM As String
+    NM = "\Stationkeeper Data\" & fileName
     On Error Resume Next
     Set fso = CreateObject("Scripting.FileSystemObject")
     f = d.Path
     If Len(f) > 0 And LCase$(Left$(f, 4)) <> "http" Then
         For i = 1 To 8
             If Len(f) = 0 Then Exit For
-            If fso.FileExists(f & NM) Then SKW_FirstUseFile = f & NM: Exit Function
+            If fso.FileExists(f & NM) Then FuDataFile = f & NM: Exit Function
             f = fso.GetParentFolderName(f)
         Next
     End If
     Set info = Application.Run("SK_LinkInfo")      ' 1.33.1: only with the menu module; a tools-only template skips it
     If Not info Is Nothing Then
         If Len(info("dataDir")) > 0 Then
-            If fso.FileExists(info("dataDir") & "\first_use_fixes.json") Then SKW_FirstUseFile = info("dataDir") & "\first_use_fixes.json"
+            If fso.FileExists(info("dataDir") & "\" & fileName) Then FuDataFile = info("dataDir") & "\" & fileName
         End If
     End If
 End Function
@@ -1510,4 +1515,171 @@ Fail:
     On Error Resume Next
     SKW_Finish
     SKW_MarkWrongForms = "Stopped: " & msg & ". Press Ctrl+Z to undo what was done."
+End Function
+
+' =====================================================================
+' 1.57.0 (M-OP of claude/stationkeeper-where-things-stand-direction.md, "Choices made on purpose"; his pick 2026-12-22
+' 16:08 MT, "Warn before, catch after"; with Stationkeeper 4.315.0). A choice marked On Purpose on the app's First use is
+' written to on_purpose.json beside first_use_fixes.json:
+'   {"format": 1, "volumes": {"<volume>": {"draft", "checked", "undone", "choices": [{"term", "para", "context", "at", "find", "comment"}]}}}
+' Show Choices on Purpose puts each one's comment on its words, by Stationkeeper, for the person editing. Run again, its
+' own comments from before are replaced, so none is there twice. Take Out Stationkeeper's Comments takes out every comment
+' by Stationkeeper (these, and the setup's references for authors). One with a reply stays: the reply is a person's.
+' No text is changed. One Ctrl+Z puts either back.
+' =====================================================================
+
+' Puts a comment on each place this volume writes a term its way on purpose, as marked in the Stationkeeper app (First use, On Purpose), so the person editing knows to keep it. Changes no text. One Ctrl+Z takes the comments off.
+Public Sub ShowChoicesOnPurpose()
+    Dim r As String, vols As Variant, i As Long, s As String, pick As String
+    r = SKW_ShowChoicesOnPurpose("")
+    If Left$(r, 5) = "VOLS|" Then
+        vols = Split(Mid$(r, 6), vbTab)
+        For i = 0 To UBound(vols)
+            s = s & (i + 1) & "  " & vols(i) & vbCr
+        Next
+        pick = InputBox("Which volume is this document?" & vbCr & vbCr & s & vbCr & "Type the number.", "Show Choices on Purpose")
+        If Not IsNumeric(pick) Then Exit Sub
+        If CLng(pick) < 1 Or CLng(pick) > UBound(vols) + 1 Then Exit Sub
+        r = SKW_ShowChoicesOnPurpose(CStr(vols(CLng(pick) - 1)))
+    End If
+    SKW_Say r
+End Sub
+
+' Takes every comment Stationkeeper wrote out of this document: the choices made on purpose, and the setup's references for authors. Comments by people stay. One Ctrl+Z puts them back.
+Public Sub TakeOutStationkeeperComments()
+    SKW_Say SKW_TakeOutComments()
+End Sub
+
+' True for a comment Stationkeeper wrote. Word may keep the person's own name on a comment a macro adds, so a choice's
+' comment is also known by its words.
+Private Function OpOurs(ByVal c As Object, ByVal choicesOnly As Boolean) As Boolean
+    Dim t As String, choice As Boolean
+    t = c.Range.Text
+    choice = (Left$(t, 12) = "On purpose: " And InStr(1, t, " Please keep it this way.", vbBinaryCompare) > 0)
+    OpOurs = choice
+    If Not choicesOnly And Not choice Then OpOurs = (c.Author = "Stationkeeper" And c.Initial = "SK")
+End Function
+
+Private Function OpReplies(ByVal c As Object) As Long
+    On Error Resume Next                    ' Word 2010 has no replies
+    OpReplies = c.Replies.Count
+End Function
+
+' Takes ours out, last one first. held: how many have a reply, so stay.
+Private Function OpTakeOut(ByVal d As Object, ByVal choicesOnly As Boolean, ByRef held As Long) As Long
+    Dim i As Long
+    For i = d.Comments.Count To 1 Step -1
+        If i <= d.Comments.Count Then
+            If OpOurs(d.Comments(i), choicesOnly) Then
+                If OpReplies(d.Comments(i)) > 0 Then
+                    held = held + 1
+                Else
+                    d.Comments(i).Delete
+                    OpTakeOut = OpTakeOut + 1
+                End If
+            End If
+        End If
+    Next
+End Function
+
+Public Function SKW_TakeOutComments() As String
+    Dim d As Object, c As Object, n As Long, held As Long, msg As String
+    If Documents.Count = 0 Then SKW_TakeOutComments = "Open a document first.": Exit Function
+    Set d = ActiveDocument
+    For Each c In d.Comments
+        If OpOurs(c, False) Then n = n + 1
+    Next
+    If n = 0 Then SKW_TakeOutComments = "No comments by Stationkeeper in this document.": Exit Function
+    msg = SKW_Begin("Take out Stationkeeper's comments", True)
+    If Len(msg) > 0 Then SKW_TakeOutComments = msg: Exit Function
+    On Error GoTo Fail
+    n = OpTakeOut(d, False, held)
+    SKW_Finish
+    SKW_TakeOutComments = "Took out " & n & " comment(s) by Stationkeeper. " & d.Comments.Count & " other comment(s) are still here." & _
+        IIf(held > 0, " " & held & " of them are by Stationkeeper with a reply: read the reply, then delete them yourself.", "") & _
+        " The text was not changed. One Ctrl+Z puts them back."
+    Exit Function
+Fail:
+    msg = Err.Description
+    On Error Resume Next
+    SKW_Finish
+    SKW_TakeOutComments = "Stopped: " & msg & ". Press Ctrl+Z to undo what was done."
+End Function
+
+' volume "" finds it by the document's name. Returns what was done, "NO|why", or "VOLS|" & the volumes (vbTab between).
+Public Function SKW_ShowChoicesOnPurpose(ByVal volume As String) As String
+    Dim d As Object, p As String, data As Object, vols As Object, vk As Variant, vname As String, names As String, msg As String
+    Dim ch As Object, r As Object, why As String, c As Object, k As Object, have As Object, n As Long, held As Long, gone As Long
+    Dim list As Collection
+    If Documents.Count = 0 Then SKW_ShowChoicesOnPurpose = "Open a document first.": Exit Function
+    Set d = ActiveDocument
+    p = FuDataFile(d, "on_purpose.json")
+    If Len(p) = 0 Then
+        SKW_ShowChoicesOnPurpose = "Nothing is marked on purpose for this document's effort. In the Stationkeeper app (4.315.0 or later), open " & _
+            "Acronyms > First use, pick the volume, and choose On Purpose on a finding or Mark a Term."
+        Exit Function
+    End If
+    On Error GoTo Unreadable
+    Set data = SKW_Json(SKW_ReadUtf8(p))
+    If data Is Nothing Then GoTo Unreadable
+    If FuGet(data, "format") <> "1" Then GoTo Unreadable
+    Set vols = data("volumes")
+    On Error GoTo 0
+    If Len(volume) > 0 Then
+        If vols.Exists(volume) Then vname = volume
+    Else
+        For Each vk In vols.Keys
+            If LCase$(FuGet(vols(vk), "draft")) = LCase$(d.Name) Then vname = vk: Exit For
+        Next
+        If Len(vname) = 0 And vols.Count = 1 Then vname = vols.Keys()(0)
+    End If
+    If Len(vname) = 0 Then
+        For Each vk In vols.Keys
+            names = names & IIf(Len(names) > 0, vbTab, "") & vk
+        Next
+        SKW_ShowChoicesOnPurpose = "VOLS|" & names
+        Exit Function
+    End If
+    Set list = FuList(vols(vname), "choices")
+    If list.Count = 0 Then
+        SKW_ShowChoicesOnPurpose = "Nothing is kept on purpose in " & vname & " (read in the Stationkeeper app " & FuGet(vols(vname), "checked") & ")."
+        Exit Function
+    End If
+    msg = SKW_Begin("Show choices on purpose", True)
+    If Len(msg) > 0 Then SKW_ShowChoicesOnPurpose = msg: Exit Function
+    On Error GoTo Fail
+    OpTakeOut d, True, held                             ' its own from before, so none is there twice
+    Set have = CreateObject("Scripting.Dictionary")
+    For Each c In d.Comments                            ' one with a reply stayed: not added again
+        have(c.Range.Text) = True
+    Next
+    For Each ch In list
+        If have.Exists(FuGet(ch, "comment")) Then
+            n = n + 1
+        Else
+            Set r = FuLocate(d, ch, why)
+            If r Is Nothing Then
+                gone = gone + 1
+            Else
+                Set k = d.Comments.Add(r, FuGet(ch, "comment"))
+                On Error Resume Next                    ' a Word that keeps the person's name on it: known by its words
+                k.Author = "Stationkeeper": k.Initial = "SK"
+                On Error GoTo Fail
+                n = n + 1
+            End If
+        End If
+    Next
+    SKW_Finish
+    SKW_ShowChoicesOnPurpose = n & " choice(s) made on purpose in " & vname & " have a comment." & _
+        IIf(gone > 0, " " & gone & " could not be found here: the words changed since the app read " & FuGet(vols(vname), "draft") & ". Read this draft on First use in the app to see them.", "") & _
+        " The text was not changed. Run Take Out Stationkeeper's Comments before the volume goes out. One Ctrl+Z takes the comments off."
+    Exit Function
+Unreadable:
+    SKW_ShowChoicesOnPurpose = "The choices file cannot be read (" & p & "). Open Acronyms > First use in the Stationkeeper app again to write it."
+    Exit Function
+Fail:
+    msg = Err.Description
+    On Error Resume Next
+    SKW_Finish
+    SKW_ShowChoicesOnPurpose = "Stopped: " & msg & ". Press Ctrl+Z to undo what was done."
 End Function

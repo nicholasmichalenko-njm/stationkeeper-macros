@@ -4770,6 +4770,94 @@ Bad:
     d.Close SaveChanges:=0
 End Function
 
+' 1.57.0 (M-OP, app 4.315.0 BD-E): Show Choices on Purpose and Take Out Stationkeeper's Comments on a fictional Kestrel
+' draft saved in an effort folder with the app's on_purpose.json; a person's own comment is in it too.
+Public Function TW_OnPurpose157(ByVal arg As String) As String
+    Dim s As String, stage As String, fso As Object, eff As String, d As Object, j As String, c As Object, r As Object
+    Dim prevLink As String, was As String, scopes As String, ours As Long, msg As String, n As Long, f2 As String
+    SKW_Quiet = True
+    On Error GoTo Bad
+    stage = "setup"
+    prevLink = SK_LinkFolder()
+    SK_SetLinkFolder ""
+    Set fso = CreateObject("Scripting.FileSystemObject")
+    eff = arg & "\Kestrel Effort"
+    If fso.FolderExists(eff) Then fso.DeleteFolder eff, True
+    fso.CreateFolder eff
+    Set d = Documents.Add(Template:=ThisDocument.FullName)
+    d.TrackRevisions = False
+    d.Content.Delete
+    d.Content.InsertAfter "Introduction" & vbCr & "Our team flies the kestrel from one GCS in every season." & vbCr & _
+        "The Ground Control Station (GCS) sits beside the runway." & vbCr & "Crews rest between flights."
+    Set r = d.Paragraphs(4).Range: r.MoveEnd 1, -1
+    d.Comments.Add r, "Is this right?"
+    d.TrackRevisions = True
+    d.SaveAs2 FileName:=eff & "\Kestrel Volume 2 draft 3.docx", FileFormat:=wdFormatXMLDocument
+    was = d.Content.Text
+    stage = "none"
+    msg = SKW_ShowChoicesOnPurpose("")
+    n = d.Comments.Count - 1
+    s = "none: " & msg & " n=" & n
+    fso.CreateFolder eff & "\Stationkeeper Data"
+    j = "{'format': 1, 'written': '2026-12-23 10:00', 'volumes': {'Volume I': {'draft': 'other.docx', 'checked': '2026-12-23 10:00', 'undone': 0, 'choices': []}, " & _
+        "'Volume II': {'draft': 'Kestrel Volume 2 draft 3.docx', 'checked': '2026-12-23 10:00', 'undone': 0, 'choices': [" & _
+        "{'term': 'GCS', 'para': 2, 'context': 'flies the kestrel from one GCS in every season.', 'at': 27, 'find': 'GCS', 'comment': 'On purpose: GCS is left as the acronym here. Executives read it. Please keep it this way. (Dana Reed, Dec 23)'}, " & _
+        "{'term': 'GCS', 'para': 3, 'context': 'The Ground Control Station (GCS) sits beside', 'at': 4, 'find': 'Ground Control Station (GCS)', 'comment': 'On purpose: GCS is spelled out here. Please keep it this way.'}, " & _
+        "{'term': 'QRV', 'para': 9, 'context': 'The QRV docks at dusk.', 'at': 4, 'find': 'QRV', 'comment': 'On purpose: QRV is left as the acronym here. Please keep it this way.'}]}}}"
+    SKW_WriteUtf8 eff & "\Stationkeeper Data\on_purpose.json", Replace(j, "'", """")
+    stage = "show"
+    msg = SKW_ShowChoicesOnPurpose("")
+    s = s & " ## show: " & msg
+    For Each c In d.Comments
+        If Left$(c.Range.Text, 11) = "On purpose:" Then
+            ours = ours + 1
+            scopes = scopes & "[" & Replace(c.Scope.Text, Chr$(5), "") & "]"
+        End If
+    Next
+    s = s & " ## scopes=" & scopes & " ours=" & ours & " text=" & (Replace(d.Content.Text, Chr$(5), "") = Replace(was, Chr$(5), "")) & _
+        " revs=" & d.Revisions.Count & " track=" & d.TrackRevisions
+    s = s & " author=" & d.Comments(1).Author & "/" & d.Comments(1).Initial
+    stage = "again"
+    msg = SKW_ShowChoicesOnPurpose("")
+    s = s & " ## again: " & msg & " n=" & d.Comments.Count
+    stage = "out"
+    msg = SKW_TakeOutComments()
+    s = s & " ## out: " & msg & " left="
+    For Each c In d.Comments
+        s = s & "[" & c.Range.Text & "]"
+    Next
+    s = s & " text=" & (Replace(d.Content.Text, Chr$(5), "") = Replace(was, Chr$(5), ""))
+    d.Undo 1
+    s = s & " ## undone=" & d.Comments.Count
+    stage = "reply"
+    n = 0
+    On Error Resume Next
+    d.Comments(1).Replies.Add d.Comments(1).Range, "Why is it?"
+    n = d.Comments(1).Replies.Count
+    Err.Clear
+    On Error GoTo Bad
+    If n = 0 Then
+        s = s & " ## reply: no replies in this Word"
+    Else
+        msg = SKW_TakeOutComments()
+        s = s & " ## reply: " & msg
+    End If
+    stage = "vols"
+    f2 = eff & "\Kestrel renamed.docx"
+    d.SaveAs2 FileName:=f2, FileFormat:=wdFormatXMLDocument
+    msg = SKW_ShowChoicesOnPurpose("")
+    s = s & " ## vols: " & Replace(msg, vbTab, ";") & " ##"
+    d.Close SaveChanges:=0
+    SK_SetLinkFolder prevLink
+    TW_OnPurpose157 = s
+    Exit Function
+Bad:
+    TW_OnPurpose157 = s & " ## ERROR at " & stage & ": " & Err.Number & " " & Err.Description
+    On Error Resume Next
+    SK_SetLinkFolder prevLink
+    d.Close SaveChanges:=0
+End Function
+
 ' 1.55.0 (with Stationkeeper 4.290.0): the tools' button words in title case, as the menu's.
 Public Function TW_Title155() As String
     TW_Title155 = SKW_Title("Write it out here") & "|" & SKW_Title("Keep the acronym") & "|" & SKW_Title("Fix") & "|" & _

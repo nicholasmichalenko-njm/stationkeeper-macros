@@ -1,4 +1,4 @@
-STATIONKEEPER MACROS 1.56.0
+STATIONKEEPER MACROS 1.57.0
 A menu and a bookshelf for the macros in a Word template. It never edits your code.
 
 1. TRY IT ON A COPY OF YOUR TEMPLATE FIRST.
@@ -92,6 +92,13 @@ CAPTURES GO TO THE EFFORT ONLY (1.52.0)
    Technical Edit; the Lists category is gone. When you update a template,
    a Stationkeeper Tools row that still holds an older release's title or
    category takes the new one; rows an admin changed by hand stay.
+
+CHOICES MADE ON PURPOSE (1.57.0)
+   Goes with Stationkeeper 4.315.0. Under Acronyms. Show Choices on
+   Purpose puts a comment by Stationkeeper on each place marked On
+   Purpose in the app, with the reason, so the person editing keeps it.
+   Take Out Stationkeeper's Comments takes them out again before the
+   volume goes out; comments by people stay. Neither changes the text.
 
 FIT TO PAGE LIMIT (1.56.0)
    Goes with Stationkeeper 4.301.0. Under Layout. Open the volume and run
