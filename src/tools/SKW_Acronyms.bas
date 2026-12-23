@@ -1550,14 +1550,28 @@ Public Sub TakeOutStationkeeperComments()
     SKW_Say SKW_TakeOutComments()
 End Sub
 
-' True for a comment Stationkeeper wrote. Word may keep the person's own name on a comment a macro adds, so a choice's
-' comment is also known by its words.
+' True for a comment Stationkeeper wrote: by its name on it. Word can change the name (Remove personal information on save
+' does), so a choice's comment is also known by the whole of the app's wording. A person's own that only starts like one stays.
 Private Function OpOurs(ByVal c As Object, ByVal choicesOnly As Boolean) As Boolean
-    Dim t As String, choice As Boolean
+    Dim t As String
     t = c.Range.Text
-    choice = (Left$(t, 12) = "On purpose: " And InStr(1, t, " Please keep it this way.", vbBinaryCompare) > 0)
-    OpOurs = choice
-    If Not choicesOnly And Not choice Then OpOurs = (c.Author = "Stationkeeper" And c.Initial = "SK")
+    If c.Author = "Stationkeeper" And c.Initial = "SK" Then
+        OpOurs = (Not choicesOnly) Or Left$(t, 12) = "On purpose: "
+    Else
+        OpOurs = OpWording(t)
+    End If
+End Function
+
+' The app's own wording (onpurpose.words): On purpose: <term> is ... here. <reason> Please keep it this way. (<who, day>)
+Private Function OpWording(ByVal t As String) As Boolean
+    Dim p As Long, tail As String
+    If Left$(t, 12) <> "On purpose: " Then Exit Function
+    If InStr(1, t, " is spelled out here.", vbBinaryCompare) = 0 And InStr(1, t, " is left as the acronym here.", vbBinaryCompare) = 0 And _
+        InStr(1, t, " is written in words here, without the acronym.", vbBinaryCompare) = 0 Then Exit Function
+    p = InStrRev(t, " Please keep it this way.", -1, vbBinaryCompare)
+    If p = 0 Then Exit Function
+    tail = Mid$(t, p + Len(" Please keep it this way."))
+    OpWording = (Len(tail) = 0 Or (Left$(tail, 2) = " (" And Right$(tail, 1) = ")"))
 End Function
 
 Private Function OpReplies(ByVal c As Object) As Long

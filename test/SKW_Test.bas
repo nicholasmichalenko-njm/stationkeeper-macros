@@ -4791,12 +4791,14 @@ Public Function TW_OnPurpose157(ByVal arg As String) As String
         "The Ground Control Station (GCS) sits beside the runway." & vbCr & "Crews rest between flights."
     Set r = d.Paragraphs(4).Range: r.MoveEnd 1, -1
     d.Comments.Add r, "Is this right?"
+    r.Start = r.End - 8                                 ' a person's own that starts and ends like the app's
+    d.Comments.Add r, "On purpose: we say this twice. Please keep it this way."
     d.TrackRevisions = True
     d.SaveAs2 FileName:=eff & "\Kestrel Volume 2 draft 3.docx", FileFormat:=wdFormatXMLDocument
     was = d.Content.Text
     stage = "none"
     msg = SKW_ShowChoicesOnPurpose("")
-    n = d.Comments.Count - 1
+    n = d.Comments.Count - 2
     s = "none: " & msg & " n=" & n
     fso.CreateFolder eff & "\Stationkeeper Data"
     j = "{'format': 1, 'written': '2026-12-23 10:00', 'volumes': {'Volume I': {'draft': 'other.docx', 'checked': '2026-12-23 10:00', 'undone': 0, 'choices': []}, " & _
@@ -4809,7 +4811,7 @@ Public Function TW_OnPurpose157(ByVal arg As String) As String
     msg = SKW_ShowChoicesOnPurpose("")
     s = s & " ## show: " & msg
     For Each c In d.Comments
-        If Left$(c.Range.Text, 11) = "On purpose:" Then
+        If c.Author = "Stationkeeper" And c.Initial = "SK" Then
             ours = ours + 1
             scopes = scopes & "[" & Replace(c.Scope.Text, Chr$(5), "") & "]"
         End If
@@ -4834,10 +4836,11 @@ Public Function TW_OnPurpose157(ByVal arg As String) As String
     On Error Resume Next
     d.Comments(1).Replies.Add d.Comments(1).Range, "Why is it?"
     n = d.Comments(1).Replies.Count
+    msg = Err.Number & " " & Err.Description
     Err.Clear
     On Error GoTo Bad
     If n = 0 Then
-        s = s & " ## reply: no replies in this Word"
+        s = s & " ## reply: none was added (" & msg & ")"
     Else
         msg = SKW_TakeOutComments()
         s = s & " ## reply: " & msg

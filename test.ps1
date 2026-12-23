@@ -1000,10 +1000,10 @@ try {
         $op = RunW $word 'SKW_Test.TW_OnPurpose157' $opf
         Write-Output "ONPURPOSE157: $op"
         Check '1.57.0 (M-OP): with nothing from the app it says so and adds nothing' (($op -match '^none: Nothing is marked on purpose [^#]* n=0 ##') -and ($op -notmatch 'ERROR at')) $op
-        Check '1.57.0 (M-OP): a comment by Stationkeeper on each choice still here; the one whose words are gone is counted; no text or tracking changes' (($op -match '## show: 2 choice\(s\) made on purpose in Volume II have a comment\. 1 could not be found here') -and ($op -match '## scopes=\[GCS\]\[Ground Control Station \(GCS\)\] ours=2 text=True revs=0 track=True')) $op
-        Check '1.57.0 (M-OP): run again, none is there twice' ($op -match '## again: 2 choice\(s\)[^#]* n=3 ##') $op
-        Check '1.57.0 (M-OP): taken out, a person''s comment stays; one Undo puts them back' (($op -match '## out: Took out 2 comment\(s\) by Stationkeeper\. 1 other comment\(s\) are still here\.[^#]* left=\[Is this right\?\] text=True ## undone=3')) $op
-        Check '1.57.0 (M-OP): one with a reply stays, and says so' ($op -match '## reply: (Took out 1 comment\(s\) by Stationkeeper\.[^#]* 1 of them are by Stationkeeper with a reply|no replies in this Word)') $op
+        Check '1.57.0 (M-OP): a comment on each choice still here, by the name Stationkeeper, which the app''s Submission Check looks for; the one whose words are gone is counted; no text or tracking changes' (($op -match '## show: 2 choice\(s\) made on purpose in Volume II have a comment\. 1 could not be found here') -and ($op -match '## scopes=\[GCS\]\[Ground Control Station \(GCS\)\] ours=2 text=True revs=0 track=True')) $op
+        Check '1.57.0 (M-OP): run again, none is there twice' ($op -match '## again: 2 choice\(s\)[^#]* n=4 ##') $op
+        Check '1.57.0 (M-OP): taken out, a person''s comments stay, also one worded like the app''s; one Undo puts them back' (($op -match '## out: Took out 2 comment\(s\) by Stationkeeper\. 2 other comment\(s\) are still here\.[^#]* left=\[Is this right\?\]\[On purpose: we say this twice\. Please keep it this way\.\] text=True ## undone=4')) $op
+        Check '1.57.0 (M-OP): one with a reply stays, and says so' ($op -match '## reply: Took out 1 comment\(s\) by Stationkeeper\.[^#]* 1 of them are by Stationkeeper with a reply') $op
         Check '1.57.0 (M-OP): two volumes and no match by name: the volumes to pick from' ($op -match '## vols: VOLS\|Volume I;Volume II ##') $op
         [string]$xrf = Join-Path $work 'Cross references'
         Remove-Item $xrf -Recurse -Force -ErrorAction SilentlyContinue
