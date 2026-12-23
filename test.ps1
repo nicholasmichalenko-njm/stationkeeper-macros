@@ -312,7 +312,7 @@ try {
         param($word)
         $k = OpenDoc $word $kit $true
         $msg = RunW $word 'SK_Install.SK_InstallToolsInto' $sample
-        Check 'tools install via Organizer' ($msg -like 'Stationkeeper Tools are in*(27 modules and 8 forms)*') ($msg -replace "`r", ' / ')
+        Check 'tools install via Organizer' ($msg -like 'Stationkeeper Tools are in*(28 modules and 9 forms)*') ($msg -replace "`r", ' / ')
         $k.Close([ref]0)
     }
     Invoke-WordJob -Root $Root -Job {
@@ -1307,6 +1307,7 @@ try {
             Check '1.56.0: a limit finds its volume by the file name, never another volume' (($pf -match '^match=2/3/0/True/False/True ##') -and ($pf -notmatch 'ERROR')) $pf
             Check '1.56.0 (PL-2): the report offers body size (RFP minimum 11) and paragraph space (no RFP rule), not line spacing already at the minimum; it changes nothing' (($pf -match '## scan=\[\] ## same=True ## fixes=body size\|Body text size\|12 pt, to 11 pt\|Font size: 11 point or larger \(L\.3\)\|[^|]*\|0 ; body after\|Space between paragraphs\|12 pt, to 6 pt\|No RFP rule found\|[^|]*\|0 ##') -and ($pf -match '## off=Not offered: body text line spacing is already at the RFP''s minimum, single\.')) $pf
             Check '1.56.0 (PL-2): the cover is not counted, text smaller than the RFP allows is listed, sections stand against their budgets, a second count is the same' (($pf -match '## notcounted=[^#]*Not counted: cover \(1\)\. Set in the app''s Submission Check\.') -and ($pf -match '## hand=[^#]*Smaller than the RFP allows \(10 pt\)') -and ($pf -match '## sections=Technical Approach\|[\d.]+\|2\|[\d.]+ over ; Management Approach\|') -and ($pf -match '## steady=True')) $pf
+            Check '1.56.0 (PL-2): one line onto a page past the limit reads over the limit, never at it' ($pf -match '## spill=Volume I: 3\.1 of 3 pages \(0\.1 over\)/True/5 ##') $pf
             Check '1.56.0 (PL-2): the window opens with nothing ticked and Tighten Ticked off, in the Stationkeeper look' (($pf -match '## first: top=Volume I: [\d.]+ of 3 pages \([\d.]+ over\) [^#]*= False\][^#]*= False\][^#]*join=False undo=False') -and ($pf -match '## brand: [^#]*modeless')) $pf
             Check '1.56.0 (PL-3): Tighten Ticked changes the whole volume, not the hand-set 10 pt paragraph or the styles based on it, and Word counts fewer pages; the PDF has the same pages' (($pf -match '## tighten: [^#]*status=[\d.]+ to [^#]*Counted again by Word\. 2 fixes saved [\d.]+\.') -and ($pf -match '## v1= ?11/ ?6/') -and ($pf -match ' hand10=10 less=True revs=0 ## pdf=True')) $pf
             $v0 = if ($pf -match '## v0= ?12/ ?12/([^#]*) ##') { $Matches[1] } else { 'none' }

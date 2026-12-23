@@ -340,7 +340,10 @@ Private Sub CountPages()
             mCounted = mCounted + w
         End If
     Next
-    mCounted = Round(mCounted, 1)
+    w = mCounted
+    mCounted = Round(w, 1)
+    ' A line or two onto a page past the limit is over it: rounding never hides that.
+    If mLimit > 0 And w > mLimit + 0.001 And mCounted <= mLimit Then mCounted = mLimit + 0.1
 End Sub
 
 Private Function PageEnd(ByVal i As Long) As Long

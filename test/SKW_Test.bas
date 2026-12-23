@@ -4836,6 +4836,12 @@ Public Function TW_PageFit156() As String
     d.Paragraphs(2).PageBreakBefore = True
     d.Paragraphs(27).Style = "Heading 1"
     d.Paragraphs(5).Range.Font.Size = 10
+    ' One line onto a page past the limit is over it, though it rounds to 3.0: the PDF has a page too many.
+    stage = "spill"
+    d.Content.InsertAfter vbCr & "One line more."
+    SKW_PfScan
+    s = s & " ## spill=" & SKW_PfTop() & "/" & SKW_PfOver() & "/" & d.ComputeStatistics(wdStatisticPages)
+    d.Content.InsertAfter vbCr & PfText(3) & "End of the volume."
     v0 = PfVals(d)
     s = s & " ## v0=" & v0
     stage = "scan"
