@@ -38,7 +38,7 @@ Invoke-WordJob -Root $Root -JobArgs @($Paragraphs) -Job {
     $u.StartCustomRecord('Trial: margin'); $d.Sections.Item(1).PageSetup.TopMargin = 54; $u.EndCustomRecord()
     Timed 'after top margin 0.75' $count
     $now = & $count
-    $pdf = Join-Path $env:TEMP 'skw_trial_pagelimit.pdf'
+    [string]$pdf = Join-Path $env:TEMP 'skw_trial_pagelimit.pdf'
     $d.ExportAsFixedFormat($pdf, 17)
     $in = [regex]::Matches([Text.Encoding]::GetEncoding(28591).GetString([IO.File]::ReadAllBytes($pdf)), '/Type\s*/Page(?![a-zA-Z])').Count
     Remove-Item $pdf
