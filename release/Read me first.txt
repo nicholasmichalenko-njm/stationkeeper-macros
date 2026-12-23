@@ -1,4 +1,4 @@
-STATIONKEEPER MACROS 1.55.0
+STATIONKEEPER MACROS 1.56.0
 A menu and a bookshelf for the macros in a Word template. It never edits your code.
 
 1. TRY IT ON A COPY OF YOUR TEMPLATE FIRST.
@@ -92,6 +92,14 @@ CAPTURES GO TO THE EFFORT ONLY (1.52.0)
    Technical Edit; the Lists category is gone. When you update a template,
    a Stationkeeper Tools row that still holds an older release's title or
    category takes the new one; rows an admin changed by hand stay.
+
+FIT TO PAGE LIMIT (1.56.0)
+   Goes with Stationkeeper 4.301.0. Under Layout. Open the volume and run
+   it: a window shows Word's page count against the limit and the pages
+   that are not counted. Tick a size or spacing and press Tighten Ticked:
+   the whole volume changes and Word counts again. Undo Last Fix takes
+   back one fix at a time. Nothing goes tighter than the RFP allows, and
+   words are never cut. The final PDF's count settles it.
 
 BUTTONS AND TABS IN TITLE CASE (1.55.0)
    Goes with Stationkeeper 4.290.0. The menu's, the admin's and the tools'

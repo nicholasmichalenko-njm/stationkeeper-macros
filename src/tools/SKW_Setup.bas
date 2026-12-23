@@ -524,6 +524,9 @@ Public Function SKW_ToolList() As String
     s = s & "," & T("SKW_Layout.PageLimitCounter", "Page Limit Counter", "Layout", _
         "Report of the pages in each top-level part and the whole document against the Global page limits. Changes nothing.", _
         "page limit, page count, volumes, pages", "Pages and sections", "Whole document", "No, it only reports")
+    s = s & "," & T("SKW_PageFit.FitToPageLimit", "Fit to Page Limit", "Layout", _
+        "Counts this volume against its page limit, leaving out the pages the limit does not count, and lists what takes room: sizes and spacing looser than the RFP and Rules need (tick and press Tighten Ticked), and half-empty pages, empty paragraphs, short last lines and tables to look at by hand. Changes nothing until you press Tighten Ticked; Undo Last Fix goes back one fix at a time.", _
+        "page limit, page count, over, volume, fit, spacing, line spacing, font size, margins, shorten, tighten, stationkeeper", "Pages and sections", "Whole document", "Yes; Undo Last Fix puts each fix back")
     s = s & "," & T("SKW_Layout.GraphicsAudit", "Graphics Audit", "Layout", _
         "Report of every picture, chart and shape: inline or floating, size, too wide, scaled up, no alt text, linked file missing. Changes nothing.", _
         "graphics, pictures, images, alt text, accessibility, figures", "Figures", "Whole document", "No, it only reports")
@@ -696,7 +699,7 @@ Private Function SkKind(ByVal run As String) As String
     Const BUILT As String = "|MakeStandardsWorkbook|ChooseStandardsWorkbook|ChooseEffortStandardsWorkbook|CaptureStyles|CaptureBannedPhrase|CaptureHeadingNumbering|StyleCrossReferences|PreDeliveryLeftovers|StyleInspector|" & _
         "NonAllowedStyleReport|DirectFormattingReport|ClearDirectFormattingSelection|TableStandardsAudit|" & _
         "BannedPhrasesReview|CaptionAudit|ImportTeamStyles|RemapStyle|KeepWithNextAudit|" & _
-        "AcronymQuickCheck|ApplyFirstUseFixes|FirstUse|NotATermHere|AddToExclusionList|LoadTeamDictionaries|PageLimitCounter|RemoveUnusedCustomStyles|DeleteUnusedStyles|" & _
+        "AcronymQuickCheck|ApplyFirstUseFixes|FirstUse|NotATermHere|AddToExclusionList|LoadTeamDictionaries|PageLimitCounter|FitToPageLimit|RemoveUnusedCustomStyles|DeleteUnusedStyles|" & _
         "ConvertToTeamList|InsertAcronymList|DeliveryCheck|DeckTextLeftovers|DeckBannedPhrases|DeckAcronymCheck|DeckFontAudit|" & _
         "DeckSmallText|DeckTemplateCheck|DeckSlideNumberCheck|DeckMarkingCheck|DeckLanguageCheck|DeckTableStyleCheck|DeckColorCheck|" & _
         "DeckDeliveryCheck|BookCheck|TableRolesCheck|ApplyTableRolesHere|AssignTableRole|ShowTableRoles|" & _

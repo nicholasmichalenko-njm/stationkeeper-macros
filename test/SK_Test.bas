@@ -410,6 +410,14 @@ Public Function T_SkPublish(ByVal arg As String) As String
         ' 1.53.0: "tfc" publishes a unit's power written with a caret (in\u00b3 never in^3; m\u00b2 never m^2).
         If a(4) = "tfc" Then rules = rules & ", ""right_forms"": [{""write"": ""in\u00b3"", ""never"": ""in^3"", ""kind"": ""Term""}, " & _
             "{""write"": ""m\u00b2"", ""never"": ""m^2"", ""kind"": ""Term""}]"
+        ' 1.56.0 (PL-2, PL-3): "pl" publishes the page limits, sizes and budgets as Stationkeeper 4.301.0 writes them.
+        If a(4) = "pl" Then rules = rules & ", ""page_limits"": [{""heading"": ""Volume I"", ""max_pages"": 3, ""leaves_out"": ""cover, toc"", ""foldout"": 1, ""counted_from"": ""Submission Check""}], " & _
+            """page_fit"": [{""item"": ""body font"", ""label"": ""Body text font"", ""unit"": ""font"", ""least"": """", ""says"": """", ""where"": """", ""tight"": """", ""to"": """"}, " & _
+            "{""item"": ""body size"", ""label"": ""Body text size"", ""unit"": ""pt"", ""least"": ""11"", ""says"": ""Font size: 11 point or larger"", ""where"": ""L.3"", ""tight"": """", ""to"": ""11""}, " & _
+            "{""item"": ""body lines"", ""label"": ""Body text line spacing"", ""unit"": ""lines"", ""least"": ""1"", ""says"": ""Line spacing: single"", ""where"": ""L.3"", ""tight"": ""1"", ""to"": ""1""}, " & _
+            "{""item"": ""body after"", ""label"": ""Space between paragraphs"", ""unit"": ""pt"", ""least"": """", ""says"": """", ""where"": """", ""tight"": ""6"", ""to"": ""6""}, " & _
+            "{""item"": ""margin left"", ""label"": ""Left margin"", ""unit"": ""in"", ""least"": ""1"", ""says"": ""Margins: 1 inch"", ""where"": ""L.3"", ""tight"": """", ""to"": ""1""}], " & _
+            """page_budgets"": [{""volume"": ""Volume I"", ""heading"": ""1 Technical Approach"", ""pages"": 2}, {""volume"": ""Volume I"", ""heading"": ""2 Management Approach"", ""pages"": 1}]"
     End If
     rules = rules & "}"
     SK_WriteUtf8 dd & "\rules\rules.json", rules

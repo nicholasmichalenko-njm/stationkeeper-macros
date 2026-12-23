@@ -4775,3 +4775,112 @@ Public Function TW_Title155() As String
     TW_Title155 = SKW_Title("Write it out here") & "|" & SKW_Title("Keep the acronym") & "|" & SKW_Title("Fix") & "|" & _
         SKW_Title("Pick a row: then fix") & "|" & SKW_Title("Make 3 in^3 right")
 End Function
+
+' ---------------------------------------------------------------------
+' 1.56.0 (PL-2 and PL-3 of claude/stationkeeper-where-things-stand-direction.md): Fit to Page Limit. Run with Effort B linked
+' at revision 13, published with the "pl" limits. Fictional Kestrel text only.
+' ---------------------------------------------------------------------
+Private Function PfText(ByVal n As Long) As String
+    Dim i As Long, s As String
+    For i = 1 To n
+        s = s & "Kestrel survey team " & i & " maps the shore, records each marker and reports the depth of the channel to the ground station before the tide turns. " & _
+            "The crew then checks every reading against the chart, notes any change, and sends the day's survey file to the plan office for review by the lead." & vbCr
+    Next
+    PfText = s
+End Function
+
+Private Function PfVals(ByVal d As Object) As String
+    PfVals = Str$(d.Styles("Normal").Font.Size) & "/" & Str$(d.Styles("Normal").ParagraphFormat.SpaceAfter) & "/" & Str$(d.Styles("Heading 1").Font.Size) & "/" & _
+        Str$(d.Styles("Heading 1").ParagraphFormat.SpaceAfter) & "/" & Str$(d.Styles("Header").ParagraphFormat.SpaceAfter)
+End Function
+
+' The pages of a PDF Word made: its page objects.
+Private Function PfPdfPages(ByVal d As Object) As Long
+    Dim p As String, n As Integer, b() As Byte, s As String, m As Object
+    p = Environ$("TEMP") & "\skw_pagefit156.pdf"
+    d.ExportAsFixedFormat OutputFileName:=p, ExportFormat:=wdExportFormatPDF
+    n = FreeFile
+    Open p For Binary Access Read As #n
+    ReDim b(0 To LOF(n) - 1)
+    Get #n, , b
+    Close #n
+    s = StrConv(b, vbUnicode)
+    Set m = CreateObject("VBScript.RegExp")
+    m.Global = True
+    m.Pattern = "/Type\s*/Page(?![a-zA-Z])"
+    PfPdfPages = m.Execute(s).Count
+    Kill p
+End Function
+
+Public Function TW_PageFit156() As String
+    Dim d As Object, s As String, stage As String, c0 As Double, c1 As Double, i As Long, v0 As String, a As Variant
+    SKW_Quiet = True
+    SKW_ForgetEffort
+    On Error GoTo Bad
+    stage = "names"
+    s = "match=" & SKW_PfVolume("Kestrel_Volume_II_Draft") & "/" & SKW_PfVolume("Vol 3") & "/" & SKW_PfVolume("Volumetric plan") & "/" & _
+        SKW_PfMatches("Volume I", "Kestrel Volume I Technical") & "/" & SKW_PfMatches("Volume I", "Kestrel Volume II") & "/" & SKW_PfMatches("Technical volume", "Kestrel Technical r2")
+    stage = "make"
+    Set d = Documents.Add(Template:=ThisDocument.FullName)
+    d.TrackRevisions = False
+    d.Content.Text = "Kestrel Survey Plan" & vbCr & "Technical Approach" & vbCr & PfText(24) & "Management Approach" & vbCr & PfText(10) & "End of the volume."
+    With d.Styles("Normal")
+        .Font.Name = "Times New Roman": .Font.Size = 12
+        .ParagraphFormat.SpaceBefore = 0: .ParagraphFormat.SpaceAfter = 12: .ParagraphFormat.LineSpacingRule = wdLineSpaceSingle
+    End With
+    d.PageSetup.LeftMargin = 72: d.PageSetup.RightMargin = 72
+    For i = 1 To d.Paragraphs.Count
+        d.Paragraphs(i).Style = "Normal"
+    Next
+    d.Paragraphs(2).Style = "Heading 1"
+    d.Paragraphs(2).PageBreakBefore = True
+    d.Paragraphs(27).Style = "Heading 1"
+    d.Paragraphs(5).Range.Font.Size = 10
+    v0 = PfVals(d)
+    s = s & " ## v0=" & v0
+    stage = "scan"
+    s = s & " ## scan=[" & SKW_PfScan() & "]"
+    c0 = SKW_PfPages()
+    s = s & " ## same=" & (PfVals(d) = v0) & " ## fixes=" & Replace(SKW_PfFixes(), vbLf, " ; ") & " ## off=" & SKW_PfNotOffered()
+    s = s & " ## notcounted=" & SKW_PfNotCounted() & " ## hand=" & Replace(SKW_PfByHand(), vbLf, " ; ")
+    s = s & " ## sections=" & Replace(SKW_PfSections(), vbLf, " ; ")
+    stage = "again"
+    SKW_PfScan False
+    s = s & " ## steady=" & (SKW_PfPages() = c0)
+    stage = "form"
+    Load frmSKWPageFit
+    s = s & " ## first: " & frmSKWPageFit.TestState()
+    s = s & " ## brand: " & frmSKWPageFit.TestBrand()
+    frmSKWPageFit.TestPress "row:0"
+    frmSKWPageFit.TestPress "row:1"
+    s = s & " ## tighten: " & frmSKWPageFit.TestPress("join")
+    c1 = SKW_PfPages()
+    s = s & " ## v1=" & PfVals(d) & " hand10=" & d.Paragraphs(5).Range.Font.Size & " less=" & (c1 < c0) & " revs=" & d.Revisions.Count
+    stage = "pdf"
+    s = s & " ## pdf=" & (PfPdfPages(d) = d.ComputeStatistics(wdStatisticPages))
+    stage = "undo"
+    s = s & " ## undo1: " & frmSKWPageFit.TestPress("undo")
+    s = s & " ## undo2: " & frmSKWPageFit.TestPress("undo")
+    s = s & " ## back=" & (PfVals(d) = v0) & "/" & (SKW_PfPages() = c0) & "/" & SKW_PfDoneCount()
+    stage = "edited"
+    SKW_PfTick "body size", True
+    s = s & " ## one: " & (InStr(SKW_PfTighten(), "One fix") > 0)
+    d.Content.InsertAfter " Kestrel."
+    s = s & " ## editedundo: " & SKW_PfUndo() & " kept=" & (Right$(d.Content.Text, 10) = " Kestrel." & vbCr)
+    stage = "changed"
+    SKW_PfScan False
+    SKW_PfTick "body after", True
+    d.Styles("Normal").ParagraphFormat.SpaceAfter = 14
+    s = s & " ## changed: " & SKW_PfTighten() & " after=" & d.Styles("Normal").ParagraphFormat.SpaceAfter
+    stage = "file"
+    s = s & " ## file=" & Replace(SKW_ReadUtf8(SKW_XsDataDir(d) & "\page_count_word.json"), vbCr, "")
+    Unload frmSKWPageFit
+    d.Close SaveChanges:=0
+    TW_PageFit156 = s
+    Exit Function
+Bad:
+    TW_PageFit156 = s & " ## ERROR at " & stage & ": " & Err.Number & " " & Err.Description
+    On Error Resume Next
+    Unload frmSKWPageFit
+    d.Close SaveChanges:=0
+End Function
