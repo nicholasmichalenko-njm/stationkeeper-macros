@@ -1313,7 +1313,7 @@ try {
             Check '1.56.0 (PL-3): Heading 1 and Header keep their own values' ($pf.Contains("/ 6/$v0 hand10")) $pf
             Check '1.56.0 (PL-3): Undo Last Fix twice puts every value and the count back' (($pf -match '## undo1: [^#]*Undone: Space between paragraphs\.') -and ($pf -match '## undo2: [^#]*Undone: Body text size\.') -and ($pf -match '## back=True/True/0')) $pf
             Check '1.56.0 (PL-3): after an edit Undo Last Fix keeps the edit; a changed document is not tightened' (($pf -match '## one: True ## editedundo: The document was edited after this fix[^#]*kept=True') -and ($pf -match '## changed: The document changed since the list was made[^#]*after=14')) $pf
-            Check '1.56.0: the last count is kept for the app' ($pf -match '## file=\{"format": 1, "counts": \[.*"volume": "Volume I", "pages": [\d.]+, "limit": 3, "at": "') $pf
+            Check '1.56.0: the last count is kept for the app' ($pf -match '## file=\{"format": 1, "counts": \[.*"volume": "Volume I", "pages": [\d.]+, "limit": 3, "limit_by": "only limit", "at": "') $pf
             [void](TR1 $word 'T_SkLink' '')
             $rn = RunW $word 'SKW_Test.TW_RulesSetNone151'
             Check '1.51.0 (RF1): with no effort linked, a run names nothing' ($rn -eq 'note=[] say=Done.') $rn

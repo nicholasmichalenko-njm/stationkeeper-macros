@@ -27,6 +27,7 @@ Private mDone As Collection         ' the fixes made in this window, last one la
 Private mSty As Object              ' style name -> Dictionary: roles (role -> characters), paras
 Private mHeads As Collection        ' headings: Dictionary rng, level, text, acr/app/res
 Private mVolume As String, mLimit As Long, mLeaves As String, mFold As Long, mFrom As String, mHow As String
+Private mBy As String               ' how the limit was found: name, only limit, picked
 Private mRow As Long                ' the limit row in use (1-based), 0 none
 
 ' The last count
@@ -140,16 +141,16 @@ End Function
 Public Sub SKW_PfUseLimit(ByVal n As Long)
     Dim c As Collection, i As Long, nm As String
     Set c = LimitRows()
-    mRow = 0: mVolume = "": mLimit = 0: mLeaves = "": mFold = 1: mFrom = "": mHow = ""
+    mRow = 0: mVolume = "": mLimit = 0: mLeaves = "": mFold = 1: mFrom = "": mHow = "": mBy = "name"
     If n >= 1 And n <= c.Count Then
-        mRow = n
+        mRow = n: mBy = "picked"
     Else
         If mDoc Is Nothing Then nm = ActiveDocument.Name Else nm = mDoc.Name
         For i = 1 To c.Count
             If SKW_PfMatches(F(c(i), "heading"), SKW_Stem(nm)) Then mRow = i: Exit For
         Next
         If mRow = 0 And c.Count = 1 Then
-            mRow = 1
+            mRow = 1: mBy = "only limit"
             mHow = "The file's name does not say which volume it is; the only limit found is used."
         ElseIf mRow = 0 And c.Count > 1 Then
             mHow = "The file's name does not say which volume it is. Pick its limit above."
@@ -725,7 +726,7 @@ End Sub
 Private Sub ListFixes()
     Dim row As Object, item As String, role As String, target As Double, x As Object, h As Object, nm As Variant, prop As Variant
     Dim v As Double, st As Object, was As Double, i As Long, main As Single, at As Double, wide As Single, high1 As Double
-    Dim sec As Object, s As Long, tos As Object
+    Dim sec As Object, s As Long, tos As Object, olds As Object
     Set mFixes = New Collection
     mNot = ""
     If mLastIn = 0 Then Exit Sub
@@ -766,13 +767,14 @@ Private Sub ListFixes()
             Set h = NewFix("hand " & item, item, F(row, "label") & ", set by hand")
             For Each prop In PropsOf(item)
                 Set tos = CreateObject("Scripting.Dictionary")
+                Set olds = CreateObject("Scripting.Dictionary")
                 For Each nm In mSty.Keys
                     If mSty(nm)("roles").Exists(role) Then
                         Set st = SKW_GetStyle(mDoc, CStr(nm))
                         If Not st Is Nothing Then
                             v = StyleTo(CStr(nm), role, CStr(prop), target)
                             was = GetProp("style", st, CStr(prop))
-                            tos(nm) = v
+                            tos(nm) = v: olds(nm) = was
                             If v >= 0 And was > v + NEAR And was < 1000 Then
                                 If prop <> "size" Or was <= main + 1 + NEAR Then AddTarget x, "style", CStr(nm), CStr(prop), was, v
                             End If
@@ -784,9 +786,8 @@ Private Sub ListFixes()
                         If Counts(pA(i)) Then
                             at = ParaProp(i, CStr(prop))
                             If at > target + NEAR And at < 1000 And (prop <> "size" Or at <= main + 1 + NEAR) Then
-                                Set st = SKW_GetStyle(mDoc, pSty(i))
                                 was = at
-                                If Not st Is Nothing Then was = GetProp("style", st, CStr(prop))
+                                If olds.Exists(pSty(i)) Then was = olds(pSty(i))
                                 If Abs(at - was) > NEAR Then
                                     AddTarget h, "hand", mDoc.Range(pA(i), pB(i)), CStr(prop), at, target
                                     Estimate h, CStr(prop), i, target, wide
@@ -1276,8 +1277,8 @@ Private Function Q(ByVal s As String) As String
     Q = """" & o & """"
 End Function
 
-Private Function Entry(ByVal document As String, ByVal volume As String, ByVal pages As String, ByVal limit As String, ByVal at As String) As String
-    Entry = "{""document"": " & Q(document) & ", ""volume"": " & Q(volume) & ", ""pages"": " & pages & ", ""limit"": " & limit & ", ""at"": " & Q(at) & "}"
+Private Function Entry(ByVal document As String, ByVal volume As String, ByVal pages As String, ByVal limit As String, ByVal how As String, ByVal at As String) As String
+    Entry = "{""document"": " & Q(document) & ", ""volume"": " & Q(volume) & ", ""pages"": " & pages & ", ""limit"": " & limit & ", ""limit_by"": " & Q(how) & ", ""at"": " & Q(at) & "}"
 End Function
 
 Private Sub KeepCount()
@@ -1292,12 +1293,12 @@ Private Sub KeepCount()
         If TypeName(data("counts")) = "Collection" Then
             For Each a In data("counts")
                 If StrComp(F(a, "document"), mDoc.Name, vbTextCompare) <> 0 And Len(F(a, "document")) > 0 Then
-                    s = s & Entry(F(a, "document"), F(a, "volume"), Num(CDbl(a("pages")), 1), Num(CDbl(a("limit")), 0), F(a, "at")) & ", "
+                    s = s & Entry(F(a, "document"), F(a, "volume"), Num(CDbl(a("pages")), 1), Num(CDbl(a("limit")), 0), F(a, "limit_by"), F(a, "at")) & ", "
                 End If
             Next
         End If
     End If
-    s = s & Entry(mDoc.Name, mVolume, Num(mCounted, 1), CStr(mLimit), Format$(Now, "yyyy-mm-dd hh:nn:ss"))
+    s = s & Entry(mDoc.Name, mVolume, Num(mCounted, 1), CStr(mLimit), mBy, Format$(Now, "yyyy-mm-dd hh:nn:ss"))
     SKW_WriteUtf8 p, "{""format"": 1, ""counts"": [" & s & "]}"
 Quiet:
 End Sub
