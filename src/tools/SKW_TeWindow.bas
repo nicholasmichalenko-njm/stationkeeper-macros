@@ -521,7 +521,7 @@ Public Function SKW_TwHead(ByVal kind As String) As String
     If mNames Is Nothing Then Exit Function
     If Not mNames.Exists(kind) Then Exit Function
     For Each x In mItems
-        If x("kind") = kind Then n = n + 1
+        If x("kind") = kind And Not x("gone") Then n = n + 1
     Next
     SKW_TwHead = mNames(kind) & ": " & IIf(n = 0, "none left", n & IIf(n = 1, " place", " places"))
     If n > SHOWN Then SKW_TwHead = SKW_TwHead & ", the first " & SHOWN & " shown" & IIf(Right$(kind, 1) = "#", "", "; Tick All ticks every one")
@@ -677,7 +677,7 @@ Private Function Holds(ByVal x As Object, ByVal which As String, ByVal kind As S
 End Function
 
 Public Function SKW_TwFix() As String
-    Dim x As Object, arr() As String, n As Long, i As Long, msg As String, track As Boolean, hidden As Boolean, done As Long, was As Long
+    Dim x As Object, arr() As String, n As Long, i As Long, msg As String, track As Boolean, hidden As Boolean, showing As Boolean, done As Long, was As Long
     Dim marks As Long, words As Long, line1 As String, later As Collection
     If mItems Is Nothing Or mDoc Is Nothing Then SKW_TwFix = "Nothing is listed yet.": Exit Function
     was = SKW_TwTicked()
@@ -722,6 +722,7 @@ Public Function SKW_TwFix() As String
     End If
     If later.Count > 0 Then
         hidden = mDoc.Bookmarks.ShowHidden
+        showing = True
         mDoc.Bookmarks.ShowHidden = True
         For Each x In later
             SKW_Step
@@ -740,6 +741,7 @@ Fail:
     msg = Err.Description
     On Error Resume Next
     mDoc.TrackRevisions = track
+    If showing Then mDoc.Bookmarks.ShowHidden = hidden
     SKW_Finish
     SKW_TwAgain
     SKW_TwFix = "Word stopped the fix (" & msg & "). One Ctrl+Z puts back what was done."
