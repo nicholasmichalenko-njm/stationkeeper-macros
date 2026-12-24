@@ -3421,7 +3421,9 @@ Public Function TW_NameSet(ByVal arg As String) As String
     SKW_TestTemplate = "ZZ Heron Proposal.dotx"
     s = s & " ## inuse=[" & SKW_StyleSetInUse(Nothing) & "]"
     SKW_TestTemplate = "ZZ Other.dotx"
-    s = s & " other=[" & SKW_StyleSetInUse(Nothing) & "]"
+    s = s & " other=[" & SKW_StyleSetInUse(Nothing) & "] said=[" & SKW_ValOtherTemplate(Nothing) & "]"
+    SKW_TestTemplate = "zz heron proposal.dotm"
+    s = s & " own=[" & SKW_ValOtherTemplate(Nothing) & "]"
     SKW_TestTemplate = ""
     s = s & " none=[" & SKW_StyleSetInUse(Nothing) & "]"
     stage = "effort"
@@ -4628,7 +4630,7 @@ Public Function TW_TeFix150() As String
     Set d = Documents.Add(Template:=ThisDocument.FullName)
     d.TrackRevisions = False
     d.Content.Text = "The team ran tests -- each one passed. Pages 10-20 cover the plan, from 5-8 weeks. We re-use the models, " & _
-        "e.g. the highly-reliable one, with real time data. The array weighs 5 KG and two kg extra. The U.S. office and the US team met. FAR 52.212-4 stays."
+        "e.g. the highly-reliable one, with real time data. The array weighs 5 KG and two kg extra. The U.S. office and the US team met. FAR 52.212-4 stays. See Table 2-1 and Figures 2-2 to 2-4."
     d.TrackRevisions = True
     s = "values=" & SKW_TeRuleValue("dash_break", "?") & "/" & SKW_TeRuleValue("us_form", "?") & "/" & SKW_TeRuleValue("heading_case_2", "?")
     s = s & " ## tf: " & SKW_TfScan()

@@ -190,14 +190,16 @@ End Function
 
 ' Worth knowing: a margin narrower than the RFP allows.
 Public Function SKW_PsNote() As String
-    Dim p As Variant, v As Double, least As Double, s As String
+    Dim p As Variant, v As Double, least As Double, s As String, any1 As Boolean
     For Each p In Split(BOXES, "|")
+        If mOn(p) Then any1 = True
         If mOn(p) And Left$(p, 6) = "margin" Then
             least = SKW_ValLeast(CStr(p))
             If SKW_ValRead(mVal(p), v) And least > 0 And v < least - NEAR Then s = s & "The RFP asks for a " & BoxName(CStr(p)) & " of " & SKW_ValNum(least) & " in or more. "
         End If
     Next
     If mNotFirst And (mLines = "page" Or mLines = "on") Then s = s & "A paragraph that starts on page 1 and runs on to page 2 has no line numbers."
+    If any1 Then s = SKW_ValOtherTemplate(mDoc) & s
     SKW_PsNote = Trim$(s)
 End Function
 

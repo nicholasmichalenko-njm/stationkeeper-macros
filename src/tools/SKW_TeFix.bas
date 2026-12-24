@@ -35,7 +35,8 @@ Private Const NOT_NOUN As String = "|and|or|but|nor|to|of|in|on|at|for|with|by|a
 Private Const STARTERS As String = "|the|we|our|this|these|that|those|it|they|each|every|a|an|all|its|their|there|he|she|you|i|no|one|some|most|many|both|in|on|at|for|with|as|by|if|when|after|before|since|while|however|then|also|to|from|because|although|"
 Private Const IDENT As String = "(?:\b(?:FAR|DFARS|MIL|STD|DoD[DI]?|DOD[DI]?|No\.?|Nos\.?|Part|Clause|Form|DD|SF|ISO|IEEE|RFC|NIST|SP|CLIN|SLIN|Rev\.?|Model|Serial|Phone|Tel\.?|ext\.?|Ext\.?|Lot|Contract|Order|TO|AR|AFI|FIPS|ANSI|AS|DID|DI|CDRL)|[A-Z]{2,}[-/]?)\s*$"
 Private Const UNITS_AFTER As String = "^\s*(?:%|percent\b|kg\b|g\b|km\b|cm\b|mm\b|m\b|mi\b|ft\b|lb\b|V\b|kV\b|W\b|kW\b|MW\b|A\b|Hz\b|kHz\b|MHz\b|GHz\b|dB\b|dBm\b|s\b|ms\b|min\b|h\b|hr\b|hrs\b|K\b|Mbps\b|Gbps\b|kbps\b|MB\b|GB\b|TB\b|psi\b|days?\b|weeks?\b|months?\b|years?\b|hours?\b|minutes?\b|seconds?\b)"
-Private Const RANGE_BEFORE As String = "\b(?:pages?|pp?\.|ages?|years?|days?|weeks?|months?|hours?|steps?|levels?|items?|paragraphs?|chapters?|sections?|figures?|tables?|FY|CY|Q)\s*$"
+Private Const RANGE_BEFORE As String = "\b(?:pages?|pp?\.|ages?|years?|days?|weeks?|months?|hours?|steps?|levels?|items?|paragraphs?|chapters?|FY|CY|Q)\s*$"
+Private Const LABEL_BEFORE As String = "\b(?:Figures?|Figs?\.?|Tables?|Exhibits?|Sections?|Appendix|Appendices|Attachments?)\s*"     ' the number after one is its own, never a range (Table 2-1)
 Private Const CAPS_SYMBOLS As String = "|KHZ|MHZ|GHZ|THZ|HZ|KG|KWH|MBPS|GBPS|KBPS|DBM|DBI|DBW|KPA|MPA|"
 Private Const POWER_UNITS As String = "kHz|MHz|GHz|THz|Hz|kWh|dBm|dBi|dBW|dB|kPa|MPa|Pa|Mbps|Gbps|kbps|kg|km|cm|mm|ms|in|ft|yd|mi|lb|kW|kV|m|s|h|W|V"
 Private Const SPELLED As String = "one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|fifty|hundred"
@@ -220,7 +221,7 @@ Private Sub Dashes(ByVal sIdx As Long, ByVal base As Long, ByVal t As String, By
 End Sub
 
 Private Sub Ranges(ByVal sIdx As Long, ByVal base As Long, ByVal t As String, ByVal doFrom As Boolean, ByVal doDash As Boolean)
-    Dim m As Object, a As Long, before As String, hit As String, sure As Boolean, en As String, em As String
+    Dim m As Object, a As Long, before As String, hit As String, sure As Boolean, lbl As Boolean, en As String, em As String
     en = ChrW(8211): em = ChrW(8212)
     If doFrom Then
         For Each m In Rx("\b(from|between)(\s+)(\d+(?:\.\d+)?)(\s*[-" & en & em & "]\s*)(\d+(?:\.\d+)?)(?![\w\-])", True).Execute(t)
@@ -236,10 +237,12 @@ Private Sub Ranges(ByVal sIdx As Long, ByVal base As Long, ByVal t As String, By
         before = Left$(t, a)
         If Len(before) > 16 Then before = Right$(before, 16)
         If Hits(IDENT, before) = 0 And Hits("\d\.\d+\.\s*$", before) = 0 And Hits("^\d{3}-\d{4}$", hit) = 0 And _
-           Hits("\b(?:from|between)\s*$", before, True) = 0 Then
+           Hits("\b(?:from|between)\s*$", before, True) = 0 And Hits(LABEL_BEFORE & "$", Left$(t, a), True) = 0 Then
             sure = (Hits("^(?:1[5-9]|20)\d\d$", m.SubMatches(1)) > 0 And Hits("^(?:1[5-9]|20)\d\d$", m.SubMatches(2)) > 0) Or _
                    Hits(UNITS_AFTER, Mid$(t, a + Len(hit) + 1)) > 0 Or Hits(RANGE_BEFORE, Left$(t, a), True) > 0
-            AddFix "range_dash", sIdx, base, t, a, Len(hit), m.SubMatches(1) & en & m.SubMatches(2), IIf(sure, "", "check it is a range, not a code")
+            ' a later number in a label's list (Tables 2-1, 2-2 and 2-4; Tables 2-1 to 2-6) is its own too
+            If Not sure Then lbl = Hits(LABEL_BEFORE & "(?:[A-Z]?\d+(?:[.\-]\d+)*\s*(?:,\s*and\b|,|and\b|to\b|through\b|" & en & ")\s*)+$", Left$(t, a), True) > 0 Else lbl = False
+            If Not lbl Then AddFix "range_dash", sIdx, base, t, a, Len(hit), m.SubMatches(1) & en & m.SubMatches(2), IIf(sure, "", "check it is a range, not a code")
         End If
     Next
 End Sub
