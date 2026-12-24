@@ -1418,7 +1418,7 @@ try {
             # 1.67.0 (RF-3, item 270): the memory of what references point to, and its repair in Update Field Codes.
             $mr = RunW $word 'SKW_Test.TW_Parts166' 'memory'
             Write-Output "MEMORY167: $mr"
-            Check '1.67.0 (RF-3): Update Field Codes remembers what a reference points to, inside the document' (($mr -match '## ref=\[Last words\. See Table 1-1\] ## vars=1 ') -and ($mr -notmatch 'ERROR')) $mr
+            Check '1.67.0 (RF-3): Update Field Codes remembers what a reference points to, inside the document' (($mr -match '## ref=\[Last words\. See Table 1-1\] ## vars=1 ') -and ($mr -cnotmatch 'ERROR')) $mr
             Check '1.67.0 (RF-3): a bookmark stretched over a new line is pulled back' ($mr -match '## pulled=\[Last words\. See Table 1-1\]') $mr
             Check '1.67.0 (RF-3): a caption moved and typed again: its reference is right, listed, under the same name, one Undo' (($mr -match '## did: [^#]*1 cross-reference put right, to Table 2-1 Crew hours by site and week\.') -and ($mr -match '## now=\[Last words\. See Table 2-1\] same=True') -and ($mr -match '## undone=True')) $mr
             Check '1.67.0 (RF-3): changed words are not guessed; the closest is named' (($mr -match '## guess=\[Last words\. See Error![^\]]*\]') -and ($mr -match '## said=[^#]*Closest: Table 2-1 Crew hours by site')) $mr
