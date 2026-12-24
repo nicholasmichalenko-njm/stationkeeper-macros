@@ -1065,6 +1065,7 @@ Private Function FixTyped(ByVal d As Object, ByVal p As Object, ByVal rows As Co
     d.Fields.Add r, wdFieldEmpty, Trim$(SeqCode(row("id"), 0)), False
     ' The heading number, separator and restart come from the same repair every caption gets.
     NumOne d, p, True, rows, look, hh, use
+    If Not use Is Nothing Then AfterFix d, p, use
     FixTyped = True
 End Function
 
@@ -1347,6 +1348,7 @@ Private Function SKW_NumHere(ByVal d As Object, ByVal p As Object, ByVal rows As
     Set use = RuleAt(rows, heads, lab, p.Start, look)
     If use Is Nothing Then Exit Function
     SKW_NumHere = (Len(NumOne(d, p, True, rows, look, hh, use)) > 0) And Len(look) = 0
+    If Len(look) = 0 Then If AfterFix(d, p, use) Then SKW_NumHere = True
 End Function
 
 ' The caption in one paragraph, typed or a field, for Fix This Table. True when it was changed; why: what was left.
@@ -1361,4 +1363,39 @@ Public Function SKW_CapNumberFix(ByVal d As Object, ByVal p As Object, ByRef why
     If Len(TypedNumber(p, rows, n)) = 0 Then why = "The caption has no number": Exit Function
     Set use = RuleAt(rows, heads, CapLabel(p), p.Start, why)
     If Not use Is Nothing Then SKW_CapNumberFix = FixTyped(d, p, rows, use)
+End Function
+
+' The caption, reference and list numbers, brought up to date (Fix This Table).
+Public Sub SKW_UpdateNumbers(ByVal d As Object)
+    UpdateNumbers d
+End Sub
+
+' A copy of the active document, saved beside it and open (Fix This Table). Returns why not, or "".
+Public Function SKW_CopyOpen(ByVal suffix As String, ByRef target As String, ByRef c As Object) As String
+    SKW_CopyOpen = CopyOpen(suffix, target, c)
+End Function
+
+' What follows a caption's number, set to the rule's own text. True when it was changed.
+Private Function AfterFix(ByVal d As Object, ByVal p As Object, ByVal use As Object) As Boolean
+    Dim sq As Object, sr As Object, pos As Long, pe As Long, ch As String, r As Object, want As String
+    want = use("after")
+    NumberFields p, sq, sr
+    If sq Is Nothing Or Len(want) = 0 Then Exit Function
+    pos = FEnd(sq)
+    pe = d.Range(pos, pos).Paragraphs(1).Range.End - 1
+    Do While pos < pe
+        ch = d.Range(pos, pos + 1).Text
+        If Len(ch) = 0 Then Exit Do
+        If InStr(" .:-" & vbTab & Chr$(160) & Chr$(30) & ChrW$(8211) & ChrW$(8212), ch) = 0 Then Exit Do
+        pos = pos + 1
+    Loop
+    If pos >= pe Then Exit Function               ' no title after it
+    Set r = d.Range(FEnd(sq), pos)
+    If r.End > r.Start Then
+        If r.Text = want Then Exit Function
+        r.Text = want
+    Else
+        r.InsertBefore want
+    End If
+    AfterFix = True
 End Function

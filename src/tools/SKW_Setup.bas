@@ -240,16 +240,16 @@ Public Function SKW_MakeStandardsWorkbook(ByVal p As String, ByVal openAfter As 
         Array("Normal", "", ""), Array("Heading 1", "Yes", ""), Array("Heading 2", "", ""), Array("Heading 3", "", ""), _
         Array("Heading 4", "", ""), Array("Title", "", ""), Array("Subtitle", "", ""), Array("Caption", "", ""), _
         Array("List Bullet", "", ""), Array("List Bullet 2", "", ""), Array("List Number", "", ""), Array("List Number 2", "", ""), _
-        Array("List Paragraph", "", ""), Array("Quote", "", ""), Array("No Spacing", "", ""), Array("Table Grid", "", "Table style"), _
+        Array("List Paragraph", "", ""), Array("Quote", "", ""), Array("No Spacing", "", ""), _
         Array("TOC Heading", "", ""), Array("TOC 1", "", ""), Array("TOC 2", "", ""), Array("TOC 3", "", ""), _
         Array("Table of Figures", "", ""), Array("Header", "", ""), Array("Footer", "", ""), Array("Footnote Text", "", ""), _
         Array("Endnote Text", "", ""))
     Sheet wb, 4, "Table types", Array( _
-        Array("Type", "Table style", "Header row repeats", "Rows may break across pages", "Width percent", _
+        Array("Type", "Header row repeats", "Rows may break across pages", "Width percent", _
               "Header row style", "Body style", "Notes row style", "Has notes row", "Cell padding", _
               "Cell margins", "Border style", "Border width", "Border color"), _
-        Array("Standard", "Table Grid", "Yes", "No", "100", "", "", "", "No", "", "", "", "", ""), _
-        Array("Compact", "Table Grid", "Yes", "No", "100", "", "", "", "No", "2", "", "", "", ""))
+        Array("Standard", "Yes", "No", "100", "", "", "", "No", "", "", "", "", ""), _
+        Array("Compact", "Yes", "No", "100", "", "", "", "No", "2", "", "", "", ""))
     Sheet wb, 5, "Placeholders", Array( _
         Array("Text", "Notes"), Array("TBD", ""), Array("TBR", ""), Array("TBS", ""), Array("XXX", ""), _
         Array("[insert", "Matches [insert ...] and [Insert ...]"), Array("Lorem ipsum", ""), Array("<<", ""), Array(">>", ""), _

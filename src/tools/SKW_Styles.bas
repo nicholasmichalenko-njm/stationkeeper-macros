@@ -294,21 +294,7 @@ Public Function SKW_NonAllowedStyleReport() As String
             End If
         End If
     Next
-    SKW_Steps d.Tables.Count, "Table"
-    For Each t In d.Tables
-        SKW_Step
-        i = i + 1
-        tn = ""
-        On Error Resume Next
-        tn = t.Style.NameLocal
-        On Error GoTo 0
-        If Len(tn) > 0 And allowed.Count > 0 Then
-            If Not SKW_InList(allowed, tn) And Not SystemStyle(tn) And Not (Len(prefix) > 0 And LCase$(Left$(tn, Len(prefix))) = LCase$(prefix)) Then
-                nBad = nBad + 1
-                rows.Add SKW_Row("Not allowed", "Table " & i & " uses table style " & tn, "Body", SKW_Page(t.Range), t.Range.Cells(1).Range.Text)
-            End If
-        End If
-    Next
+    ' 1.66.0: a table is not reported for its Word table style.
     For Each v In required
         Set st = SKW_GetStyle(d, CStr(v))
         n = 0

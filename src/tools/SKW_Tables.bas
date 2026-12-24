@@ -86,7 +86,6 @@ Public Function SKW_TableTypes() As Collection
             d(k) = ""
         Next
         d("type") = "Standard"
-        d("table style") = "Table Grid"
         d("header row repeats") = "Yes"
         d("rows may break across pages") = "No"
         d("width percent") = SKW_Setting("TableWidthPercent", "100")
@@ -846,7 +845,7 @@ End Function
 
 ' Styles one scanned table. Returns what could not be set.
 Private Function StyleTable(ByVal d As Object, ByVal t As Object, ByVal sc As Object, ByVal missing As Object) As String
-    Dim ty As Object, roles As Object, nm As String, pct As String, pad As String, skipped As String
+    Dim ty As Object, roles As Object, pct As String, pad As String, skipped As String
     Dim ri As Variant, cs As Variant, ce As Variant, kind As Variant, rFirst As Variant, rLast As Variant, rRole As Variant
     Dim r As Long, i As Long, j As Long, k As Long, role As String, rg As Object, lastHead As Long, kd As Long
     Dim keep As String, mg() As String, bs As Long, bw As Long, bc As Long, b As Variant, hasB As Boolean
@@ -855,14 +854,7 @@ Private Function StyleTable(ByVal d As Object, ByVal t As Object, ByVal sc As Ob
     ri = sc("ri"): cs = sc("cs"): ce = sc("ce"): kind = sc("kind")
     rFirst = sc("rFirst"): rLast = sc("rLast"): rRole = sc("rRole")
     On Error Resume Next
-    nm = ty("table style")
-    If Len(nm) > 0 Then
-        If SKW_GetStyle(d, nm) Is Nothing Then
-            missing(nm) = True
-        ElseIf LCase$(TableStyleName(t)) <> LCase$(nm) Then
-            t.Range.Style = nm
-        End If
-    End If
+    ' 1.66.0: a Word table style is never put on a table (his words 2026-12-23 22:13 MT: "We can't use the word table styles").
     If Len(ty("rows may break across pages")) > 0 Then t.Rows.AllowBreakAcrossPages = SKW_IsYes(ty("rows may break across pages"))
     pct = ty("width percent")
     If IsNumeric(pct) And Len(pct) > 0 Then
@@ -1364,10 +1356,6 @@ Public Function SKW_TableRolesCheck() As String
                     End If
                 End If
             Next
-            nm = sc("type")("table style")
-            If Len(nm) > 0 Then
-                If SKW_GetStyle(d, nm) Is Nothing Then missing(nm) = True
-            End If
         End If
     Next
     SKW_Finish
