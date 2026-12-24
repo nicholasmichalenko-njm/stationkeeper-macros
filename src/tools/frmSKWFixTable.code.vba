@@ -132,7 +132,7 @@ Private Sub LookNow()
         lblTable.Caption = mHere("words")
         If mHere("known") > 0 Then
             lstDesigns.ListIndex = mHere("known") - 1
-            lblKnown.Caption = "It is a " & lstDesigns.List(lstDesigns.ListIndex) & IIf(mHere("old"), ", and that design has changed since.", ".")
+            lblKnown.Caption = "It is " & lstDesigns.List(lstDesigns.ListIndex) & IIf(mHere("old"), ", and that design has changed since.", ".")
         Else
             lstDesigns.ListIndex = mHere("guess") - 1
             lblKnown.Caption = "It does not say which design it is. The nearest one is picked; pick another if that is wrong. It is remembered after this."
@@ -141,7 +141,7 @@ Private Sub LookNow()
         If mHere("first") = "header" Then cboFirst.ListIndex = 1
         If mHere("heads") > 0 Then mHeadsSet = True: cboHeads.ListIndex = IIf(mHere("heads") > 3, 3, mHere("heads"))
     End If
-    If lstDesigns.ListCount > 0 Then SKW_FtCount ActiveDocument, n, others
+    If lstDesigns.ListCount > 0 And Documents.Count > 0 Then SKW_FtCount ActiveDocument, n, others
     chkOthers.Caption = "Also the " & others & IIf(others = 1, " table that does", " tables that do") & " not say a design: use the one picked"
     chkOthers.Value = False
     chkOthers.Visible = others > 0
