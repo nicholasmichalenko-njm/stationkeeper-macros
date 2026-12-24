@@ -19,7 +19,7 @@
   <contextMenus>
     <contextMenu idMso="ContextMenuText">
       <menuSeparator id="skRefSepT"/>
-      <button id="skCrossRefT" label="Insert Cross-reference" onAction="SKR_CrossRef" supertip="A live reference to one table, figure or exhibit, with or without its page, a first through a last, or a list."/>
+      <button id="skCrossRefT" label="Insert Cross-reference" onAction="SKR_CrossRef" supertip="A live reference to one table, figure, exhibit or section, with or without its title or page, a first through a last, or a list. Opens the Cross-references window at Insert."/>
       <button id="skFieldCodeT" label="Insert Field Code" onAction="SKR_FieldCode" supertip="A field picked by what it does, such as Page 3 of 12 or the heading this page is in. The code is written for you."/>
       <menuSeparator id="skXsSepT"/>
       <menu id="skXsNotHereT" label="Not a Term Here" supertip="A real term, not used as one here. It never goes on an exclusion list.">
@@ -32,7 +32,7 @@
     </contextMenu>
     <contextMenu idMso="ContextMenuTextTable">
       <menuSeparator id="skRefSepB"/>
-      <button id="skCrossRefB" label="Insert Cross-reference" onAction="SKR_CrossRef" supertip="A live reference to one table, figure or exhibit, with or without its page, a first through a last, or a list."/>
+      <button id="skCrossRefB" label="Insert Cross-reference" onAction="SKR_CrossRef" supertip="A live reference to one table, figure, exhibit or section, with or without its title or page, a first through a last, or a list. Opens the Cross-references window at Insert."/>
       <button id="skFieldCodeB" label="Insert Field Code" onAction="SKR_FieldCode" supertip="A field picked by what it does, such as Page 3 of 12 or the heading this page is in. The code is written for you."/>
       <menuSeparator id="skXsSepB"/>
       <menu id="skXsNotHereB" label="Not a Term Here" supertip="A real term, not used as one here. It never goes on an exclusion list.">

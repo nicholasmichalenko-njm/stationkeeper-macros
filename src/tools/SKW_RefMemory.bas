@@ -27,11 +27,13 @@ Private Function Same(ByVal s As String) As String
     If Right$(Same, 1) = "." Then Same = Trim$(Left$(Same, Len(Same) - 1))
 End Function
 
-Private Function Places(ByVal d As Object) As Collection
+Private Function Places(ByVal d As Object, Optional ByVal look As Boolean = False) As Collection
     Dim out As New Collection, heads As Collection, all As Object, k As Variant, c As Object, i As Long, checked As Boolean
-    For Each c In d.Content.Fields                 ' a caption that moved still shows its old number
-        If c.Type = wdFieldSequence Or c.Type = wdFieldStyleRef Then c.Update
-    Next
+    If Not look Then                               ' look: read only, so nothing in the document changes
+        For Each c In d.Content.Fields             ' a caption that moved still shows its old number
+            If c.Type = wdFieldSequence Or c.Type = wdFieldStyleRef Then c.Update
+        Next
+    End If
     checked = (d.Revisions.Count > 0)
     Set heads = Headings(d)
     For Each c In heads
@@ -76,6 +78,7 @@ Private Function Headings(ByVal d As Object) As Collection
                     If Not seen.Exists(p.Range.Start) Then
                         seen(p.Range.Start) = True
                         Set c = HeadingAt(p)
+                        c("level") = i
                         If Len(c("words")) > 0 Then
                             put1 = False
                             For k = out.Count To 1 Step -1
@@ -501,4 +504,45 @@ Fail:
     d.Bookmarks.ShowHidden = was
     On Error GoTo 0
     Err.Raise a, , why
+End Function
+
+' ---------------------------------------------------------------------
+' For the Cross-references window (1.68.0, SKW_RefList and SKW_RefRange)
+' ---------------------------------------------------------------------
+' Every caption and heading a reference can stand on. Changes nothing.
+Public Function SKW_RfPlaces(ByVal d As Object) As Collection
+    Set SKW_RfPlaces = Places(d, True)
+End Function
+
+' One part of a place (label, number, words, all) as a range, or Nothing when it has none.
+Public Function SKW_RfPart(ByVal d As Object, ByVal c As Object, ByVal part As String) As Object
+    Dim r As Object, a As Long, b As Long
+    If Not PartAt(c, part, a, b) Then Exit Function
+    If c.Exists("whole") Then Set r = c("whole").Duplicate: r.SetRange a, b Else Set r = d.Range(a, b)
+    Set SKW_RfPart = r
+End Function
+
+Public Function SKW_RfPartOf(ByVal c As Object, ByVal r As Object) As String
+    SKW_RfPartOf = PartOf(c, r)
+End Function
+
+Public Function SKW_RfTouches(ByVal all As Collection, ByVal r As Object) As Collection
+    Set SKW_RfTouches = Touches(all, r)
+End Function
+
+Public Function SKW_RfMemory(ByVal d As Object) As Object
+    Set SKW_RfMemory = Memory(d)
+End Function
+
+' What a name stood on, from the document's memory or the last filed drafts, or Nothing.
+Public Function SKW_RfWas(ByVal mem As Object, ByVal nm As String) As Object
+    If mem.Exists(nm) Then Set SKW_RfWas = mem(nm) Else Set SKW_RfWas = FromDraft(nm)
+End Function
+
+Public Function SKW_RfMatch(ByVal all As Collection, ByVal m As Object, ByRef why As String) As Object
+    Set SKW_RfMatch = Match(all, m, why)
+End Function
+
+Public Function SKW_RfCalled(ByVal c As Object) As String
+    SKW_RfCalled = Called(c)
 End Function

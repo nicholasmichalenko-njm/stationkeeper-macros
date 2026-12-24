@@ -11,21 +11,94 @@ Attribute VB_Name = "SKW_Numbers"
 ' =====================================================================
 Option Explicit
 
+Private mSaid As String                 ' the last run, for its window (frmSKWNumbers)
+Private mLeft As Collection
+Private mDone As Collection
+Private mDoc As Object
+
 ' Makes every number right: typed captions become fields, caption and page numbers follow the effort's Formatting, and lists and cross-references are refreshed. A reference whose caption or heading was moved or retyped is pointed to it again. Fields that pull in outside files are kept as they are. Lists what it put right and what it could not fix. One Ctrl+Z undoes it.
 Public Sub FixNumbers()
-    SKW_Show SKW_FixNumbers()
+    SKW_NumbersShown
 End Sub
 
+' Runs it and shows what it did: a window when there is a list (1.68.0), with Choose Now for references only the person can place.
+Public Sub SKW_NumbersShown(Optional ByVal x As Long = 0)
+    Dim msg As String
+    If SKW_IsQuiet() Then SKW_Show SKW_FixNumbers(): Exit Sub
+    Set SKW_LastReport = Nothing
+    Set mLeft = New Collection
+    Set mDone = New Collection
+    msg = SKW_NumbersNow(mLeft, mDone)
+    If mLeft.Count + mDone.Count = 0 Then SKW_Show msg: Exit Sub
+    mSaid = msg
+    Set mDoc = ActiveDocument
+    SKW_ProgressDone
+    frmSKWNumbers.Show vbModeless
+    frmSKWNumbers.StartOn
+End Sub
+
+' ---- what the window shows
+Public Function SKW_NmSaid() As String
+    SKW_NmSaid = mSaid
+End Function
+
+' A line each, those left to look at first: what, page, words, and what was done or why it was left, with a tab between.
+Public Function SKW_NmRows() As String
+    Dim x As Variant
+    For Each x In mLeft
+        SKW_NmRows = SKW_NmRows & "Left" & vbTab & OneRow(x) & vbCr
+    Next
+    For Each x In mDone
+        SKW_NmRows = SKW_NmRows & "Put right" & vbTab & OneRow(x) & vbCr
+    Next
+    If Len(SKW_NmRows) > 0 Then SKW_NmRows = Left$(SKW_NmRows, Len(SKW_NmRows) - 1)
+End Function
+
+Private Function OneRow(ByVal x As Variant) As String
+    Dim i As Long
+    For i = 0 To 3
+        OneRow = OneRow & IIf(i > 0, vbTab, "") & Replace(Replace(CStr(x(i)), vbTab, " "), vbCr, " ")
+    Next
+End Function
+
+' How many references were left for the person to place.
+Public Function SKW_NmUnsure() As Long
+    Dim x As Variant
+    For Each x In mLeft
+        If x(0) = "Cross-reference" Or x(0) = "Link" Then SKW_NmUnsure = SKW_NmUnsure + 1
+    Next
+End Function
+
+' Choose Now: the Cross-references window on those to look at. Returns why it could not open, or "".
+Public Function SKW_NmChoose() As String
+    If Not SKW_RgStillOpen(mDoc) Then SKW_NmChoose = "The document this list is for is closed.": Exit Function
+    SKW_CrossRefs "look"
+End Function
+
+Public Function SKW_NmReport() As String
+    If Not SKW_RgStillOpen(mDoc) Then SKW_NmReport = "The document this list is for is closed.": Exit Function
+    Report1 mSaid, mLeft, mDone
+    SKW_NmReport = "The report is open as a document."
+End Function
+
+Private Sub Report1(ByVal msg As String, ByVal leftOver As Collection, ByVal done As Collection)
+    Dim all As New Collection, x As Variant
+    For Each x In done
+        all.Add x
+    Next
+    For Each x In leftOver
+        all.Add x
+    Next
+    SKW_Report "Update Field Codes", Replace(msg, vbCr, " ") & IIf(leftOver.Count = 0, "", " What was left is for you to look at."), Array("What", "Page", "Words", "What was done, or why it was left"), all
+End Sub
+
+' The same with a report in place of the window, for tests and sets.
 Public Function SKW_FixNumbers() As String
-    Dim msg As String, leftOver As New Collection, done As New Collection, d As Object, x As Variant
+    Dim msg As String, leftOver As New Collection, done As New Collection
     Set SKW_LastReport = Nothing
     msg = SKW_NumbersNow(leftOver, done)
     If leftOver.Count + done.Count > 0 Then
-        Set d = ActiveDocument
-        For Each x In leftOver
-            done.Add x
-        Next
-        SKW_Report "Update Field Codes", Replace(msg, vbCr, " ") & IIf(leftOver.Count = 0, "", " What was left is for you to look at."), Array("What", "Page", "Words", "What was done, or why it was left"), done
+        Report1 msg, leftOver, done
         msg = msg & vbCr & "The list is open."
     End If
     SKW_FixNumbers = msg
@@ -105,7 +178,7 @@ Public Function SKW_RunNumbers(ByVal d As Object, ByVal leftOver As Collection, 
         SKW_Status "Reading the captions..."
         fixedCaps = SKW_NumRepair(d, SKW_CapRules(), leftOver)
         SKW_Status "Reading the page numbers..."
-        fixedPages = PageNumbersFix(d, leftOver)
+        fixedPages = PageNumbersFix(d, leftOver, done)
     End If
     ' What references point to, before the refresh reads it (1.67.0, SKW_RefMemory).
     SKW_Status "Reading the cross-references..."
@@ -171,15 +244,17 @@ Private Function HasStyle(ByVal styles As Collection, ByVal nm As String) As Boo
     Next
 End Function
 
-Private Function PageNumbersFix(ByVal d As Object, ByVal leftOver As Collection) As Long
+Private Function PageNumbersFix(ByVal d As Object, ByVal leftOver As Collection, ByVal done As Collection) As Long
     Dim parts As Collection, sec As Object, i As Long, k As Long, cur As Long, fs As String, starts As Boolean, chap As Boolean, restart As Boolean
-    Dim p As Object, pn As Object, lvl As Long, n As Long, bad As Object, starting As Object
+    Dim p As Object, pn As Object, lvl As Long, n As Long, bad As Object, starting As Object, takes() As Long
     Set parts = SKW_DesignRows("page_numbers")
     If parts.Count = 0 Then Exit Function
     Set bad = CreateObject("Scripting.Dictionary")
     Set starting = CreateObject("Scripting.Dictionary")
+    ReDim takes(1 To d.Sections.Count)
     For Each sec In d.Sections
         i = i + 1
+        takes(i) = -1                          ' -1: no rule for its pages, or a heading Word can't count
         fs = FirstStyle(sec)
         starts = (i = 1)
         For k = cur + 1 To parts.Count             ' a part starts once, and the parts keep their order
@@ -202,6 +277,7 @@ Private Function PageNumbersFix(ByVal d As Object, ByVal leftOver As Collection)
                 End If
                 If bad(lvl) Then lvl = -1
             End If
+            takes(i) = lvl
             If lvl >= 0 Then
                 restart = (p("restart") = "part" And starts)
                 If p("restart") = "each" And chap Then restart = (sec.PageSetup.Orientation = wdOrientPortrait)
@@ -210,6 +286,7 @@ Private Function PageNumbersFix(ByVal d As Object, ByVal leftOver As Collection)
             End If
         End If
     Next
+    ByHand d, takes, done
     InsideChapters d, parts, starting, leftOver
     PageNumbersFix = n
 End Function
@@ -228,6 +305,78 @@ Private Function SetNumbers(ByVal pn As Object, ByVal fmt As Long, ByVal restart
         If pn.ChapterPageSeparator <> sep Then pn.ChapterPageSeparator = sep: did = True
     End If
     SetNumbers = did
+End Function
+
+' A section number put beside the page number by hand (a heading field, or typed) comes out of the header or footer: the
+' section's own setting shows it now, so the page and the table of contents read the same (1.68.0, open item 272, XP-4; the
+' app's op_page_by_hand). A header or footer shared with pages that take no section number keeps what is typed in it.
+Private Sub ByHand(ByVal d As Object, ByRef takes() As Long, ByVal done As Collection)
+    Dim k As Variant, i As Long, j As Long, hf As Object, owner As Object, some As Boolean, all As Boolean, idx As Long, p As Object, was As String
+    For Each k In Array(wdHeaderFooterPrimary, wdHeaderFooterFirstPage, wdHeaderFooterEvenPages, -wdHeaderFooterPrimary, -wdHeaderFooterFirstPage, -wdHeaderFooterEvenPages)
+        idx = Abs(k)
+        i = 1
+        Do While i <= UBound(takes)
+            Set owner = OneOf(d.Sections(i), k, idx)
+            some = False: all = True
+            j = i
+            Do                                       ' the sections that show this one
+                If takes(j) >= 0 Then some = True
+                If takes(j) <= 0 Then all = False
+                j = j + 1
+                If j > UBound(takes) Then Exit Do
+                Set hf = OneOf(d.Sections(j), k, idx)
+                If Not hf.LinkToPrevious Then Exit Do
+            Loop
+            If some And (idx = wdHeaderFooterPrimary Or owner.Exists) Then
+                For Each p In owner.Range.Paragraphs
+                    was = TakeOut(p.Range, all)
+                    If Len(was) > 0 Then done.Add SKW_Row("Page numbers", "Section " & i, was, "The section number was put in the " & IIf(k > 0, "footer", "header") & " by hand. It came out, because Word numbers these pages by section now and the table of contents shows the same number.")
+                Next
+            End If
+            i = j
+        Loop
+    Next
+End Sub
+
+Private Function OneOf(ByVal sec As Object, ByVal k As Long, ByVal idx As Long) As Object
+    If k > 0 Then Set OneOf = sec.Footers(idx) Else Set OneOf = sec.Headers(idx)
+End Function
+
+' Takes a section number beside PAGE out of one paragraph. typed: a typed one may go too. Returns what it read, or "".
+Private Function TakeOut(ByVal pr As Object, ByVal typed As Boolean) As String
+    Dim g As Object, f As Object, a As Long, r As Object, m As Object, marks As String
+    marks = "[\-.:;" & ChrW(8209) & ChrW(8211) & ChrW(8212) & "]"
+    For Each g In pr.Fields
+        If g.Type = wdFieldPage Then
+            a = g.Code.Start - 1
+            For Each f In pr.Fields
+                If f.Type = wdFieldStyleRef And f.Result.End < a Then
+                    If SKW_TeRx("^\s*STYLEREF\s+(?:\d|""?heading \d""?)(?:\s|$)", True).Test(f.Code.Text) And SKW_TeRx("\\[nrw]\b|[\\][s]\b", True).Test(f.Code.Text) Then
+                        Set r = pr.Duplicate
+                        r.SetRange f.Result.End + 1, a
+                        If SKW_TeRx("^ ?" & marks & " ?$").Test(r.Text) Then
+                            TakeOut = f.Result.Text & r.Text & g.Result.Text
+                            r.SetRange f.Code.Start - 1, a
+                            r.Delete
+                            Exit Function
+                        End If
+                    End If
+                End If
+            Next
+            If typed And a > pr.Start Then
+                Set r = pr.Duplicate
+                r.SetRange pr.Start, a
+                For Each m In SKW_TeRx("(?:^|\s)((?:\d{1,3}|[IVXLC]{1,7}|[A-Z])" & marks & ")$").Execute(r.Text)
+                    r.SetRange a - Len(m.SubMatches(0)), a
+                    If r.Text = m.SubMatches(0) And r.Fields.Count = 0 Then
+                        TakeOut = r.Text & g.Result.Text
+                        r.Delete
+                        Exit Function
+                    End If
+                Next
+            End If
+        End If
+    Next
 End Function
 
 ' A chapter that does not start a section can't start its pages at 1 again: Word restarts page numbers only at a section.
