@@ -45,6 +45,7 @@ Public Function SKW_FsOpen() As String
         mOn(p) = False: mVal(p) = "": mOwn(p) = False
     Next
     mHand = False
+    Set mRows = Nothing                 ' nothing is ticked when the window opens
     SKW_FsWhat "styles"
 End Function
 
@@ -162,7 +163,7 @@ Public Sub SKW_FsTick(ByVal i As Long, ByVal yes As Boolean)
 End Sub
 
 ' Every style, or none when all are ticked already.
-Public Sub SKW_FsTickAll()
+Public Function SKW_FsTickAll()        ' a function, so Word and the menu do not list it as a macro
     Dim x As Object, all As Boolean
     all = True
     For Each x In mRows
@@ -171,7 +172,7 @@ Public Sub SKW_FsTickAll()
     For Each x In mRows
         x("ticked") = Not all
     Next
-End Sub
+End Function
 
 Private Function TickedRows() As Long
     Dim x As Object
@@ -210,7 +211,7 @@ Private Function SelInTable() As Boolean
 End Function
 
 ' Fills the boxes the person has not changed.
-Public Sub SKW_FsFill()
+Public Function SKW_FsFill()        ' a function, so Word and the menu do not list it as a macro
     Dim p As Variant, v As String
     For Each p In Split(PROPS, "|")
         If Not mOwn(p) Then
@@ -218,7 +219,7 @@ Public Sub SKW_FsFill()
             If Len(v) > 0 Then mVal(p) = Split(v, "|")(0) Else mVal(p) = ""
         End If
     Next
-End Sub
+End Function
 
 Public Function SKW_FsBox(ByVal prop As String) As String
     SKW_FsBox = mVal(prop)
@@ -447,10 +448,10 @@ Private Function TablesLacking() As Collection
 End Function
 
 ' Counts again; SKW_FsHead tells it.
-Public Sub SKW_FsCount()
+Public Function SKW_FsCount()        ' a function, so Word and the menu do not list it as a macro
     Dim s As Object
     mCount = 0: mHandCount = 0: mA = -1
-    If Len(SKW_FsWrong()) > 0 Then Exit Sub
+    If Len(SKW_FsWrong()) > 0 Then Exit Function
     Select Case mWhat
         Case "styles", "tstyles"
             mCount = StylesLacking().Count
@@ -461,7 +462,7 @@ Public Sub SKW_FsCount()
             mA = s.Start: mB = s.End: mStory = s.StoryType
             mCount = Lacking(s.Range, False).Count
     End Select
-End Sub
+End Function
 
 Public Function SKW_FsWill() As Long
     SKW_FsWill = mCount + mHandCount
@@ -537,7 +538,7 @@ End Sub
 
 Private Sub SetStyle(ByVal st As Object)
     Dim v As Double, rule As Long
-    If mOn("font") Then st.Font.Name = mVal("font")
+    If mOn("font") Then If Not IsSymbolFont(st.Font.Name) Then st.Font.Name = mVal("font")
     If mOn("size") Then SKW_ValRead mVal("size"), v: st.Font.Size = v
     If mOn("lines") Then SKW_LinesRead mVal("lines"), rule, v: SKW_LinesSet st.ParagraphFormat, rule, v
 End Sub

@@ -337,7 +337,7 @@ Public Function SKW_FmHead() As String
     Else
         SKW_FmHead = Places(mFound.Count) & ": " & mWhat & "." & IIf(mFound.Count > MOST, " The first " & MOST & " are listed.", "")
     End If
-    If mMissed > 0 Then SKW_FmHead = SKW_FmHead & " " & Places(mMissed) & " more run through a field or a tracked change and are left out."
+    If mMissed > 0 Then SKW_FmHead = SKW_FmHead & " " & Places(mMissed) & IIf(mMissed = 1, " more runs through a field or a tracked change and is left out.", " more run through a field or a tracked change and are left out.")
 End Function
 
 ' One line each: "3|p. 12|the words around it".

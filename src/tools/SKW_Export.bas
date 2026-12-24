@@ -15,10 +15,10 @@ Public Const SKW_EX_KINDS As String = "comments=Comments in this document|change
 Private mDoc As Object             ' the document; Nothing when none is open
 Private mSrc As String             ' the name of the file read last
 
-Public Sub SKW_ExOpen()
+Public Function SKW_ExOpen()        ' a function, so Word and the menu do not list it as a macro
     Set mDoc = Nothing
     If Documents.Count > 0 Then Set mDoc = ActiveDocument
-End Sub
+End Function
 
 Private Function DocThere() As String
     Dim s As String
@@ -107,7 +107,7 @@ Public Function SKW_ExRead(ByVal kind As String, ByVal who As String, ByVal plac
         If Len(bad) > 0 Then Exit Function
         On Error GoTo Fail
     Else
-        Set p = SKP_Deck()
+        Set p = SKP_Deck.SKP_Deck()
         If p Is Nothing Then bad = SKP_Why(): Exit Function
         mSrc = p.Name
     End If

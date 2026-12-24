@@ -3386,6 +3386,38 @@ Private Sub NsAppend(ByVal p As String, ByVal nm As String, ByVal setName As Str
     xl.Quit
 End Sub
 
+' 1.65.0: the box that says the folder is being looked through closes after the look, when no tool had one open.
+Public Function TW_FindBox(ByVal folder As String) As String
+    Dim d As Object, s As String, prevE As String
+    SKW_Quiet = True
+    On Error GoTo Bad
+    prevE = SKW_EffortStdPath()
+    SKW_SetEffortStdPath ""
+    If Len(Dir$(folder, vbDirectory)) = 0 Then MkDir folder
+    If Len(Dir$(folder & "\Kestrel box.xlsx")) > 0 Then Kill folder & "\Kestrel box.xlsx"
+    s = "new: " & Left$(SKW_NewWorkbook(folder & "\Kestrel box.xlsx", "Effort Standards", "Kestrel"), 20)
+    Set d = Documents.Add
+    d.SaveAs2 FileName:=folder & "\Kestrel box.docx", FileFormat:=12, AddToRecentFiles:=False
+    d.Activate
+    SKW_ProgressDone
+    SKW_ProgressLine = ""
+    SKW_ProgressForce = True
+    s = s & " ## found=" & (Len(SKW_FindEffortStd(False)) > 0)
+    s = s & " ## box said=[" & SKW_ProgressLine & "] now=" & SKW_ProgressProbe()
+Done:
+    On Error Resume Next
+    SKW_ProgressForce = False
+    SKW_ProgressDone
+    d.Close SaveChanges:=0
+    SKW_SetEffortStdPath prevE
+    SKW_ForgetEffort
+    TW_FindBox = s
+    Exit Function
+Bad:
+    s = s & " ## ERROR " & Err.Number & " " & Err.Description
+    Resume Done
+End Function
+
 Public Function TW_NameSet(ByVal arg As String) As String
     Dim s As String, prev As String, prevE As String, stage As String, book As String, eb As String, rows As Collection, r As Object
     Dim nA As Long, nC As Long, nS As Long, d As Object, st As Object, v As Variant, i As Long, w As Collection
@@ -3414,7 +3446,13 @@ Public Function TW_NameSet(ByVal arg As String) As String
     s = s & " ## template: [" & SKW_BookWriteTo(book, "Templates", "Name", rows, False, nA, nC, nS) & "] added=" & nA
     SKW_SetStandardsPath book
     stage = "read"
+    SKW_ProgressDone
+    SKW_ProgressLine = ""
+    SKW_ProgressForce = True
     Set w = SKW_WbRows("Styles")
+    SKW_ProgressForce = False
+    s = s & " ## box said=[" & SKW_ProgressLine & "] now=" & SKW_ProgressProbe()
+    SKW_ProgressDone
     s = s & " ## rows=" & w.Count & " std=" & NsFont(w, "ZZ Body", "") & " pl=" & NsFont(w, "ZZ Body", "Page-limited RFP") & " rfp=" & NsFont(w, "ZZ Body", "RFP") & _
         " case=" & NsFont(w, "zz body", "PAGE-LIMITED rfp") & " only=" & NsFont(w, "ZZ Only", "") & " onlypl=" & NsFont(w, "ZZ Only", "Page-limited RFP") & " onlyrfp=" & NsFont(w, "ZZ Only", "RFP")
     stage = "set in use"
@@ -4766,7 +4804,8 @@ Public Function TW_TeWindow159() As String
     SKW_TwAgain
     SKW_TwTickKind "unit_space"
     SKW_TwTickKind "feet_inches"
-    s = s & " ## units: " & SKW_TwFix() & " text=" & Replace(Left$(d.Content.Text, 39), q, "in.")
+    s = s & " ## units: " & SKW_TwFix()                    ' on its own line: Word's text beside it is read before the fix
+    s = s & " text=" & Replace(Left$(d.Content.Text, 39), q, "in.")
     Unload frmSKWTechEdit
     d.Close SaveChanges:=0
     stage = "long"
@@ -5230,6 +5269,19 @@ Public Function TW_Wm165(ByVal part As String) As String
         d.Undo 1
         s = s & " ## undone=" & (d.Styles(wdStyleHeading1).Font.Name & "/" & d.Styles(wdStyleNormal).Font.Name = was)
         Unload frmSKWFontSpace
+        ' a style in a symbol font keeps it, and still takes the size
+        Set r = d.Styles.Add("Kestrel Marks", wdStyleTypeParagraph)
+        r.Font.Name = "Wingdings"
+        r.Font.Size = 9
+        d.Paragraphs(4).Style = r
+        SKW_FsOpen
+        Load frmSKWFontSpace
+        frmSKWFontSpace.TestPress "row:Kestrel Marks"
+        frmSKWFontSpace.TestPress "font:Courier New"
+        frmSKWFontSpace.TestPress "size:14"
+        s = s & " ## marks: " & frmSKWFontSpace.TestPress("change")
+        s = s & " ## symbol=" & r.Font.Name & " " & r.Font.Size
+        Unload frmSKWFontSpace
     Case "page"
         s = "open=" & SKW_PsOpen()
         Load frmSKWPageSet
@@ -5237,7 +5289,8 @@ Public Function TW_Wm165(ByVal part As String) As String
         was = CStr(d.PageSetup.LeftMargin)
         frmSKWPageSet.TestPress "on:3"
         s = s & " ## will: " & frmSKWPageSet.TestPress("box:3=0.8")
-        s = s & " ## did: " & frmSKWPageSet.TestPress("change") & " ## now=" & Format$(d.PageSetup.LeftMargin, "0.0")
+        s = s & " ## did: " & frmSKWPageSet.TestPress("change")
+        s = s & " ## now=" & Format$(d.PageSetup.LeftMargin, "0.0")
         d.Undo 1
         s = s & " ## undone=" & (CStr(d.PageSetup.LeftMargin) = was)
         d.Paragraphs(5).Range.Select
@@ -5254,10 +5307,13 @@ Public Function TW_Wm165(ByVal part As String) As String
         s = s & " ## brand: " & frmSKWFindMark.TestBrand()
         frmSKWFindMark.TestPress "text:kestrel"
         s = s & " ## found: " & frmSKWFindMark.TestPress("find")
-        s = s & " ## mark: " & frmSKWFindMark.TestPress("mark") & " ## lit=" & Lit165(d)
-        s = s & " ## select: " & frmSKWFindMark.TestPress("select")
+        s = s & " ## mark: " & frmSKWFindMark.TestPress("mark")
+        s = s & " ## lit=" & Lit165(d)
         d.Undo 1
         s = s & " ## undone=" & Lit165(d)
+        was = d.Content.Text
+        s = s & " ## select: " & frmSKWFindMark.TestPress("select")
+        s = s & " ## text same=" & (d.Content.Text = was)
         Unload frmSKWFindMark
     Case "clean"
         was = d.Content.Text
@@ -5267,7 +5323,8 @@ Public Function TW_Wm165(ByVal part As String) As String
         frmSKWCleanUp.TestPress "copy"
         frmSKWCleanUp.TestPress "kind:3"
         s = s & " ## will: " & frmSKWCleanUp.TestPress("kind:5")
-        s = s & " ## did: " & frmSKWCleanUp.TestPress("clean") & " ## now=" & Replace(d.Content.Text, vbCr, "/")
+        s = s & " ## did: " & frmSKWCleanUp.TestPress("clean")
+        s = s & " ## now=" & Replace(d.Content.Text, vbCr, "/")
         d.Undo 1
         s = s & " ## undone=" & (d.Content.Text = was)
         Unload frmSKWCleanUp
@@ -5312,7 +5369,8 @@ Public Function TW_Wm165(ByVal part As String) As String
         s = "open=" & SKW_LnOpen() & " ## was=" & Nums165(d)
         Load frmSKWListNum
         s = s & " ## brand: " & frmSKWListNum.TestBrand() & " ## will: " & frmSKWListNum.TestPress("heads")
-        s = s & " ## did: " & frmSKWListNum.TestPress("restart") & " ## now=" & Nums165(d)
+        s = s & " ## did: " & frmSKWListNum.TestPress("restart")
+        s = s & " ## now=" & Nums165(d)
         d.Undo 1
         s = s & " ## undone=" & Nums165(d)
         d.Range(d.Paragraphs(8).Range.Start + 5, d.Paragraphs(8).Range.Start + 5).Select
@@ -5647,7 +5705,8 @@ Public Function TW_Parts166(ByVal part As String) As String
     SKW_CapTestDir = p
     Set d = Documents.Add(Template:=SKW_TestParts)
     d.TrackRevisions = False
-    s = "on=" & SKW_OnTemplate(d, was) & was
+    s = "on=" & SKW_OnTemplate(d, was)               ' one step a line: VBA may read the right side of & first
+    s = s & was
     d.Content.Text = "Approach" & vbCr & "Some words here." & vbCr & "Second words here." & vbCr & "Staff" & vbCr & "Last words."
     d.Paragraphs(1).Style = d.Styles(wdStyleHeading1)
     d.Paragraphs(4).Style = d.Styles(wdStyleHeading1)
@@ -5658,7 +5717,8 @@ Public Function TW_Parts166(ByVal part As String) As String
         Load frmSKWParts
         s = s & " ## brand: " & frmSKWParts.TestBrand() & " ## list: " & frmSKWParts.TestPress("find:callout")
         frmSKWParts.TestPress "pick:0"
-        s = s & " ## did: " & frmSKWParts.TestPress("insert") & " ## now=" & Replace(d.Content.Text, vbCr, "/") & " ## mark=" & Marks166(d)
+        s = s & " ## did: " & frmSKWParts.TestPress("insert")
+        s = s & " ## now=" & Replace(d.Content.Text, vbCr, "/") & " ## mark=" & Marks166(d)
         d.Undo 1
         s = s & " ## undone=" & (d.Content.Text = was)
     Case "save"
@@ -5679,12 +5739,14 @@ Public Function TW_Parts166(ByVal part As String) As String
         was = d.Content.Text & d.Sections(1).Headers(1).Range.Text
         Load frmSKWParts
         s = s & " ## list: " & frmSKWParts.TestState()
-        s = s & " ## did: " & frmSKWParts.TestPress("all") & " ## now=" & Replace(d.Content.Text, vbCr, "/") & " ## header=" & Replace(d.Sections(1).Headers(1).Range.Text, vbCr, "/")
+        s = s & " ## did: " & frmSKWParts.TestPress("all")
+        s = s & " ## now=" & Replace(d.Content.Text, vbCr, "/") & " ## header=" & Replace(d.Sections(1).Headers(1).Range.Text, vbCr, "/")
         s = s & " ## left=" & SKW_PartsOld(d, p, i).Count
         d.Undo 1
         s = s & " ## undone=" & (d.Content.Text & d.Sections(1).Headers(1).Range.Text = was)
         d.AttachedTemplate = ThisDocument.FullName
-        s = s & " ## other: " & SKW_PartsUpdate(d, "_SKP_55555555_00000000") & " ## same=" & (d.Content.Text & d.Sections(1).Headers(1).Range.Text = was)
+        s = s & " ## other: " & SKW_PartsUpdate(d, "_SKP_55555555_00000000")
+        s = s & " ## same=" & (d.Content.Text & d.Sections(1).Headers(1).Range.Text = was)
     Case "table"
         Set t = d.Tables.Add(d.Paragraphs(5).Range, 3, 2)
         t.Cell(1, 1).Merge t.Cell(1, 2)
@@ -5713,14 +5775,16 @@ Public Function TW_Parts166(ByVal part As String) As String
         d.Paragraphs(5).Range.Text = "Table 9. Staff on hand by site and week"
         d.Paragraphs(5).Style = d.Styles(wdStyleCaption)
         was = d.Content.Text
-        s = s & " ## did: " & SKW_FixNumbers() & " ## caps=" & Caps166(d)
+        s = s & " ## did: " & SKW_FixNumbers()
+        s = s & " ## caps=" & Caps166(d)
         d.Activate
         d.Undo 1
         s = s & " ## undone=" & (d.Content.Text = was)
         SKW_FixNumbers
         d.Activate
         d.Range(0, 0).InsertBefore "Summary" & vbCr
-        s = s & " ## again: " & SKW_FixNumbers() & " ## moved=" & Caps166(d) & " ##"
+        s = s & " ## again: " & SKW_FixNumbers()
+        s = s & " ## moved=" & Caps166(d) & " ##"
     Case "memory"                                      ' 1.67.0 (RF-3)
         d.Paragraphs(2).Range.Text = "Table 9. Crew hours by site and week" & vbCr
         d.Paragraphs(2).Style = d.Styles(wdStyleCaption)

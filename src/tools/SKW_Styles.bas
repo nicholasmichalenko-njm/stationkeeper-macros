@@ -258,7 +258,7 @@ End Function
 Public Function SKW_NonAllowedStyleReport() As String
     Dim d As Object, msg As String, allowed As Collection, required As New Collection, prefix As String, r As Object
     Dim st As Object, story As Object, hits As Collection, n As Long, first As Object, rows As New Collection
-    Dim t As Object, tn As String, i As Long, intro As String, nBad As Long, nReq As Long, v As Variant, kind As String
+    Dim intro As String, nBad As Long, nReq As Long, v As Variant, kind As String
     Set SKW_LastReport = Nothing
     msg = SKW_Begin("Non-allowed style report", False)
     If Len(msg) > 0 Then SKW_NonAllowedStyleReport = msg: Exit Function
