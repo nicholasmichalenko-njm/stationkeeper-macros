@@ -5576,9 +5576,12 @@ Public Function TW_Range167(ByVal part As String) As String
         Selection.InsertCaption Label:="Table", Title:=". New first"
         If d.Paragraphs(1).Range.Text Like "*Table 2*" Then d.Range(d.Paragraphs(1).Range.Start, d.Paragraphs(1).Range.Start).InsertParagraphBefore
         s = s & " ## old: " & frmSKWRefRange.TestPress("again")
-        s = s & " ## fixed: " & frmSKWRefRange.TestPress("fix") & " ## after="
+        s = s & " ## fixed: " & frmSKWRefRange.TestPress("fix")
+        frmSKWRefRange.TestPress "all"
+        frmSKWRefRange.TestPress "row:" & Row168("Appendix A" & vbTab)
+        s = s & " ## app: " & frmSKWRefRange.TestPress("do") & " ## after="
         For i = 1 To d.Paragraphs.Count
-            If d.Paragraphs(i).Range.Text Like "Read *" Or d.Paragraphs(i).Range.Text Like "The hours *" Then s = s & Line167(d, i)
+            If d.Paragraphs(i).Range.Text Like "Read *" Or d.Paragraphs(i).Range.Text Like "The hours *" Or d.Paragraphs(i).Range.Text Like "See *" Then s = s & Line167(d, i)
         Next
         Unload frmSKWRefRange
     Case "fix", "half"

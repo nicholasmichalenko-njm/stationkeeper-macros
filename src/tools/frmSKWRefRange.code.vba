@@ -275,7 +275,7 @@ Private Sub btnDo_Click()
     n = RefNow()
     If SKW_RlCan(n) = "link" Then
         Did SKW_RlLink(n)
-    ElseIf n > 0 Then
+    ElseIf SKW_RlCan(n) = "point" Then
         mPointing = n
         ShowView "point"
         lblStatus.Caption = "Pick what " & SKW_Excerpt(lstRefs.List(lstRefs.ListIndex, 0), 60) & " should point to."
