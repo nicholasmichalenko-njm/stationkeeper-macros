@@ -1,0 +1,234 @@
+' =====================================================================
+' Stationkeeper Tools: the Technical Edit window (1.59.0, TW-2 of claude/stationkeeper-technical-editing-direction.md)
+' It stays open beside the document. The upper list has one line for each kind of edit, with how many were found, fixed
+' and left; kinds with something to do come first, and By Hand comes last. Picking a line lists its places below, each
+' with its page, the words around it, its fix and a tick; Show takes the document there. Nothing is ticked at the start.
+' The work is in SKW_TeWindow; the controls are built in code, so this form needs no designer.
+' =====================================================================
+Option Explicit
+
+Private WithEvents lstKinds As MSForms.ListBox
+Private WithEvents lstItems As MSForms.ListBox
+Private WithEvents btnTick As MSForms.CommandButton
+Private WithEvents btnShow As MSForms.CommandButton
+Private WithEvents btnAgain As MSForms.CommandButton
+Private WithEvents btnFix As MSForms.CommandButton
+Private WithEvents btnClose As MSForms.CommandButton
+Private lblList As MSForms.Label
+Private lblStatus As MSForms.Label
+Private lblNotes As MSForms.Label
+Private mOpen As String               ' the kind open in the lower list
+Private mBusy As Boolean
+
+Private Function AddCtl(ByVal progId As String, ByVal nm As String, ByVal l As Single, ByVal t As Single, _
+                        ByVal w As Single, ByVal h As Single) As Object
+    Dim c As Object
+    Set c = Me.Controls.Add(progId, nm, True)
+    c.Left = l: c.Top = t: c.Width = w: c.Height = h
+    On Error Resume Next
+    c.Font.Name = "Segoe UI"
+    c.Font.Size = 9
+    Set AddCtl = c
+End Function
+
+Private Function AddLabel(ByVal nm As String, ByVal cap As String, ByVal l As Single, ByVal t As Single, ByVal w As Single, ByVal h As Single) As MSForms.Label
+    Dim c As MSForms.Label
+    Set c = AddCtl("Forms.Label.1", nm, l, t, w, h)
+    c.Caption = cap
+    c.BackStyle = 0
+    c.WordWrap = True
+    Set AddLabel = c
+End Function
+
+Private Function AddBtn(ByVal nm As String, ByVal cap As String, ByVal l As Single, ByVal t As Single, ByVal w As Single, ByVal tip As String) As MSForms.CommandButton
+    Dim c As MSForms.CommandButton
+    Set c = AddCtl("Forms.CommandButton.1", nm, l, t, w, 24)
+    c.Caption = SKW_Title(cap)
+    c.ControlTipText = tip
+    Set AddBtn = c
+End Function
+
+Private Sub UserForm_Initialize()
+    Dim c As MSForms.Label
+    mBusy = True
+    Me.Caption = "Technical Edit"
+    Me.Width = 560
+    Me.Height = 540
+    Me.BackColor = &HFFFFFF
+    Set c = AddLabel("lblK", "Kind of edit", 14, 8, 300, 14): c.Font.Bold = True
+    Set c = AddLabel("lblF", "Found", 350, 8, 50, 14): c.Font.Bold = True
+    Set c = AddLabel("lblX", "Fixed", 408, 8, 50, 14): c.Font.Bold = True
+    Set c = AddLabel("lblL", "Left", 466, 8, 50, 14): c.Font.Bold = True
+    Set lstKinds = AddCtl("Forms.ListBox.1", "lstKinds", 10, 24, 524, 170)
+    lstKinds.ColumnCount = 5
+    lstKinds.ColumnWidths = "0 pt;336 pt;58 pt;58 pt;50 pt"
+    Set lblList = AddLabel("lblList", "", 10, 200, 524, 14)
+    lblList.Font.Bold = True
+    Set lstItems = AddCtl("Forms.ListBox.1", "lstItems", 10, 216, 524, 150)
+    lstItems.ColumnCount = 3
+    lstItems.ColumnWidths = "0 pt;34 pt;620 pt"
+    lstItems.ListStyle = fmListStyleOption
+    lstItems.MultiSelect = fmMultiSelectMulti
+    Set btnTick = AddBtn("btnTick", "Tick all", 10, 372, 70, "Ticks every place of this kind, or clears them when all are ticked")
+    Set btnShow = AddBtn("btnShow", "Show", 86, 372, 64, "Takes the document to the highlighted place; this window stays open")
+    Set lblStatus = AddLabel("lblStatus", "", 160, 372, 374, 38)
+    Set lblNotes = AddLabel("lblNotes", "", 10, 414, 524, 38)
+    Set btnAgain = AddBtn("btnAgain", "Check again", 300, 456, 90, "Reads the document again, after changes made by hand")
+    Set btnFix = AddBtn("btnFix", "Fix", 396, 456, 64, "Makes the ticked changes: words as tracked changes with a comment, marks as plain edits")
+    Set btnClose = AddBtn("btnClose", "Close", 470, 456, 64, "")
+    btnClose.Cancel = True
+    frmSKWBrand.Dress Me, "Technical Edit", "Stationkeeper Tools   |   one Ctrl+Z puts a fix back   |   " & SKW_VERSION, "btnFix"
+    mBusy = False
+End Sub
+
+Private Sub UserForm_Activate()
+    On Error Resume Next
+    frmSKWBrand.SetIcon Me
+End Sub
+
+' The list was made again (the window opened, Fix or Check Again): msg goes on the status line.
+Public Sub Reload(ByVal msg As String)
+    FillKinds
+    FillItems
+    lblNotes.Caption = SKW_TwNotes()
+    lblStatus.Caption = msg
+End Sub
+
+Private Sub FillKinds()
+    Dim a As Variant, b As Variant, n As Long, at As Long, hand As Boolean
+    mBusy = True
+    at = -1
+    lstKinds.Clear
+    For Each a In Split(SKW_TwKinds(), vbLf)
+        If Len(a) > 0 Then
+            b = Split(a, "|")
+            If b(5) = "1" And Not hand Then
+                hand = True
+                lstKinds.AddItem ""
+                lstKinds.List(n, 1) = "By Hand"
+                n = n + 1
+            End If
+            lstKinds.AddItem b(0)
+            lstKinds.List(n, 1) = IIf(hand, "    ", "") & b(1)
+            lstKinds.List(n, 2) = b(2)
+            lstKinds.List(n, 3) = b(3)
+            lstKinds.List(n, 4) = b(4)
+            If b(0) = mOpen Then at = n
+            n = n + 1
+        End If
+    Next
+    If at < 0 And n > 0 Then at = 0
+    mOpen = ""
+    If at >= 0 Then
+        mOpen = lstKinds.List(at, 0)
+        lstKinds.ListIndex = at
+    End If
+    mBusy = False
+End Sub
+
+Private Sub FillItems()
+    Dim a As Variant, b As Variant, n As Long, hand As Boolean
+    mBusy = True
+    hand = Right$(mOpen, 1) = "#"
+    lstItems.Clear
+    lstItems.ListStyle = IIf(hand, fmListStylePlain, fmListStyleOption)
+    lstItems.MultiSelect = IIf(hand, fmMultiSelectSingle, fmMultiSelectMulti)
+    lblList.Caption = SKW_TwHead(mOpen)
+    For Each a In Split(SKW_TwItems(mOpen), vbLf)
+        If Len(a) > 0 Then
+            b = Split(a, "|")
+            lstItems.AddItem b(0)
+            lstItems.List(n, 1) = b(1)
+            lstItems.List(n, 2) = b(2)
+            If Not hand Then lstItems.Selected(n) = (b(3) = "1")
+            n = n + 1
+        End If
+    Next
+    btnTick.Enabled = n > 0 And Not hand
+    btnShow.Enabled = n > 0
+    mBusy = False
+    Ticked
+End Sub
+
+Private Sub Ticked()
+    Dim n As Long
+    n = SKW_TwTicked()
+    btnFix.Enabled = n > 0
+    If n > 0 Then lblStatus.Caption = n & " ticked in all. Press Fix."
+End Sub
+
+Private Sub lstKinds_Click()
+    If mBusy Or lstKinds.ListIndex < 0 Then Exit Sub
+    mOpen = lstKinds.List(lstKinds.ListIndex, 0)
+    lblStatus.Caption = ""
+    FillItems
+End Sub
+
+' A place's own tick.
+Private Sub lstItems_Change()
+    Dim i As Long
+    If mBusy Or Right$(mOpen, 1) = "#" Then Exit Sub
+    For i = 0 To lstItems.ListCount - 1
+        SKW_TwTick CLng(lstItems.List(i, 0)), lstItems.Selected(i)
+    Next
+    lblStatus.Caption = ""
+    Ticked
+End Sub
+
+Private Sub btnTick_Click()
+    SKW_TwTickKind mOpen
+    lblStatus.Caption = ""
+    FillItems
+End Sub
+
+Private Sub btnShow_Click()
+    If lstItems.ListIndex < 0 Then lblStatus.Caption = "Pick a place first.": Exit Sub
+    lblStatus.Caption = SKW_TwShow(CLng(lstItems.List(lstItems.ListIndex, 0)))
+End Sub
+
+Private Sub btnAgain_Click()
+    Reload SKW_TwAgain()
+End Sub
+
+Private Sub btnFix_Click()
+    Reload SKW_TwFix()
+End Sub
+
+Private Sub btnClose_Click()
+    Unload Me
+End Sub
+
+' ---- for the tests ----
+Public Function TestState() As String
+    Dim i As Long, s As String
+    s = "kinds="
+    For i = 0 To lstKinds.ListCount - 1
+        s = s & "[" & Trim$(lstKinds.List(i, 1)) & " " & lstKinds.List(i, 2) & "/" & lstKinds.List(i, 3) & "/" & lstKinds.List(i, 4) & "]"
+    Next
+    s = s & " | open=" & lblList.Caption & " rows="
+    For i = 0 To lstItems.ListCount - 1
+        s = s & "[" & lstItems.List(i, 1) & " / " & lstItems.List(i, 2) & " = " & lstItems.Selected(i) & "]"
+    Next
+    TestState = s & " | fix=" & btnFix.Enabled & " | tick=" & btnTick.Enabled & " | status=" & lblStatus.Caption & " | notes=" & lblNotes.Caption
+End Function
+
+' what: "open:N" (line N of the kinds, from 0), "row:N" (place N's tick, from 0), "show:N", "tick" (Tick All), "again", "fix".
+Public Function TestPress(ByVal what As String) As String
+    Dim n As Long
+    If InStr(what, ":") > 0 Then n = CLng(Split(what, ":")(1))
+    Select Case Split(what, ":")(0)
+        Case "open": lstKinds.ListIndex = n
+        Case "row": lstItems.Selected(n) = Not lstItems.Selected(n)
+        Case "show"
+            lstItems.ListIndex = n
+            btnShow_Click
+        Case "tick": btnTick_Click
+        Case "again": btnAgain_Click
+        Case "fix": btnFix_Click
+    End Select
+    TestPress = TestState()
+End Function
+
+Public Function TestBrand() As String
+    TestBrand = frmSKWBrand.Probe(Me) & " modeless"
+End Function

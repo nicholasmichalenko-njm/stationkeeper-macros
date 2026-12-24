@@ -410,6 +410,10 @@ Public Function T_SkPublish(ByVal arg As String) As String
         ' 1.53.0: "tfc" publishes a unit's power written with a caret (in\u00b3 never in^3; m\u00b2 never m^2).
         If a(4) = "tfc" Then rules = rules & ", ""right_forms"": [{""write"": ""in\u00b3"", ""never"": ""in^3"", ""kind"": ""Term""}, " & _
             "{""write"": ""m\u00b2"", ""never"": ""m^2"", ""kind"": ""Term""}]"
+        ' 1.59.0 (TW-1): "tw" adds the quotes rule as Stationkeeper 4.339.0 writes it, and data rates off.
+        If a(4) = "tw" Then rules = rules & ", ""proper_nouns"": [{""word"": ""Kestrel"", ""source"": ""Acronym meaning""}], " & _
+            """rules"": [{""id"": ""quotes"", ""tab"": ""Writing"", ""group"": ""Punctuation"", ""rule"": ""Quotation marks and apostrophes"", ""value"": ""Smart"", ""kind"": ""Our choice"", ""on"": ""Yes"", ""source"": ""Chicago 6.117"", ""chicago"": ""6.117"", ""kept by"": ""Word: Technical Edit""}, " & _
+            "{""id"": ""data_rate"", ""tab"": ""Writing"", ""group"": ""Units"", ""rule"": ""Data rates"", ""value"": ""Mbps"", ""kind"": ""Our choice"", ""on"": ""No"", ""source"": ""Ours"", ""chicago"": """", ""kept by"": ""Word: Fix Dashes and Numbers""}]"
         ' 1.56.0 (PL-2, PL-3): "pl" publishes the page limits, sizes and budgets as Stationkeeper 4.301.0 writes them.
         If a(4) = "pl" Then rules = rules & ", ""page_limits"": [{""heading"": ""Volume I"", ""max_pages"": 3, ""leaves_out"": ""cover, toc"", ""foldout"": 1, ""counted_from"": ""Submission Check""}], " & _
             """page_fit"": [{""item"": ""body font"", ""label"": ""Body text font"", ""unit"": ""font"", ""least"": """", ""says"": """", ""where"": """", ""tight"": """", ""to"": """"}, " & _

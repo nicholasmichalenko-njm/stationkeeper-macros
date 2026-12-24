@@ -19,23 +19,44 @@ End Sub
 ' ---------------------------------------------------------------------
 Public Function SKW_TypographySweep() As String
     Dim d As Object, msg As String, rows As New Collection, rules As Variant, ru As Variant, r As Object, n As Long, x As Object
-    Dim summary As String, story As Object
+    Dim summary As String, story As Object, it As Object, per As Object, nm As String, fnd As String, k As Variant
+    Set per = CreateObject("Scripting.Dictionary")
     Set SKW_LastReport = Nothing
     msg = SKW_Begin("Typography sweep", False)
     If Len(msg) > 0 Then SKW_TypographySweep = msg: Exit Function
     Set d = ActiveDocument
-    ' find text, wildcards, name, finding
+    ' find text, wildcards, name, finding, True when the scan above reads it in the body and notes (so: text boxes only)
     rules = Array( _
-        Array("[! ]  [! ]", True, "Double space", "Two spaces between words"), _
-        Array(" [,.;:\?\!\)]", True, "Space before punctuation", "A space before punctuation"), _
-        Array("""", False, "Straight quote", "Straight double quote (use curly quotes)"), _
-        Array("--", False, "Double hyphen", "Two hyphens (use an en or em dash)"), _
-        Array(" - ", False, "Spaced hyphen", "A hyphen with spaces (use an en dash)"), _
-        Array("...", False, "Three dots", "Three dots (use an ellipsis)"), _
-        Array("[ ]{1,}^13", True, "Space at paragraph end", "Space before the paragraph mark"))
+        Array("[! ]  [! ]", True, "Double space", "Two or more spaces between words", True), _
+        Array("""", False, "Straight quote", "Straight double quote (use curly quotes)", True), _
+        Array(" [,.;:\?\!\)]", True, "Space before punctuation", "A space before punctuation", False), _
+        Array("--", False, "Double hyphen", "Two hyphens (use an en or em dash)", False), _
+        Array(" - ", False, "Spaced hyphen", "A hyphen with spaces (use an en dash)", False), _
+        Array("...", False, "Three dots", "Three dots (use an ellipsis)", False), _
+        Array("[ ]{1,}^13", True, "Space at paragraph end", "Space before the paragraph mark", False))
+    ' 1.59.0: double spaces and quotation marks from the Technical Edit window's own scan, so the two agree. A space before
+    ' punctuation stays the sweep's own: it also lists one with no space after ("here ,and"), which the window leaves alone
+    For Each it In SKW_TtScan(d, "spaces|quotes")
+        Set r = StoryOf(d, it("st"))
+        r.SetRange it("at"), it("at") + Len(it("raw"))
+        Select Case it("rule")
+            Case "spaces": nm = "Double space": fnd = "Two or more spaces between words"
+            Case Else
+                nm = IIf(AscW(it("raw")) = 34 Or AscW(it("raw")) = 39, "Straight quote", "Quotation mark")
+                fnd = "A quotation mark or apostrophe another way than Rules says (" & SKW_TeRuleValue("quotes", "Smart") & ")"
+        End Select
+        per(nm) = per(nm) + 1
+        If per(nm) <= 500 Then
+            Set x = r.Duplicate
+            x.MoveStart wdCharacter, -25
+            x.MoveEnd wdCharacter, 25
+            rows.Add SKW_Row(nm, fnd, SKW_StoryName(it("st")), SKW_Page(r), Replace(x.Text, " ", ChrW(183)))
+        End If
+    Next
     For Each story In SKW_Stories(d)
         If story.StoryType = wdMainTextStory Or story.StoryType = wdFootnotesStory Or story.StoryType = wdEndnotesStory Or story.StoryType = wdTextFrameStory Then
             For Each ru In rules
+                If ru(4) And story.StoryType <> wdTextFrameStory Then GoTo NextRule
                 n = 0
                 For Each r In SKW_TextRanges(story, CStr(ru(0)), False, False, CBool(ru(1)), 500)
                     n = n + 1
@@ -44,15 +65,26 @@ Public Function SKW_TypographySweep() As String
                     x.MoveEnd wdCharacter, 25
                     rows.Add SKW_Row(ru(2), ru(3), SKW_StoryName(story.StoryType), SKW_Page(r), Replace(x.Text, " ", ChrW(183)))
                 Next
-                If n > 0 Then summary = summary & ru(2) & " " & n & IIf(n >= 500, "+", "") & ", "
+                If n > 0 Then per(ru(2)) = per(ru(2)) + n
+NextRule:
             Next
         End If
     Next
     SKW_Finish
+    For Each k In per.Keys
+        summary = summary & k & " " & per(k) & ", "
+    Next
     If Len(summary) = 0 Then summary = "Nothing found." Else summary = Left$(summary, Len(summary) - 2) & "."
     SKW_Report "Typography Sweep", summary & " In the Text column a middle dot stands for each space. Changes nothing.", _
         Array("Rule", "Finding", "Where", "Page", "Text"), rows
     SKW_TypographySweep = summary
+End Function
+
+Private Function StoryOf(ByVal d As Object, ByVal st As Long) As Object
+    Dim r As Object
+    For Each r In SKW_Stories(d)
+        If r.StoryType = st Then Set StoryOf = r.Duplicate: Exit Function
+    Next
 End Function
 
 Public Function SKW_LoadTeamDictionaries() As String

@@ -1,4 +1,4 @@
-STATIONKEEPER MACROS 1.58.0
+STATIONKEEPER MACROS 1.59.0
 A menu and a bookshelf for the macros in a Word template. It never edits your code.
 
 1. TRY IT ON A COPY OF YOUR TEMPLATE FIRST.
@@ -92,6 +92,20 @@ CAPTURES GO TO THE EFFORT ONLY (1.52.0)
    Technical Edit; the Lists category is gone. When you update a template,
    a Stationkeeper Tools row that still holds an older release's title or
    category takes the new one; rows an admin changed by hand stay.
+
+TECHNICAL EDIT WINDOW (1.59.0)
+   Goes with Stationkeeper 4.341.0. Under Technical Edit. One window for
+   the whole technical edit, open beside the document. A row for each kind
+   of edit says how many were found, fixed and left; pick a row to see its
+   places, each with its page and Show. Nothing is ticked at the start.
+   Tick and press Fix: words are tracked changes with a comment, marks are
+   plain edits, and one Ctrl+Z puts a fix back. New fixes: quotation marks
+   and apostrophes (smart or straight, as Rules says), feet and inches
+   (straight marks or words, as Rules says), extra spaces, spaces before punctuation, doubled words,
+   serial commas, numbers and 5kg. By Hand lists what no macro fixes, as
+   passive voice and long sentences, from the app's Copy Review of this
+   draft. The app shows what was fixed here; its next review decides what
+   is done. The separate tools are still in the menu.
 
 TEMPLATE SETS (1.58.0)
    Goes with Stationkeeper 4.335.0. There can be several Global template

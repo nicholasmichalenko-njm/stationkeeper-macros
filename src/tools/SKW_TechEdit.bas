@@ -309,7 +309,7 @@ End Function
 Public Function SKW_TeCapitals(ByVal d As Object) As Collection
     Dim out As New Collection, cand As New Collection, re As Object, p As Object, t As String, ms As Object, i As Long
     Dim w As String, pre As String, nxt As String, gapP As String, gapN As String, isName As Boolean, proper As Object, acr As Object
-    Dim capMid As Object, lowUse As Object, x As Object, isPart As Boolean, k As String, prevFirst As Boolean
+    Dim capMid As Object, lowUse As Object, x As Object, isPart As Boolean, k As String, prevFirst As Boolean, r As Object
     Set proper = SKW_TeProper()
     Set acr = SKW_AcronymList()
     Set capMid = CreateObject("Scripting.Dictionary")
@@ -317,8 +317,9 @@ Public Function SKW_TeCapitals(ByVal d As Object) As Collection
     Set re = CreateObject("VBScript.RegExp")
     re.Global = True
     re.Pattern = "[A-Za-z][A-Za-z']*"
+    SKW_TeStart d
     For Each p In d.Content.Paragraphs
-        t = p.Range.Text
+        t = SKW_TeParaText(p)
         If re.Test(t) Then
             Set ms = re.Execute(t)
             ' Lower-case uses anywhere in the body count against the "always capitalized" exemption.
@@ -356,8 +357,10 @@ Public Function SKW_TeCapitals(ByVal d As Object) As Collection
                             If proper.Exists(LCase$(w)) Then GoTo NextWord
                             If acr.Exists(w) Then GoTo NextWord
                             If Not Ordinary(w) Then GoTo NextWord
+                            Set r = p.Range.Duplicate
+                            If Not SKW_TeSpan(r, p.Range.Start, t, ms(i).FirstIndex, Len(w)) Then GoTo NextWord
                             Set x = CreateObject("Scripting.Dictionary")
-                            x("start") = p.Range.Start + ms(i).FirstIndex
+                            x("start") = r.Start
                             x("word") = w
                             x("part") = isPart
                             x("words") = Around(t, ms(i).FirstIndex, Len(w))
@@ -392,7 +395,7 @@ Private Function Around(ByVal t As String, ByVal at As Long, ByVal n As Long) As
 End Function
 
 ' One word made lower case as a tracked change with the rule's comment. d.TrackRevisions is on.
-Private Sub Lower(ByVal d As Object, ByVal st As Long, ByVal w As String)
+Public Sub SKW_TeLower(ByVal d As Object, ByVal st As Long, ByVal w As String)
     Dim r As Object
     Set r = d.Range(st, st + 1)
     r.Text = LCase$(Left$(w, 1))
@@ -433,7 +436,7 @@ Public Function SKW_FixCapitals(ByVal ask As Boolean) As String
     For i = hits.Count To 1 Step -1
         Set x = hits(i)
         If d.Range(x("start"), x("start") + Len(x("word"))).Text = x("word") Then
-            Lower d, x("start"), x("word")
+            SKW_TeLower d, x("start"), x("word")
             n = n + 1
         End If
     Next
@@ -483,7 +486,7 @@ Public Function SKW_MakeLowerCaseHere() As String
     n = 0
     For i = ms.Count - 1 To 0 Step -1
         If IsCapWord(ms(i).Value) Then
-            Lower d, r.Start + ms(i).FirstIndex, ms(i).Value
+            SKW_TeLower d, r.Start + ms(i).FirstIndex, ms(i).Value
             done = LCase$(ms(i).Value) & IIf(Len(done) > 0, ", ", "") & done
             n = n + 1
         End If
@@ -500,7 +503,7 @@ Fail:
     SKW_MakeLowerCaseHere = "Stopped: " & msg & ". Press Ctrl+Z to undo what was done."
 End Function
 
-Private Function TeQ(ByVal s As String) As String
+Public Function SKW_TeQ(ByVal s As String) As String
     Dim i As Long, c As String, o As String
     For i = 1 To Len(s)
         c = Mid$(s, i, 1)
@@ -511,14 +514,14 @@ Private Function TeQ(ByVal s As String) As String
             Case Else: o = o & c
         End Select
     Next
-    TeQ = """" & o & """"
+    SKW_TeQ = """" & o & """"
 End Function
 
-Private Function TeGet(ByVal o As Object, ByVal k As String) As String
+Public Function SKW_TeGet(ByVal o As Object, ByVal k As String) As String
     If TypeName(o) <> "Dictionary" Then Exit Function
     If Not o.Exists(k) Then Exit Function
     If IsObject(o(k)) Or IsNull(o(k)) Then Exit Function
-    TeGet = CStr(o(k))
+    SKW_TeGet = CStr(o(k))
 End Function
 
 Public Function SKW_AddAsProperNoun() As String
@@ -543,9 +546,9 @@ Public Function SKW_AddAsProperNoun() As String
         If TypeName(data("added")) = "Collection" Then
             For Each a In data("added")
                 If IsObject(a) Then
-                    If Len(TeGet(a, "word")) > 0 Then
-                        If StrComp(TeGet(a, "word"), w, vbTextCompare) = 0 Then seen = True
-                        s = s & IIf(first, ", ", "") & "{""word"": " & TeQ(TeGet(a, "word")) & ", ""document"": " & TeQ(TeGet(a, "document")) & ", ""at"": " & TeQ(TeGet(a, "at")) & "}"
+                    If Len(SKW_TeGet(a, "word")) > 0 Then
+                        If StrComp(SKW_TeGet(a, "word"), w, vbTextCompare) = 0 Then seen = True
+                        s = s & IIf(first, ", ", "") & "{""word"": " & SKW_TeQ(SKW_TeGet(a, "word")) & ", ""document"": " & SKW_TeQ(SKW_TeGet(a, "document")) & ", ""at"": " & SKW_TeQ(SKW_TeGet(a, "at")) & "}"
                         first = True
                     End If
                 End If
@@ -553,7 +556,7 @@ Public Function SKW_AddAsProperNoun() As String
         End If
     End If
     If Not seen Then
-        s = s & IIf(first, ", ", "") & "{""word"": " & TeQ(w) & ", ""document"": " & TeQ(ActiveDocument.Name) & ", ""at"": " & TeQ(Format$(Now, "yyyy-mm-dd hh:nn:ss")) & "}"
+        s = s & IIf(first, ", ", "") & "{""word"": " & SKW_TeQ(w) & ", ""document"": " & SKW_TeQ(ActiveDocument.Name) & ", ""at"": " & SKW_TeQ(Format$(Now, "yyyy-mm-dd hh:nn:ss")) & "}"
         s = s & "]}"
         SKW_WriteUtf8 p, s
     End If

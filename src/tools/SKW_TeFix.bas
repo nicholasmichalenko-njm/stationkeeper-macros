@@ -97,16 +97,16 @@ End Function
 ' Reading
 ' ---------------------------------------------------------------------
 Private Function Rx(ByVal pat As String, Optional ByVal ic As Boolean = False) As Object
-    Dim r As Object
-    Set r = CreateObject("VBScript.RegExp")
-    r.Global = True
-    r.ignoreCase = ic
-    r.Pattern = pat
-    Set Rx = r
+    Set Rx = SKW_TeRx(pat, ic)
 End Function
 
 Private Function Hits(ByVal pat As String, ByVal t As String, Optional ByVal ic As Boolean = False) As Long
     Hits = Rx(pat, ic).Execute(t).Count
+End Function
+
+' True when the words right before a number make it an identifier (FAR 52, Form 254), not a count.
+Public Function SKW_TeIdent(ByVal before As String) As Boolean
+    SKW_TeIdent = Hits(IDENT, Right$(before, 16)) > 0 Or Hits("\d\.\d+\.\s*$", Right$(before, 16)) > 0
 End Function
 
 Private Function OneLine(ByVal s As String) As String
@@ -125,9 +125,24 @@ Private Function Cap(ByVal w As String) As String
     Cap = UCase$(Left$(w, 1)) & Mid$(w, 2)
 End Function
 
+' The group of a rule in this window.
+Private Function GroupOf(ByVal rule As String) As String
+    Select Case rule
+        Case "dash_break": GroupOf = "dash"
+        Case "range_from", "range_dash": GroupOf = "range"
+        Case "eg_comma", "quote_punct", "us_form": GroupOf = "punct"
+        Case "prefix_closed": GroupOf = "pref"
+        Case "ly_hyphen", "compound_mod": GroupOf = "comp"
+        Case "unit_symbol": GroupOf = "usym"
+        Case "unit_numeral": GroupOf = "unum"
+        Case "data_rate": GroupOf = "rate"
+        Case "unit_power": GroupOf = "upow"
+    End Select
+End Function
+
 ' One change: the text at (story, base + at, n) becomes fix. Skipped when any of its characters is in an item already or
 ' the document's text there is not what was read.
-Private Sub AddFix(ByVal grp As String, ByVal sIdx As Long, ByVal base As Long, ByVal t As String, ByVal at As Long, _
+Private Sub AddFix(ByVal rule As String, ByVal sIdx As Long, ByVal base As Long, ByVal t As String, ByVal at As Long, _
                    ByVal n As Long, ByVal fixTo As String, Optional ByVal note As String = "", Optional ByVal supFrom As Long = -1)
     Dim i As Long, r As Object, x As Object, span As String
     If n <= 0 Then Exit Sub
@@ -137,21 +152,20 @@ Private Sub AddFix(ByVal grp As String, ByVal sIdx As Long, ByVal base As Long, 
         If mClaimed.Exists(sIdx & "|" & (base + at + i)) Then Exit Sub
     Next
     Set r = mStories(sIdx).Duplicate
-    On Error Resume Next
-    r.SetRange base + at, base + at + n
-    If r.Text <> span Then Exit Sub
-    On Error GoTo 0
+    If Not SKW_TeSpan(r, base, t, at, n) Then Exit Sub
     For i = 0 To n - 1
         mClaimed(sIdx & "|" & (base + at + i)) = 1
     Next
     Set x = CreateObject("Scripting.Dictionary")
     x("key") = "f" & (mItems.Count + 1)
-    x("grp") = grp
+    x("grp") = GroupOf(rule)
+    x("rule") = rule                   ' 1.59.0: the app's name for the rule (the Technical Edit window counts by it)
+    x("st") = r.StoryType
     x("text") = OneLine(span)
     x("raw") = span
     x("fix") = fixTo
     x("words") = Around(t, at, n) & "  ->  " & OneLine(fixTo) & IIf(Len(note) > 0, "  (" & note & ")", "")
-    x("story") = sIdx: x("at") = base + at
+    x("story") = sIdx: x("at") = r.Start
     x("page") = ""
     x("ticked") = False
     x("sup") = supFrom                 ' 1.54.0: the fix's characters from here on are set superscript
@@ -201,7 +215,7 @@ Private Sub Dashes(ByVal sIdx As Long, ByVal base As Long, ByVal t As String, By
     End If
     If UCase$(t) = t Then Exit Sub                       ' a line in capitals: a title's separator is left
     For Each m In Rx(pat).Execute(t)
-        AddFix "dash", sIdx, base, t, m.FirstIndex + 1, Len(m.SubMatches(1)), want
+        AddFix "dash_break", sIdx, base, t, m.FirstIndex + 1, Len(m.SubMatches(1)), want
     Next
 End Sub
 
@@ -211,7 +225,7 @@ Private Sub Ranges(ByVal sIdx As Long, ByVal base As Long, ByVal t As String, By
     If doFrom Then
         For Each m In Rx("\b(from|between)(\s+)(\d+(?:\.\d+)?)(\s*[-" & en & em & "]\s*)(\d+(?:\.\d+)?)(?![\w\-])", True).Execute(t)
             a = m.FirstIndex + Len(m.SubMatches(0)) + Len(m.SubMatches(1))
-            AddFix "range", sIdx, base, t, a, Len(m.SubMatches(2)) + Len(m.SubMatches(3)) + Len(m.SubMatches(4)), _
+            AddFix "range_from", sIdx, base, t, a, Len(m.SubMatches(2)) + Len(m.SubMatches(3)) + Len(m.SubMatches(4)), _
                 m.SubMatches(2) & IIf(LCase$(m.SubMatches(0)) = "from", " to ", " and ") & m.SubMatches(4)
         Next
     End If
@@ -225,22 +239,30 @@ Private Sub Ranges(ByVal sIdx As Long, ByVal base As Long, ByVal t As String, By
            Hits("\b(?:from|between)\s*$", before, True) = 0 Then
             sure = (Hits("^(?:1[5-9]|20)\d\d$", m.SubMatches(1)) > 0 And Hits("^(?:1[5-9]|20)\d\d$", m.SubMatches(2)) > 0) Or _
                    Hits(UNITS_AFTER, Mid$(t, a + Len(hit) + 1)) > 0 Or Hits(RANGE_BEFORE, Left$(t, a), True) > 0
-            AddFix "range", sIdx, base, t, a, Len(hit), m.SubMatches(1) & en & m.SubMatches(2), IIf(sure, "", "check it is a range, not a code")
+            AddFix "range_dash", sIdx, base, t, a, Len(hit), m.SubMatches(1) & en & m.SubMatches(2), IIf(sure, "", "check it is a range, not a code")
         End If
     Next
 End Sub
 
-Private Sub Punct(ByVal sIdx As Long, ByVal base As Long, ByVal t As String, ByVal usMinor As String)
+' The quotation mark a period or comma moves inside of, as the quotes rule has it (1.59.0): one edit makes both right.
+Private Function Closing(ByVal q As String, ByVal quoteWay As String) As String
+    Closing = q
+    If quoteWay = "Smart" Then Closing = ChrW(8221)
+    If quoteWay = "Straight" Then Closing = """"
+End Function
+
+Private Sub Punct(ByVal sIdx As Long, ByVal base As Long, ByVal t As String, ByVal usMinor As String, _
+                  ByVal doEg As Boolean, ByVal doQuote As Boolean, ByVal quoteWay As String)
     Dim m As Object, nb As String, rq As String, a As Long, rest As String, nx As Object, fixTo As String
     nb = ChrW(160): rq = ChrW(8221)
-    If SKW_TeRuleOn("eg_comma") Then
+    If doEg Then
         For Each m In Rx("\b(e\.g\.|i\.e\.)(?=[ " & nb & "]+[\w(" & ChrW(8220) & """])", True).Execute(t)
-            AddFix "punct", sIdx, base, t, m.FirstIndex, Len(m.Value), m.Value & ","
+            AddFix "eg_comma", sIdx, base, t, m.FirstIndex, Len(m.Value), m.Value & ","
         Next
     End If
-    If SKW_TeRuleOn("quote_punct") Then
+    If doQuote Then
         For Each m In Rx("([A-Za-z.!?%)])([" & rq & """])([.,])").Execute(t)       ' after a numeral, 12" is an inch mark
-            AddFix "punct", sIdx, base, t, m.FirstIndex + 1, 2, m.SubMatches(2) & m.SubMatches(1)
+            AddFix "quote_punct", sIdx, base, t, m.FirstIndex + 1, 2, m.SubMatches(2) & Closing(m.SubMatches(1), quoteWay)
         Next
     End If
     If Len(usMinor) = 0 Or UCase$(t) = t Then Exit Sub
@@ -256,12 +278,12 @@ Private Sub Punct(ByVal sIdx As Long, ByVal base As Long, ByVal t As String, ByV
                     If InStr(STARTERS, "|" & LCase$(nx(0).SubMatches(0)) & "|") > 0 Then fixTo = "US."
                 End If
             End If
-            AddFix "punct", sIdx, base, t, m.FirstIndex, Len(m.Value), fixTo
+            AddFix "us_form", sIdx, base, t, m.FirstIndex, Len(m.Value), fixTo
         Next
     Else
         For Each m In Rx("(^|[^\w.])US(?![\w.])").Execute(t)
             a = m.FirstIndex + Len(m.SubMatches(0))
-            AddFix "punct", sIdx, base, t, a, 2, "U.S."
+            AddFix "us_form", sIdx, base, t, a, 2, "U.S."
         Next
     End If
 End Sub
@@ -279,7 +301,7 @@ Private Sub ClosePrefixes(ByVal sIdx As Long, ByVal base As Long, ByVal t As Str
     If way = "Hyphenated" Then
         For Each m In Rx("\b(" & PrefixAlt(HYPHEN_MODE) & ")([a-z]{4,})\b").Execute(t)
             If Not mKept.Exists(LCase$(m.Value)) And Known(m.SubMatches(1)) Then
-                AddFix "pref", sIdx, base, t, m.FirstIndex, Len(m.Value), m.SubMatches(0) & "-" & m.SubMatches(1)
+                AddFix "prefix_closed", sIdx, base, t, m.FirstIndex, Len(m.Value), m.SubMatches(0) & "-" & m.SubMatches(1)
             End If
         Next
         Exit Sub
@@ -291,7 +313,7 @@ Private Sub ClosePrefixes(ByVal sIdx As Long, ByVal base As Long, ByVal t As Str
         If mKept.Exists(LCase$(hit)) Then GoTo NextOne
         If (Right$(LCase$(pre), 1) = "a" Or Right$(LCase$(pre), 1) = "i") And Left$(rest, 1) = Right$(LCase$(pre), 1) Then GoTo NextOne
         If InStr(OTHER_WORD, "|" & LCase$(hit) & "|") > 0 Then GoTo NextOne       ' closed, it is another word: the app asks
-        If Known(pre & rest) Then AddFix "pref", sIdx, base, t, a, Len(hit), pre & rest
+        If Known(pre & rest) Then AddFix "prefix_closed", sIdx, base, t, a, Len(hit), pre & rest
 NextOne:
     Next
 End Sub
@@ -301,7 +323,7 @@ Private Sub HyphenCompounds(ByVal sIdx As Long, ByVal base As Long, ByVal t As S
     If doLy Then
         For Each m In Rx("\b([A-Za-z]{2,}ly)-([a-z]{2,})\b").Execute(t)
             If InStr(NOT_LY, "|" & LCase$(m.SubMatches(0)) & "|") = 0 And Not mKept.Exists(LCase$(m.Value)) Then
-                AddFix "comp", sIdx, base, t, m.FirstIndex, Len(m.Value), m.SubMatches(0) & " " & m.SubMatches(1)
+                AddFix "ly_hyphen", sIdx, base, t, m.FirstIndex, Len(m.Value), m.SubMatches(0) & " " & m.SubMatches(1)
             End If
         Next
     End If
@@ -310,13 +332,13 @@ Private Sub HyphenCompounds(ByVal sIdx As Long, ByVal base As Long, ByVal t As S
         If mKept.Exists(Replace(c, " ", "-")) Or mKept.Exists(CStr(c)) Then GoTo NextC
         For Each m In Rx("(^|[^\w\-])(" & Replace(c, " ", "-") & ")(?![\w\-])(?=\s*(?:[.,;:!?)]|$))", True).Execute(t)
             a = m.FirstIndex + Len(m.SubMatches(0))
-            AddFix "comp", sIdx, base, t, a, Len(m.SubMatches(1)), Replace(m.SubMatches(1), "-", " "), "open after its noun"
+            AddFix "compound_mod", sIdx, base, t, a, Len(m.SubMatches(1)), Replace(m.SubMatches(1), "-", " "), "open after its noun"
         Next
         For Each m In Rx("(^|[^\w\-])(" & Replace(c, " ", "\s+") & ")\s+([a-z][a-z]+)", True).Execute(t)
             nxt = LCase$(m.SubMatches(2))
             If InStr(NOT_NOUN, "|" & nxt & "|") = 0 And Right$(nxt, 2) <> "ly" Then
                 a = m.FirstIndex + Len(m.SubMatches(0))
-                AddFix "comp", sIdx, base, t, a, Len(m.SubMatches(1)), Rx("\s+").Replace(m.SubMatches(1), "-"), "before its noun: " & nxt
+                AddFix "compound_mod", sIdx, base, t, a, Len(m.SubMatches(1)), Rx("\s+").Replace(m.SubMatches(1), "-"), "before its noun: " & nxt
             End If
         Next
 NextC:
@@ -388,27 +410,27 @@ Private Sub Units(ByVal sIdx As Long, ByVal base As Long, ByVal t As String, ByV
             If Len(want) > 0 And UCase$(tok) = tok And InStr(CAPS_SYMBOLS, "|" & tok & "|") = 0 Then want = "": tok = ""
             If Len(tok) = 0 Then
             ElseIf Len(want) > 0 And tok <> want Then
-                AddFix "usym", sIdx, base, t, a, Len(tok), want
+                AddFix "unit_symbol", sIdx, base, t, a, Len(tok), want
             ElseIf Len(Singular(LCase$(tok))) > 0 Then
-                AddFix "usym", sIdx, base, t, a, Len(tok), Singular(LCase$(tok))
+                AddFix "unit_symbol", sIdx, base, t, a, Len(tok), Singular(LCase$(tok))
             ElseIf m.SubMatches(3) = "." And Len(want) > 0 Then
-                If Hits("^\s+[a-z]", Mid$(t, m.FirstIndex + Len(m.Value) + 1)) > 0 Then AddFix "usym", sIdx, base, t, a, Len(tok) + 1, tok
+                If Hits("^\s+[a-z]", Mid$(t, m.FirstIndex + Len(m.Value) + 1)) > 0 Then AddFix "unit_symbol", sIdx, base, t, a, Len(tok) + 1, tok
             End If
         Next
     End If
     If doNum Then
         For Each m In Rx("\b(" & SPELLED & ")([ " & nb & "])(kg|km|cm|mm|kHz|MHz|GHz|Hz|dB|kW|kV|ms|Mbps|Gbps|kbps|lb|%|percent)(?![\w])", True).Execute(t)
-            AddFix "unum", sIdx, base, t, m.FirstIndex, Len(m.SubMatches(0)), SpelledValue(m.SubMatches(0))
+            AddFix "unit_numeral", sIdx, base, t, m.FirstIndex, Len(m.SubMatches(0)), SpelledValue(m.SubMatches(0))
         Next
     End If
     If Len(rateMinor) > 0 Then
         If rateMinor = "Mb/s" Then
             For Each m In Rx("(\d[ " & nb & "]?)([MGk])b/s\b").Execute(t)
-                AddFix "rate", sIdx, base, t, m.FirstIndex + Len(m.SubMatches(0)), 4, m.SubMatches(1) & "bps"
+                AddFix "data_rate", sIdx, base, t, m.FirstIndex + Len(m.SubMatches(0)), 4, m.SubMatches(1) & "bps"
             Next
         Else
             For Each m In Rx("(\d[ " & nb & "]?)([MGk])bps\b").Execute(t)
-                AddFix "rate", sIdx, base, t, m.FirstIndex + Len(m.SubMatches(0)), 4, m.SubMatches(1) & "b/s"
+                AddFix "data_rate", sIdx, base, t, m.FirstIndex + Len(m.SubMatches(0)), 4, m.SubMatches(1) & "b/s"
             Next
         End If
     End If
@@ -420,7 +442,7 @@ Private Sub UnitPowers(ByVal sIdx As Long, ByVal base As Long, ByVal t As String
     For Each m In Rx("(^|[^A-Za-z_^])(" & POWER_UNITS & ")\^([-" & ChrW(8722) & "]?\d+)(?![A-Za-z0-9_^]|\.\d)").Execute(t)
         a = m.FirstIndex + Len(m.SubMatches(0))
         pw = Replace(m.SubMatches(2), ChrW(8722), "-")
-        AddFix "upow", sIdx, base, t, a, Len(m.SubMatches(1)) + 1 + Len(m.SubMatches(2)), m.SubMatches(1) & pw, _
+        AddFix "unit_power", sIdx, base, t, a, Len(m.SubMatches(1)) + 1 + Len(m.SubMatches(2)), m.SubMatches(1) & pw, _
                pw & " set superscript", Len(m.SubMatches(1))
     Next
 End Sub
@@ -442,6 +464,8 @@ End Function
 Public Function SKW_TfScan() As String
     Dim st As Object, p As Object, t As String, sIdx As Long, txt As String, usMinor As String, rateMinor As String
     Dim dashWay As String, prefWay As String, doPow As Boolean
+    Dim doDash As Boolean, doFrom As Boolean, doRange As Boolean, doEg As Boolean, doQuote As Boolean, doPref As Boolean, quoteWay As String
+    Dim doLy As Boolean, doComp As Boolean, doSym As Boolean, doNum As Boolean, base As Long
     If Documents.Count = 0 Then SKW_TfScan = "Open a document first.": Exit Function
     Set mDoc = ActiveDocument
     Set mItems = New Collection
@@ -451,6 +475,13 @@ Public Function SKW_TfScan() As String
     dashWay = SKW_TeRuleValue("dash_break", "Closed em dash")
     prefWay = SKW_TeRuleValue("prefix_closed", "Closed")
     doPow = SKW_TeRuleOn("unit_power")
+    ' read once: each asks the effort's data
+    doDash = SKW_TeRuleOn("dash_break"): doFrom = SKW_TeRuleOn("range_from"): doRange = SKW_TeRuleOn("range_dash")
+    doEg = SKW_TeRuleOn("eg_comma"): doQuote = SKW_TeRuleOn("quote_punct"): doPref = SKW_TeRuleOn("prefix_closed")
+    doLy = SKW_TeRuleOn("ly_hyphen"): doComp = SKW_TeRuleOn("compound_mod")
+    doSym = SKW_TeRuleOn("unit_symbol"): doNum = SKW_TeRuleOn("unit_numeral")
+    If SKW_TeRuleOn("quotes") Then quoteWay = SKW_TeRuleValue("quotes", "Smart")
+    SKW_TeStart mDoc
     txt = mDoc.Content.Text
     If SKW_TeRuleOn("us_form") Then
         usMinor = Minor(SKW_TeForms(SKW_TeRuleValue("us_form", "US")), "US", "U.S.", Hits("(^|[^\w.])US(?![\w.])", txt), _
@@ -466,17 +497,20 @@ Public Function SKW_TfScan() As String
             mStories.Add st
             sIdx = mStories.Count
             For Each p In st.Paragraphs
-                If doPow Then
-                    If Not (LCase$(p.Style.NameLocal) Like "toc*") Then UnitPowers sIdx, p.Range.Start, p.Range.Text
-                End If
-                If Not IsSkipped(p) Then
-                    t = p.Range.Text
-                    If SKW_TeRuleOn("dash_break") Then Dashes sIdx, p.Range.Start, t, dashWay
-                    Ranges sIdx, p.Range.Start, t, SKW_TeRuleOn("range_from"), SKW_TeRuleOn("range_dash")
-                    Punct sIdx, p.Range.Start, t, usMinor
-                    If SKW_TeRuleOn("prefix_closed") Then ClosePrefixes sIdx, p.Range.Start, t, prefWay
-                    HyphenCompounds sIdx, p.Range.Start, t, SKW_TeRuleOn("ly_hyphen"), SKW_TeRuleOn("compound_mod")
-                    Units sIdx, p.Range.Start, t, SKW_TeRuleOn("unit_symbol"), SKW_TeRuleOn("unit_numeral"), rateMinor
+                t = SKW_TeParaText(p)
+                If Len(t) > 1 Then
+                    base = p.Range.Start
+                    If doPow And InStr(t, "^") > 0 Then
+                        If Not SKW_TeIsToc(p) Then UnitPowers sIdx, base, t
+                    End If
+                    If Not IsSkipped(p) Then
+                        If doDash Then Dashes sIdx, base, t, dashWay
+                        Ranges sIdx, base, t, doFrom, doRange
+                        Punct sIdx, base, t, usMinor, doEg, doQuote, quoteWay
+                        If doPref Then ClosePrefixes sIdx, base, t, prefWay
+                        HyphenCompounds sIdx, base, t, doLy, doComp
+                        Units sIdx, base, t, doSym, doNum, rateMinor
+                    End If
                 End If
             Next
         End If
@@ -488,6 +522,12 @@ End Function
 ' ---------------------------------------------------------------------
 ' The list, as Keep Together's (the window reads these)
 ' ---------------------------------------------------------------------
+' Every place the last scan found (1.59.0), for the Technical Edit window: SKW_TfScan's own Dictionaries.
+Public Function SKW_TfAll() As Collection
+    If mItems Is Nothing Then Set mItems = New Collection
+    Set SKW_TfAll = mItems
+End Function
+
 Private Function GroupCount(ByVal grp As String) As Long
     Dim x As Object
     If mItems Is Nothing Then Exit Function
