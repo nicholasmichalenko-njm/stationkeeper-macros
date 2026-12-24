@@ -109,6 +109,11 @@ Private Function Hits(ByVal pat As String, ByVal t As String, Optional ByVal ic 
     Hits = Rx(pat, ic).Execute(t).Count
 End Function
 
+' True when the words right before a number make it an identifier (FAR 52, Form 254), not a count.
+Public Function SKW_TeIdent(ByVal before As String) As Boolean
+    SKW_TeIdent = Hits(IDENT, Right$(before, 16)) > 0 Or Hits("\d\.\d+\.\s*$", Right$(before, 16)) > 0
+End Function
+
 Private Function OneLine(ByVal s As String) As String
     s = Replace(Replace(Replace(Replace(Replace(s, vbCr, " "), vbLf, " "), Chr$(11), " "), Chr$(7), " "), vbTab, " ")
     OneLine = Trim$(s)
