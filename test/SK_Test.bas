@@ -534,7 +534,7 @@ Public Function T_AdminFilters() As String
     s = s & " || OTHER " & frmSKAdmin.TestShowFilter("Other", "")
     s = s & " || HIDDEN " & frmSKAdmin.TestShowFilter("Hidden", "")
     s = s & " || NODESC " & frmSKAdmin.TestShowFilter("Description missing", "")
-    s = s & " || SKFIELDS " & frmSKAdmin.TestShowFilter("Stationkeeper", "Fields")
+    s = s & " || SKFIELDS " & frmSKAdmin.TestShowFilter("Stationkeeper", "Field Codes")
     Unload frmSKAdmin
     T_AdminFilters = s
 End Function

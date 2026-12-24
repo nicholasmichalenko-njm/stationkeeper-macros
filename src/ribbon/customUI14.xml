@@ -18,6 +18,9 @@
   </ribbon>
   <contextMenus>
     <contextMenu idMso="ContextMenuText">
+      <menuSeparator id="skRefSepT"/>
+      <button id="skCrossRefT" label="Insert Cross-reference" onAction="SKR_CrossRef" supertip="A live reference to one table, figure or exhibit, with or without its page, a first through a last, or a list."/>
+      <button id="skFieldCodeT" label="Insert Field Code" onAction="SKR_FieldCode" supertip="A field picked by what it does, such as Page 3 of 12 or the heading this page is in. The code is written for you."/>
       <menuSeparator id="skXsSepT"/>
       <menu id="skXsNotHereT" label="Not a Term Here" supertip="A real term, not used as one here. It never goes on an exclusion list.">
         <button id="skXsPlaceT" label="This Place Only" onAction="SKR_XsPlace" supertip="A real term, not used as one here. It stays a find everywhere else in the effort."/>
@@ -28,6 +31,9 @@
       <button id="skTeProperT" label="Add as a Proper Noun" onAction="SKR_TeProper" supertip="Technical Edit: the word goes on the effort's proper nouns, so the capitals checks leave it alone."/>
     </contextMenu>
     <contextMenu idMso="ContextMenuTextTable">
+      <menuSeparator id="skRefSepB"/>
+      <button id="skCrossRefB" label="Insert Cross-reference" onAction="SKR_CrossRef" supertip="A live reference to one table, figure or exhibit, with or without its page, a first through a last, or a list."/>
+      <button id="skFieldCodeB" label="Insert Field Code" onAction="SKR_FieldCode" supertip="A field picked by what it does, such as Page 3 of 12 or the heading this page is in. The code is written for you."/>
       <menuSeparator id="skXsSepB"/>
       <menu id="skXsNotHereB" label="Not a Term Here" supertip="A real term, not used as one here. It never goes on an exclusion list.">
         <button id="skXsPlaceB" label="This Place Only" onAction="SKR_XsPlace" supertip="A real term, not used as one here. It stays a find everywhere else in the effort."/>

@@ -250,7 +250,7 @@ End Function
 
 Public Function SKW_InstallToolShortcuts() As String
     Dim keys As Variant, k As Variant, code As Long, kb As Object, done As String, skipped As String, existing As String
-    keys = Array(Array(wdKeyN, "GoToNextFinding", "next finding"), Array(wdKeyU, "SafeUpdateAllFields", "safe update all fields"), _
+    keys = Array(Array(wdKeyN, "GoToNextFinding", "next finding"), Array(wdKeyU, "FixNumbers", "update field codes", "SafeUpdateAllFields"), _
                  Array(wdKeyC, "ClearDirectFormattingSelection", "clear direct formatting"), Array(wdKeyR, "ResetParagraphToStyle", "reset paragraph to style"), _
                  Array(wdKeyL, "ConvertToTeamList", "convert to Global list"))
     On Error GoTo Fail
@@ -263,6 +263,7 @@ Public Function SKW_InstallToolShortcuts() As String
         Set kb = FindKey(code)
         existing = kb.Command
         On Error GoTo Fail
+        If UBound(k) = 3 Then If InStr(1, existing, CStr(k(3)), vbTextCompare) > 0 Then existing = ""   ' set to this tool's older name
         If Len(existing) > 0 And InStr(1, existing, CStr(k(1)), vbTextCompare) = 0 Then
             skipped = skipped & vbCr & "  Ctrl+Alt+Shift+" & Chr$(k(0)) & " is already " & existing
         Else

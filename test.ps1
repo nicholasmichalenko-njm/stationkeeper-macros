@@ -312,7 +312,7 @@ try {
         param($word)
         $k = OpenDoc $word $kit $true
         $msg = RunW $word 'SK_Install.SK_InstallToolsInto' $sample
-        Check 'tools install via Organizer' ($msg -like 'Stationkeeper Tools are in*(44 modules and 20 forms)*') ($msg -replace "`r", ' / ')
+        Check 'tools install via Organizer' ($msg -like 'Stationkeeper Tools are in*(47 modules and 22 forms)*') ($msg -replace "`r", ' / ')
         $k.Close([ref]0)
     }
     Invoke-WordJob -Root $Root -Job {
@@ -326,7 +326,7 @@ try {
         Check '1.65.0: the tool windows show the release''s own number (they said 1.25.0 up to 1.59.0)' (($vers[0].Length -gt 0) -and ($vers[0] -eq $vers[1])) ($vers -join ' and ')
         $tc = RunW $word 'SKW_Test.TW_ToolCount'
         Write-Output "TOOLS: $tc"
-        Check 'catalog: 122 tools arrive described, categorised and in the menu (1.42.0: Remove Shapes from Headers and Footers, in Layout; 1.43.0: the Technical Edit category; 1.45.0: Rules in Use; 1.46.0: Mark Wrong Forms, in Acronyms; 1.50.0: Fix Dashes and Numbers, Fix List Punctuation, Fix Heading Case; 1.48.0: Apply Cross-reference Fixes; 1.59.0: Technical Edit Window; 1.65.0: the ten from his own macro list; 1.66.0: Quick Parts, Fix This Table, Fix Numbers)' (($tc -like '122 |*') -and ($tc -match 'SKW_Parts\.QuickParts\[[^/]*/Layout/Whole document or the selection/1\]') -and ($tc -match 'SKW_FixTable\.FixThisTable\[[^/]*/Tables/Table at the cursor/1\]') -and ($tc -match 'SKW_Numbers\.FixNumbers\[[^/]*/Fields/Whole document/1\]') -and ($tc -match 'SKW_TeWindow\.TechnicalEdit\[[^/]*/Technical Edit/Whole document/1\]') -and ($tc -match 'SKW_Acronyms\.ShowChoicesOnPurpose\[[^/]*/Acronyms/Whole document/1\]') -and ($tc -match 'SKW_Acronyms\.TakeOutStationkeeperComments\[[^/]*/Acronyms/Whole document/1\]') -and ($tc -match 'SKW_PageFit\.FitToPageLimit\[[^/]*/Layout/Whole document/1\]') -and ($tc -match 'SKW_Fields\.ApplyCrossReferenceFixes\[[^/]*/Technical Edit/Whole document/1\]') -and ($tc -match 'SKW_TeFix\.FixDashesAndNumbers\[[^/]*/Technical Edit/Whole document/1\]') -and ($tc -match 'SKW_TeLists\.FixListPunctuation\[[^/]*/Technical Edit/Whole document/1\]') -and ($tc -match 'SKW_TeLists\.FixHeadingCase\[[^/]*/Technical Edit/Whole document/1\]') -and ($tc -match 'SKW_Acronyms\.MarkWrongForms\[[^/]*/Acronyms/Whole document/1\]') -and ($tc -match 'SKW_TechEdit\.RulesInUse\[[^/]*/Technical Edit/Whole document/1\]') -and ($tc -match 'SKW_HFShapes\.RemoveHeaderFooterShapes\[[^/]*/Layout/Whole document or this section/1\]') -and ($tc -match 'SKW_KeepTogether\.KeepTogether\[[^/]*/Technical Edit/Whole document/1\]') -and ($tc -match 'SKW_TechEdit\.FixCapitals\[[^/]*/Technical Edit/') -and ($tc -match 'SKW_TechEdit\.AddAsProperNoun\[[^/]*/Technical Edit/Selection/1\]') -and ($tc -match 'SKW_Text\.TypographySweep\[[^/]*/Technical Edit/') -and ($tc -match 'SKW_Review\.BannedPhrasesReview\[[^/]*/Technical Edit/') -and ($tc -match 'SKW_Lists\.TypedListsFinder\[[^/]*/Technical Edit/') -and ($tc -match 'SKW_Workbooks\.NewWorkbook\[[^/]*/Tools setup/Template/1\]') -and ($tc -match 'SKW_Workbooks\.AddReadMeTab\[[^/]*/Tools setup/Template/1\]') -and ($tc -match 'SKW_Workbooks\.CheckThisWorkbook\[[^/]*/Tools setup/Template/1\]') -and ($tc -match 'SKW_Proof\.ProofThisPC\[[^/]*/Work PC proofs/Template/1\]') -and ($tc -match 'SKW_Fields\.SafeUpdateAllFields\[[^/]*/Fields/Whole document/1\]') -and ($tc -match 'SKW_Tables\.ApplyTableRolesHere\[[^/]*/Tables/Table at the cursor/1\]') -and ($tc -notmatch 'ApplyTeamTableType|AddTableRolesSheet') -and ($tc -notmatch '/0\]|//')) ''
+        Check 'catalog: 123 tools arrive described, categorised and in the menu (1.42.0: Remove Shapes from Headers and Footers, in Layout; 1.43.0: the Technical Edit category; 1.45.0: Rules in Use; 1.46.0: Mark Wrong Forms, in Acronyms; 1.50.0: Fix Dashes and Numbers, Fix List Punctuation, Fix Heading Case; 1.48.0: Apply Cross-reference Fixes; 1.59.0: Technical Edit Window; 1.65.0: the ten from his own macro list; 1.66.0: Quick Parts, Fix This Table, Update Field Codes (as Fix Numbers); 1.67.0: Insert Cross-reference, Insert Field Code, Fields split in two, and Safe Update All Fields folded into Update Field Codes)' (($tc -like '123 |*') -and ($tc -match 'SKW_RefRange\.AddCrossReference\[[^/]*/Cross-references/At the cursor/1\]') -and ($tc -match 'SKW_FieldNeed\.AddFieldCode\[[^/]*/Field Codes/At the cursor/1\]') -and ($tc -match 'SKW_Fields\.FindBrokenReferences\[[^/]*/Cross-references/') -and ($tc -match 'SKW_ListRef\.CrossReferenceNumberOnly\[[^/]*/Cross-references/') -and ($tc -match 'SKW_Parts\.QuickParts\[[^/]*/Layout/Whole document or the selection/1\]') -and ($tc -match 'SKW_FixTable\.FixThisTable\[[^/]*/Tables/Table at the cursor/1\]') -and ($tc -match 'SKW_Numbers\.FixNumbers\[[^/]*/Field Codes/Whole document/1\]') -and ($tc -match 'SKW_TeWindow\.TechnicalEdit\[[^/]*/Technical Edit/Whole document/1\]') -and ($tc -match 'SKW_Acronyms\.ShowChoicesOnPurpose\[[^/]*/Acronyms/Whole document/1\]') -and ($tc -match 'SKW_Acronyms\.TakeOutStationkeeperComments\[[^/]*/Acronyms/Whole document/1\]') -and ($tc -match 'SKW_PageFit\.FitToPageLimit\[[^/]*/Layout/Whole document/1\]') -and ($tc -match 'SKW_Fields\.ApplyCrossReferenceFixes\[[^/]*/Cross-references/Whole document/1\]') -and ($tc -match 'SKW_TeFix\.FixDashesAndNumbers\[[^/]*/Technical Edit/Whole document/1\]') -and ($tc -match 'SKW_TeLists\.FixListPunctuation\[[^/]*/Technical Edit/Whole document/1\]') -and ($tc -match 'SKW_TeLists\.FixHeadingCase\[[^/]*/Technical Edit/Whole document/1\]') -and ($tc -match 'SKW_Acronyms\.MarkWrongForms\[[^/]*/Acronyms/Whole document/1\]') -and ($tc -match 'SKW_TechEdit\.RulesInUse\[[^/]*/Technical Edit/Whole document/1\]') -and ($tc -match 'SKW_HFShapes\.RemoveHeaderFooterShapes\[[^/]*/Layout/Whole document or this section/1\]') -and ($tc -match 'SKW_KeepTogether\.KeepTogether\[[^/]*/Technical Edit/Whole document/1\]') -and ($tc -match 'SKW_TechEdit\.FixCapitals\[[^/]*/Technical Edit/') -and ($tc -match 'SKW_TechEdit\.AddAsProperNoun\[[^/]*/Technical Edit/Selection/1\]') -and ($tc -match 'SKW_Text\.TypographySweep\[[^/]*/Technical Edit/') -and ($tc -match 'SKW_Review\.BannedPhrasesReview\[[^/]*/Technical Edit/') -and ($tc -match 'SKW_Lists\.TypedListsFinder\[[^/]*/Technical Edit/') -and ($tc -match 'SKW_Workbooks\.NewWorkbook\[[^/]*/Tools setup/Template/1\]') -and ($tc -match 'SKW_Workbooks\.AddReadMeTab\[[^/]*/Tools setup/Template/1\]') -and ($tc -match 'SKW_Workbooks\.CheckThisWorkbook\[[^/]*/Tools setup/Template/1\]') -and ($tc -match 'SKW_Proof\.ProofThisPC\[[^/]*/Work PC proofs/Template/1\]') -and ($tc -notmatch 'SafeUpdateAllFields') -and ($tc -match 'SKW_Tables\.ApplyTableRolesHere\[[^/]*/Tables/Table at the cursor/1\]') -and ($tc -notmatch 'ApplyTeamTableType|AddTableRolesSheet') -and ($tc -notmatch '/0\]|//')) ''
         $ttw = RunW $word 'SKW_Test.TW_Title155'
         Check '1.55.0: the tools'' button words in title case' ($ttw -eq 'Write It Out Here|Keep the Acronym|Fix|Pick a Row: Then Fix|Make 3 in^3 Right') $ttw
         $ms = TR1 $word 'T_MenuSearch' 'broken'
@@ -379,7 +379,7 @@ try {
         Check 'table audit: good table clean, bad and floating tables flagged' (($r -like '3 table(s) checked, 2 with findings*') -and ($r -match 'Header row does not repeat') -and ($r -match 'Rows can break') -and ($r -match 'Wider than the margins') -and ($r -match 'Floating') -and ($r -notmatch 'is not a Global table type') -and ($r -notmatch '\| 1 \| \d+ \|')) ''
         $r = RunW $word 'SKW_Test.TW_SafeUpdate'
         Write-Output "UPDATE: $r"
-        Check 'safe update: included file kept, broken ref now shows, tracking restored' (($r -match 'kept as they were') -and ($r -match 'include same=True locked=False brokenref=Error!') -and ($r -match 'track=True') -and ($r -match 'Track changes was paused')) ''
+        Check 'Update Field Codes does what Safe Update All Fields did (1.67.0): included file kept, broken ref now shows, tracking restored' (($r -match 'kept as (it was|they were)') -and ($r -match 'include same=True locked=False brokenref=Error!') -and ($r -match 'track=True') -and ($r -match 'Track Changes was paused')) ''
         $r = RunW $word 'SKW_Test.TW_MenuRun'
         Check 'a report tool runs from the menu engine' ($r -match 'ran=True newdocs=1 state=Passed') $r
         $r = RunW $word 'SKW_Test.TW_TestAll'
@@ -387,6 +387,24 @@ try {
         Check 'test every macro with the tools in: none fail, reports closed, quiet flag cleared' (($r -match 'Failed: 0') -and ($r -match 'docs before=(\d+) after=\1') -and ($r -match 'quiet flag=$')) ''
         $doc.Close([ref]0)
     }
+
+    # 1.67.0: Field Code Report leaves Word's own Show field codes as it was, read in the next Word, where it showed.
+    $codes = @()
+    foreach ($step in 'off', 'report', 'read') {
+        $codes += @(Invoke-WordJob -Root $Root -JobArgs $step -Job {
+            param($word, $step)
+            if ($step -eq 'report') {
+                $doc = NewFrom $word $sample
+                [void](RunW $word 'SKW_Test.TW_BuildDefects')
+                RunW $word 'SKW_Test.TW_FieldReport'
+            } else {
+                $doc = $word.Documents.Add()
+                if ($step -eq 'off') { $doc.ActiveWindow.View.ShowFieldCodes = $false } else { "codes=$($doc.ActiveWindow.View.ShowFieldCodes)" }
+            }
+            $doc.Close([ref]0)
+        })
+    }
+    Check '1.67.0: after Field Code Report, a new document does not show field codes' (("$codes" -match 'field\(s\) listed') -and ($codes[-1] -eq 'codes=False')) "$($codes[-1])"
 
     # 10. 0.5.0: batch 2 on a fresh defect document with the batch 2 defects added.
     Invoke-WordJob -Root $Root -Job {
@@ -542,6 +560,7 @@ try {
         Check 'reset paragraph to style: Arial and bold gone; one Ctrl+Z restores' (($r -match '1 paragraph\(s\) back to their style') -and ($r -notmatch 'font=Arial') -and ($r -match 'kept=0') -and ($f2 -eq 'Arial')) "$r ## undo font=$f2"
         $r = RunW $word 'SKW_Test.TW_Shortcuts'
         Check 'tool shortcuts set in the template' (($r -match 'Ctrl\+Alt\+Shift\+N: next finding') -and ($r -match 'N=.*GoToNextFinding')) $r
+        Check '1.67.0: a U key set to Safe Update All Fields opens Update Field Codes' (($r -match 'Ctrl\+Alt\+Shift\+U: update field codes') -and ($r -match 'U=.*FixNumbers')) $r
         $doc.Close([ref]0)
     }
 
@@ -763,6 +782,8 @@ try {
         $asp = RunW $word 'SKW_Test.TW_AsShipped152'
         Write-Output "ASSHIPPED: $asp"
         Check '1.52.0 (his card 2026-12-20 17:34 MT): a row still holding an earlier release''s title or category takes this release''s; one changed by hand stays' (($asp -match '## SKW_Utils\.ConvertToTeamList=Apply List Styles/Technical Edit') -and ($asp -match '## SKW_Text\.TypographySweep=Typography Sweep/Technical Edit') -and ($asp -match '## SKW_Layout\.KeepWithNextAudit=Pagination Check/Layout') -and ($asp -match '## SKW_Utils\.FitAllTables=Fit Tables \(ours\)/Tables') -and ($asp -match '## SKW_Lists\.TypedListsFinder=Typed Lists Finder/Our lists')) $asp
+        Check '1.67.0 (his words 2026-12-24): a template that has Fix Numbers under Fields shows Update Field Codes under Field Codes, and the references under Cross-references' (($asp -match '## SKW_Numbers\.FixNumbers=Update Field Codes/Field Codes') -and ($asp -match '## SKW_Fields\.FindBrokenReferences=Find Broken References/Cross-references') -and ($asp -match '## SKW_Fields\.FieldCodeReport=Field Code Report/Field Codes')) $asp
+        Check '1.67.0 (his card 2026-12-24): Safe Update All Fields leaves the menu, and a pin on it is a pin on Update Field Codes' (($asp -notmatch 'retired row still there') -and ($asp -match '## pins=False,True,False,False ##')) $asp
         Check '1.52.0: Lists and Text go once no row uses them; a category of the admin''s own stays' (($asp -match '## cats:[^#]*\[Our lists\]') -and ($asp -notmatch '## cats:[^#]*\[(Lists|Text)\]') -and ($asp -match '\[Technical Edit\]')) $asp
         # 12j. 1.18.0: add rows to the table at the cursor.
         $ar = RunW $word 'SKW_Test.TW_AddRows'
@@ -1372,6 +1393,35 @@ try {
             Check '1.51.0 (RF1): with no effort linked, a run names nothing' ($rn -eq 'note=[] say=Done.') $rn
             $tn = RunW $word 'SKW_Test.TW_WrongFormsNone146'
             Check '1.46.0 (M-TF): with no effort linked, Mark Wrong Forms says to link the effort''s folder and adds nothing' ($tn -match '^No effort is linked, so there are no right forms to check\. Link the effort''s folder [^#]* comments=0$') $tn
+            # 1.67.0 (RF-2, item 270): Insert Cross-reference, and the ranges and appendix links Copy Review sends.
+            $rg = @{}
+            foreach ($part in 'tool', 'fix', 'half', 'appendix') {
+                $rg[$part] = RunW $word 'SKW_Test.TW_Range167' $part
+                Write-Output "RANGE167: $($rg[$part])"
+            }
+            Check '1.67.0 (RF-2): Insert Cross-reference opens on one; with its page when asked' (($rg.tool -match '## first: kind=Table how=one [^#]*says=Table 1 \| insert=True') -and ($rg.tool -match '## one=\[Read Table 1 first\.\]') -and ($rg.tool -match '## paged: [^#]*says=Table 1 on page 1 ') -and ($rg.tool -match '## page=\[Read Table 1 on page 1 first\.\]')) $rg.tool
+            Check '1.67.0 (RF-2): Insert Cross-reference, first through last, shows the words first, writes them, one Undo takes them out' (($rg.tool -match '^tool: open= ## brand: [^#]*modeless') -and ($rg.tool -match '## will: [^#]*says=Tables 1 through 4 ') -and ($rg.tool -match '## now=\[Read Tables 1 through 4 first\.\] ## undone=\[Read  first\.\] fields=True') -and ($rg.tool -notmatch 'ERROR')) $rg.tool
+            Check '1.67.0 (RF-2): a list, and every number follows when a table is added before them' (($rg.tool -match '## list=\[Read Tables 1, 2, and 4 first\.\]') -and ($rg.tool -match '## after a new first table=\[Read Tables 2, 3, and 5 first\.\]')) $rg.tool
+            Check '1.67.0 (RF-2): a typed range from Copy Review is made live, tracked, once' ($rg.fix -eq 'fix: waits=True ## why=[] ## done=True ## now=[The hours are in Tables 1 through 4 for the Kestrel crew.] fields=2') $rg.fix
+            Check '1.67.0 (RF-2): a range with one end linked already' ($rg.half -eq 'half: took=1 waits=True ## why=[] ## done=True ## now=[The hours are in Tables 1 through 4 for the Kestrel crew.] fields=2') $rg.half
+            Check '1.67.0 (RF-2): Appendix A links to a heading that has it typed' ($rg.appendix -eq 'appendix: why=[] ## now=[See Appendix A for more.] fields=1') $rg.appendix
+            # 1.67.0 (RF-4, item 270): Insert Field Code, from the list the app hands over.
+            $fn = @{}
+            foreach ($part in 'window', 'fields', 'header', 'refuse') {
+                $fn[$part] = RunW $word 'SKW_Test.TW_Field167' $part
+                Write-Output "FIELD167: $($fn[$part])"
+            }
+            Check '1.67.0 (RF-4): Insert Field Code shows an example and the code, puts it in, one Undo takes it out' (($fn.window -match '^window: open= ## brand: [^#]*modeless') -and ($fn.window -match '## first: need=Page 3 of 12 [^#]*example=Page 3 of 12 \| code=Page \{ PAGE \} of \{ NUMPAGES \} \| insert=True') -and ($fn.window -match '## now=\[Read Page 1 of 1 first\.\] ## undone=\[Read  first\.\]') -and ($fn.window -notmatch 'ERROR')) $fn.window
+            Check '1.67.0 (RF-4): a count from 5 (a field inside a field), a caption by chapter' (($fn.fields -match '## count=\[Read Requirement 5 first\.\] next=\[Read Requirement 6Requirement 5 first\.\]|## count=\[Read Requirement 5 first\.\] next=\[Read Requirement 5Requirement 6 first\.\]') -and ($fn.fields -match '## chapter=\[Read Exhibit 1-1 first\.\]') -and ($fn.fields -notmatch 'ERROR')) $fn.fields
+            Check '1.67.0 (RF-4): the heading this page is in, put in a header' (($fn.header -match '## header=\[Approach\] fields=1') -and ($fn.header -notmatch 'ERROR')) $fn.header
+            Check '1.67.0 (RF-4): what the document lacks is said, and nothing is left behind' (($fn.refuse -match 'no style named Glossary Term') -and ($fn.refuse -match 'no Subject yet') -and ($fn.refuse -match '## same=True') -and ($fn.refuse -notmatch 'ERROR')) $fn.refuse
+            # 1.67.0 (RF-3, item 270): the memory of what references point to, and its repair in Update Field Codes.
+            $mr = RunW $word 'SKW_Test.TW_Parts166' 'memory'
+            Write-Output "MEMORY167: $mr"
+            Check '1.67.0 (RF-3): Update Field Codes remembers what a reference points to, inside the document' (($mr -match '## ref=\[Last words\. See Table 1-1\] ## vars=1 ') -and ($mr -cnotmatch 'ERROR')) $mr
+            Check '1.67.0 (RF-3): a bookmark stretched over a new line is pulled back' ($mr -match '## pulled=\[Last words\. See Table 1-1\]') $mr
+            Check '1.67.0 (RF-3): a caption moved and typed again: its reference is right, listed, under the same name, one Undo' (($mr -match '## did: [^#]*1 cross-reference put right, to Table 2-1 Crew hours by site and week\.') -and ($mr -match '## now=\[Last words\. See Table 2-1\] same=True') -and ($mr -match '## undone=True')) $mr
+            Check '1.67.0 (RF-3): changed words are not guessed; the closest is named' (($mr -match '## guess=\[Last words\. See Error![^\]]*\]') -and ($mr -match '## said=[^#]*Closest: Table 2-1 Crew hours by site')) $mr
             # 1.60.0 to 1.65.0 (WM-1 to WM-6, item 266): the ten tools from his own macro list, with no effort linked.
             $wm = @{}
             foreach ($part in 'fonts', 'page', 'find', 'clean', 'export', 'part', 'list', 'ref', 'reports') {
@@ -1389,7 +1439,7 @@ try {
             Check '1.65.0 (WM-6): Restart List Numbering after every heading, one Undo; a number in a line' (($wm.list -match '## was=123 ') -and ($wm.list -match '## will: [^#]*Will start 1 list again') -and ($wm.list -match '## now=121 ## undone=123 ##') -and ($wm.list -match '## fields=1$')) $wm.list
             Check '1.65.0 (WM-6): Cross-reference: Number Only keeps the reference and follows the caption' (($wm.ref -match '^ref: was=Figure 1 ## will: 1 cross-reference ') -and ($wm.ref -match '## now=1 ## undone=True ## updated=1 fields=True$')) $wm.ref
             Check '1.65.0: Content Past the Margins, Widows and Orphans, and the cell limit report' (($wm.reports -match '^reports: margins: [^#]*past the right') -and ($wm.reports -match '## widows: 0 widow\(s\) and 0 orphan\(s\)') -and ($wm.reports -match '## cells: [^#]*holds 33 characters; the most is 10') -and ($wm.reports -notmatch 'ERROR')) $wm.reports
-            # 1.66.0 (QP-4 to QP-6, item 269): Quick Parts, Fix This Table and Fix Numbers on a template of the test's own.
+            # 1.66.0 (QP-4 to QP-6, item 269): Quick Parts, Fix This Table and Update Field Codes on a template of the test's own.
             $qp = @{}
             foreach ($part in 'insert', 'save', 'old', 'table', 'numbers') {
                 $qp[$part] = RunW $word 'SKW_Test.TW_Parts166' $part
@@ -1401,7 +1451,7 @@ try {
             Check '1.66.0 (QP-6): a document on another template is left alone and says why' ($qp.old -match '## other: [^#]*Nothing was changed\. ## same=True') $qp.old
             Check '1.66.0 (QP-4): the picture of the design is under the words above it, over the boxes below it, inside the window, with its fills showing' ($qp.table -match '## picture: cells=5 under=True over=True inside=True solid=True readable=True filled=3 ##') $qp.table
             Check '1.66.0 (QP-4): Fix This Table gives the look, keeps words and merged cells, takes its column widths and alignment, numbers the caption, one Undo' (($qp.table -match '## did: [^#]*Done: this table is') -and ($qp.table -match '## styles=Caption,Table Header,Table Header,Table Text,Table Text,Table Text ## share=60 align=1 ## font=True bold=-1 ## words=True ## fields=2 ## mark=1 ## undone=True') -and ($qp.table -notmatch 'ERROR')) $qp.table
-            Check '1.66.0 (QP-5): Fix Numbers makes typed captions real and follows a moved heading, one Undo' (($qp.numbers -match '## caps=\[Table 1-1\.[^\]]*\]\[Table 2-1\.[^\]]*\] ##') -and ($qp.numbers -match '## moved=\[Table 2-1\.[^\]]*\]\[Table 3-1\.[^\]]*\] ##') -and ($qp.numbers -match '## undone=True') -and ($qp.numbers -notmatch 'ERROR')) $qp.numbers
+            Check '1.66.0 (QP-5): Update Field Codes makes typed captions real and follows a moved heading, one Undo' (($qp.numbers -match '## caps=\[Table 1-1\.[^\]]*\]\[Table 2-1\.[^\]]*\] ##') -and ($qp.numbers -match '## moved=\[Table 2-1\.[^\]]*\]\[Table 3-1\.[^\]]*\] ##') -and ($qp.numbers -match '## undone=True') -and ($qp.numbers -notmatch 'ERROR')) $qp.numbers
             $c = RunW $word 'SKW_Test.TW_Cache'
             $r = RunW $word 'SKW_Test.TW_Rules'
             Check 'Unlink removes the local copy; the tools go back to the workbook' (($c -eq 'no cache') -and ($r -match '^note=Standards: Team standards\.xlsx \|') -and ($r -match 'caption=Caption \|')) "$c ;; $r"
@@ -1486,11 +1536,11 @@ try {
         $h = TR1 $word 'T_HideForTest' 'RepeatHeaderRows'
         $af = TR $word 'T_AdminFilters'
         Write-Output "FILTERS: $($af.Substring(0, [Math]::Min(1500, $af.Length)))"
-        Check 'admin Show has the five choices; Category lists the categories' (($af -match 'choices: All visible\|Stationkeeper\|Hidden\|Description missing\|Other\| cats:All categories\|') -and ($af -match 'cats:All categories\|[^|]*\|?.*\|Fields\|')) $af.Substring(0, 300)
+        Check 'admin Show has the five choices; Category lists the categories' (($af -match 'choices: All visible\|Stationkeeper\|Hidden\|Description missing\|Other\| cats:All categories\|') -and ($af -match 'cats:All categories\|[^|]*\|?.*\|Field Codes\|')) $af.Substring(0, 300)
         Check 'Hidden lists the hidden macro; All visible leaves it out' (($af -match 'HIDDEN \d+:[^|]*\[Repeat Header Rows\]') -and ($af -notmatch 'ALL \d+:[^|]*\[Repeat Header Rows\]')) $h
         Check 'Stationkeeper lists the tools, not own macros; Other the reverse' (($af -match 'SK \d+:[^|]*\[Style Inspector\]') -and ($af -notmatch 'SK \d+:[^|]*\[Fit Tables To Margins\]') -and ($af -match 'OTHER \d+:[^|]*\[Fit Tables To Margins\]') -and ($af -notmatch 'OTHER \d+:[^|]*\[Style Inspector\]')) ''
-        Check 'Stationkeeper + category Fields: just the field tools' (($af -match 'SKFIELDS \d+:[^|]*\[Field Code Report\]') -and ($af -notmatch 'SKFIELDS \d+:[^|]*\[Style Inspector\]')) ''
-        $mc = TR1 $word 'T_MenuCat' 'All macros|Fields'
+        Check 'Stationkeeper + category Field Codes: just the field tools' (($af -match 'SKFIELDS \d+:[^|]*\[Field Code Report\]') -and ($af -notmatch 'SKFIELDS \d+:[^|]*\[Style Inspector\]')) ''
+        $mc = TR1 $word 'T_MenuCat' 'All macros|Field Codes'
         Check 'menu Category: the categories, then only that category''s macros' (($mc -like 'All categories|*') -and ($mc -match '\[Field Code Report\]') -and ($mc -notmatch '\[Style Inspector\]')) $mc
         $ad = TR1 $word 'T_AddFrom' "$srcT|Extras;Module1|0"
         Write-Output "ADDFROM: $ad"
@@ -1653,7 +1703,7 @@ try {
         $rd = New-Object IO.StreamReader($zr.GetEntry('[Content_Types].xml').Open()); $ctx = $rd.ReadToEnd(); $rd.Close()
     }
     finally { $zr.Dispose() }
-    Check '1.6.0: the add-in holds the tab, its picture and the link to them' (($names -contains 'customUI/images/skIcon.png') -and ($cui -match 'label="Stationkeeper"') -and ($cui -match 'onAction="SKR_Menu"') -and ($cui -match 'onAction="SKR_Admin"') -and ($cui -match 'onAction="SKR_About"') -and ($cui -match 'idMso="ContextMenuText"') -and ($cui -match 'onAction="SKR_XsPlace"') -and ($cui -match 'onAction="SKR_XsBook"') -and ($cui -notmatch 'SKR_XsEvery') -and ($cui -match 'onAction="SKR_TeLower"') -and ($cui -match 'onAction="SKR_TeProper"') -and ($rr -match 'ui/extensibility" Target="customUI/customUI14.xml"') -and ($ctx -match 'Extension="png"')) (($names -join ', ') + ' ## ' + $rr)
+    Check '1.6.0: the add-in holds the tab, its picture and the link to them' (($names -contains 'customUI/images/skIcon.png') -and ($cui -match 'label="Stationkeeper"') -and ($cui -match 'onAction="SKR_Menu"') -and ($cui -match 'onAction="SKR_Admin"') -and ($cui -match 'onAction="SKR_About"') -and ($cui -match 'idMso="ContextMenuText"') -and ($cui -match 'onAction="SKR_XsPlace"') -and ($cui -match 'onAction="SKR_XsBook"') -and ($cui -notmatch 'SKR_XsEvery') -and ($cui -match 'onAction="SKR_TeLower"') -and ($cui -match 'onAction="SKR_TeProper"') -and ($cui -match 'label="Insert Cross-reference" onAction="SKR_CrossRef"') -and ($cui -match 'label="Insert Field Code" onAction="SKR_FieldCode"') -and ($rr -match 'ui/extensibility" Target="customUI/customUI14.xml"') -and ($ctx -match 'Extension="png"')) (($names -join ', ') + ' ## ' + $rr)
     [string]$kitR = Join-Path $work 'Kit copy.dotm'
     [string]$ribR = Join-Path $work 'Stationkeeper Ribbon.dotm'
     [string]$fakeStart = Join-Path $work 'Startup stand-in'

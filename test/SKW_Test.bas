@@ -307,7 +307,9 @@ Public Function TW_SafeUpdate() As String
     Next
     before = inc.Result.Text
     d.TrackRevisions = True
-    s = Replace(SKW_SafeUpdateAllFields(), vbCr, " / ")
+    s = Replace(SKW_FixNumbers(), vbCr, " / ")
+    If Not SKW_LastReport Is Nothing Then SKW_LastReport.Close SaveChanges:=0
+    d.Activate
     For Each f In d.Fields
         If f.Type = wdFieldRef And InStr(f.Code.Text, "Gone") > 0 Then ref = f.Result.Text
     Next
@@ -603,10 +605,14 @@ End Function
 
 Public Function TW_Shortcuts() As String
     Dim s As String, kb As Object
+    CustomizationContext = MacroContainer
+    KeyBindings.Add KeyCategory:=wdKeyCategoryMacro, Command:="SafeUpdateAllFields", KeyCode:=BuildKeyCode(wdKeyControl, wdKeyAlt, wdKeyShift, wdKeyU)
     s = Replace(SKW_InstallToolShortcuts(), vbCr, " / ")
     CustomizationContext = MacroContainer
     Set kb = FindKey(BuildKeyCode(wdKeyControl, wdKeyAlt, wdKeyShift, wdKeyN))
-    TW_Shortcuts = s & " ## N=" & kb.Command
+    s = s & " ## N=" & kb.Command
+    Set kb = FindKey(BuildKeyCode(wdKeyControl, wdKeyAlt, wdKeyShift, wdKeyU))
+    TW_Shortcuts = s & " ## U=" & kb.Command
 End Function
 
 Public Function TW_InsertAcronyms() As String
@@ -2347,7 +2353,7 @@ End Function
 ' earlier release's title or category for a tool takes this release's; a title changed by hand stays; Lists goes once
 ' no row uses it. The catalog is put back as it was.
 Public Function TW_AsShipped152() As String
-    Dim m As Object, e As Object, s As String, v As Variant, before As String, i As Long
+    Dim m As Object, e As Object, s As String, v As Variant, before As String, i As Long, pinned As Boolean
     Set m = SK_LoadModel()
     before = SK_BuildXml(m)
     For Each e In m("entries")
@@ -2357,8 +2363,13 @@ Public Function TW_AsShipped152() As String
             Case "skw_layout.keepwithnextaudit": e("title") = "Keep-With-Next Audit"
             Case "skw_utils.fitalltables": e("title") = "Fit Tables (ours)"
             Case "skw_lists.typedlistsfinder": e("category") = "Our lists"
+            Case "skw_numbers.fixnumbers": e("title") = "Fix Numbers": e("category") = "Fields"
+            Case "skw_fields.findbrokenreferences", "skw_fields.fieldcodereport": e("category") = "Fields"
         End Select
     Next
+    Set e = SK_NewEntry("SKW_Fields.SafeUpdateAllFields")
+    e("title") = "Safe Update All Fields": e("category") = "Fields": e("shown") = "1": e("found") = True
+    m("entries").Add e
     SK_AddUnique m("cats"), "Lists"
     SK_AddUnique m("cats"), "Text"
     SK_AddUnique m("cats"), "Our lists"
@@ -2366,10 +2377,21 @@ Public Function TW_AsShipped152() As String
     Set m = SK_LoadModel()
     For Each e In m("entries")
         Select Case LCase$(e("run"))
-            Case "skw_utils.converttoteamlist", "skw_text.typographysweep", "skw_layout.keepwithnextaudit", "skw_utils.fitalltables", "skw_lists.typedlistsfinder"
+            Case "skw_utils.converttoteamlist", "skw_text.typographysweep", "skw_layout.keepwithnextaudit", "skw_utils.fitalltables", "skw_lists.typedlistsfinder", "skw_numbers.fixnumbers", "skw_fields.findbrokenreferences", "skw_fields.fieldcodereport"
                 s = s & " ## " & e("run") & "=" & e("title") & "/" & e("category")
         End Select
     Next
+    For Each e In m("entries")
+        If LCase$(e("run")) = "skw_fields.safeupdateallfields" Then s = s & " ## retired row still there"
+    Next
+    pinned = SK_IsPinned("SKW_Numbers.FixNumbers")      ' this person's own pin, put back below
+    If pinned Then SK_TogglePin "SKW_Numbers.FixNumbers"
+    s = s & " ## pins=" & SK_IsPinned("SKW_Numbers.FixNumbers")
+    SK_TogglePin "SKW_Fields.SafeUpdateAllFields"
+    s = s & "," & SK_IsPinned("SKW_Numbers.FixNumbers")
+    SK_TogglePin "SKW_Numbers.FixNumbers"
+    s = s & "," & SK_IsPinned("SKW_Numbers.FixNumbers") & "," & SK_IsPinned("SKW_Fields.SafeUpdateAllFields")
+    If pinned Then SK_TogglePin "SKW_Numbers.FixNumbers"
     s = s & " ## cats:"
     For Each v In m("cats")
         If v = "Lists" Or v = "Text" Or v = "Our lists" Or v = "Technical Edit" Then s = s & " [" & v & "]"
@@ -5429,6 +5451,211 @@ Bad:
     d.Close SaveChanges:=0
 End Function
 
+' 1.67.0 (RF-2): Insert Cross-reference, and the ranges Copy Review sends. Made-up Kestrel captions, Word's own numbering.
+Public Function TW_Range167(ByVal part As String) As String
+    Dim d As Object, s As String, r As Object, i As Long, was As String, fx As Object, pg As String, v As Variant, k As Long
+    SKW_Quiet = True
+    SKW_ForgetEffort
+    On Error GoTo Bad
+    Set d = Documents.Add(Template:=ThisDocument.FullName)
+    d.TrackRevisions = False
+    d.Activate
+    For Each v In Array("Crew hours", "Antenna sites", "Pass schedule", "Spares")
+        Selection.InsertCaption Label:="Table", Title:=". " & v
+        Selection.EndKey 5
+        Selection.TypeParagraph
+    Next
+    Selection.Style = d.Styles(wdStyleNormal)
+    Selection.TypeText "The hours are in Tables 1 to 4 for the Kestrel crew."
+    Selection.TypeParagraph
+    Selection.TypeText "Read  first."
+    Selection.TypeParagraph
+    Selection.TypeText "Appendix A: Resumes"
+    Selection.Paragraphs(1).Style = d.Styles(wdStyleHeading1)
+    Selection.TypeParagraph
+    Selection.Style = d.Styles(wdStyleNormal)
+    Selection.TypeText "See Appendix A for more."
+    Select Case part
+    Case "tool"
+        d.Range(d.Paragraphs(6).Range.Start + 5, d.Paragraphs(6).Range.Start + 5).Select
+        k = d.Fields.Count
+        s = "open=" & SKW_RgOpen()
+        Load frmSKWRefRange
+        s = s & " ## brand: " & frmSKWRefRange.TestBrand() & " ## first: " & frmSKWRefRange.TestState()
+        frmSKWRefRange.TestPress "insert"
+        s = s & " ## one=" & Line167(d, 6)
+        d.Undo 1
+        d.Range(d.Paragraphs(6).Range.Start + 5, d.Paragraphs(6).Range.Start + 5).Select
+        s = s & " ## paged: " & frmSKWRefRange.TestPress("page")
+        frmSKWRefRange.TestPress "insert"
+        s = s & " ## page=" & Line167(d, 6)
+        d.Undo 1
+        d.Range(d.Paragraphs(6).Range.Start + 5, d.Paragraphs(6).Range.Start + 5).Select
+        s = s & " ## will: " & frmSKWRefRange.TestPress("range")
+        s = s & " ## did: " & frmSKWRefRange.TestPress("insert") & " ## now=" & Line167(d, 6)
+        d.Undo 1
+        s = s & " ## undone=" & Line167(d, 6) & " fields=" & (d.Fields.Count = k)
+        frmSKWRefRange.TestPress "again"
+        frmSKWRefRange.TestPress "list"
+        frmSKWRefRange.TestPress "tick:0"
+        frmSKWRefRange.TestPress "tick:1"
+        frmSKWRefRange.TestPress "tick:3"
+        d.Range(d.Paragraphs(6).Range.Start + 5, d.Paragraphs(6).Range.Start + 5).Select
+        frmSKWRefRange.TestPress "insert"
+        s = s & " ## list=" & Line167(d, 6)
+        d.Range(0, 0).Select
+        Selection.InsertCaption Label:="Table", Title:=". New first"
+        If d.Paragraphs(1).Range.Text Like "*Table 2*" Then d.Range(d.Paragraphs(1).Range.Start, d.Paragraphs(1).Range.Start).InsertParagraphBefore
+        d.Fields.Update
+        d.Fields.Update
+        For i = 1 To d.Paragraphs.Count
+            If d.Paragraphs(i).Range.Text Like "Read *" Then s = s & " ## after a new first table=" & Line167(d, i)
+        Next
+        Unload frmSKWRefRange
+    Case "fix", "half"
+        If part = "half" Then
+            Set r = d.Paragraphs(5).Range
+            r.SetRange r.Start + 24, r.Start + 25              ' the 1 of Tables 1 to 4
+            was = r.Text
+            r.Delete
+            d.Fields.Add d.Range(r.Start, r.Start), -1, "REF Kestrel1 \h", False
+            Set r = d.Paragraphs(1).Range.Fields(1).Result
+            d.Bookmarks.Add "Kestrel1", d.Range(r.Start, r.End)
+            d.Fields.Update
+            s = "took=" & was & " "
+        End If
+        Set fx = SKW_Json("{""key"": ""xref_range|1"", ""do"": ""range"", ""para"": 5, ""context"": ""The hours are in Tables 1 to 4 for the Kestrel crew."", ""shown"": ""Tables 1 to 4"", ""old"": """", " & _
+            """typed"": ""Tables 1 to 4"", ""as"": ""number"", ""target"": null, ""parts"": [{""text"": ""Tables ""}, {""text"": ""1"", ""target"": {""kind"": ""caption"", ""label"": ""Table"", ""number"": ""1"", ""text"": ""Table 1. Crew hours"", ""bookmark"": """"}}, " & _
+            "{""text"": "" through ""}, {""text"": ""4"", ""target"": {""kind"": ""caption"", ""label"": ""Table"", ""number"": ""4"", ""text"": ""Table 4. Spares"", ""bookmark"": """"}}]}")
+        d.Bookmarks.ShowHidden = True
+        d.TrackRevisions = True
+        s = s & "waits=" & CStr(Not (SKW_XrWaits(d, fx) Is Nothing)) & " ## why=[" & SKW_XrOne(d, fx, pg) & "] ## done=" & (SKW_XrWaits(d, fx) Is Nothing)
+        d.TrackRevisions = False
+        d.Revisions.AcceptAll
+        d.Fields.Update
+        s = s & " ## now=" & Line167(d, 5) & " fields=" & d.Paragraphs(5).Range.Fields.Count
+    Case "appendix"
+        Set fx = SKW_Json("{""key"": ""xref_typed|1"", ""do"": ""link"", ""para"": 8, ""context"": ""See Appendix A for more."", ""shown"": ""Appendix A"", ""old"": """", ""typed"": ""Appendix A"", ""as"": ""number"", " & _
+            """target"": {""kind"": ""heading"", ""label"": ""Appendix"", ""number"": ""A"", ""text"": ""Appendix A: Resumes"", ""bookmark"": """"}}")
+        d.Bookmarks.ShowHidden = True
+        d.TrackRevisions = True
+        s = "why=[" & SKW_XrOne(d, fx, pg) & "]"
+        d.TrackRevisions = False
+        d.Revisions.AcceptAll
+        d.Fields.Update
+        s = s & " ## now=" & Line167(d, 8) & " fields=" & d.Paragraphs(8).Range.Fields.Count
+    End Select
+    d.Close SaveChanges:=0
+    TW_Range167 = part & ": " & s
+    Exit Function
+Bad:
+    TW_Range167 = part & ": " & s & " ## ERROR " & Err.Number & " " & Err.Description
+    On Error Resume Next
+    Unload frmSKWRefRange
+    d.Close SaveChanges:=0
+End Function
+
+' 1.67.0 (RF-4): Insert Field Code. The rows here: 1 page of volume, 2 heading, 3 caption by chapter, 4 count, 5 property.
+Public Function TW_Field167(ByVal part As String) As String
+    Dim d As Object, s As String, k As Long, was As String, n As Long
+    SKW_Quiet = True
+    SKW_ForgetEffort
+    Set SKW_TestDesigns = SKW_Json(Fields167())
+    On Error GoTo Bad
+    Set d = Documents.Add(Template:=ThisDocument.FullName)
+    d.TrackRevisions = False
+    d.Activate
+    Selection.TypeText "Approach"
+    Selection.Paragraphs(1).Style = d.Styles(wdStyleHeading1)
+    Selection.Paragraphs(1).Range.ListFormat.ApplyListTemplate ListGalleries(3).ListTemplates(1)
+    Selection.TypeParagraph
+    Selection.Style = d.Styles(wdStyleNormal)
+    Selection.Range.ListFormat.RemoveNumbers
+    Selection.InsertCaption Label:="Table", Title:=". Crew hours"
+    Selection.EndKey 5
+    Selection.TypeParagraph
+    Selection.Style = d.Styles(wdStyleNormal)
+    Selection.TypeText "Read  first."
+    n = d.Paragraphs.Count
+    At167 d, n
+    s = "open=" & SKW_FnOpen()
+    Select Case part
+    Case "window"
+        Load frmSKWFieldNeed
+        s = s & " ## brand: " & frmSKWFieldNeed.TestBrand() & " ## first: " & frmSKWFieldNeed.TestState()
+        s = s & " ## did: " & frmSKWFieldNeed.TestPress("insert") & " ## now=" & Line167(d, n)
+        d.Undo 1
+        s = s & " ## undone=" & Line167(d, n)
+        s = s & " ## heading: " & frmSKWFieldNeed.TestPress("need:1")
+        Unload frmSKWFieldNeed
+    Case "fields"
+        s = s & " ## " & SKW_FnPut(4, "Requirement" & vbTab & "5") & " ## count=" & Line167(d, n)
+        At167 d, n
+        SKW_FnPut 4, "Requirement" & vbTab & "5"
+        d.Fields.Update
+        d.Fields.Update
+        s = s & " next=" & Line167(d, n)
+        d.Undo 1
+        d.Paragraphs(n).Range.Text = "Read  first."
+        At167 d, n
+        s = s & " ## " & SKW_FnPut(3, "Exhibit" & vbTab & "Heading 1") & " ## chapter=" & Line167(d, n)
+    Case "header"
+        d.ActiveWindow.View.Type = wdPrintView
+        d.ActiveWindow.View.SeekView = wdSeekCurrentPageHeader
+        s = s & " ## " & SKW_FnPut(2, "Heading 1")
+        d.ActiveWindow.View.SeekView = wdSeekMainDocument
+        With d.Sections(1).Headers(wdHeaderFooterPrimary).Range
+            s = s & " ## header=[" & Replace(.Text, vbCr, "") & "] fields=" & .Fields.Count
+        End With
+    Case "refuse"
+        was = d.Content.Text
+        k = d.Fields.Count
+        s = s & " ## " & SKW_FnPut(2, "Glossary Term") & " ## " & SKW_FnPut(5, "Subject") & " ## same=" & (d.Content.Text = was And d.Fields.Count = k)
+    End Select
+    d.Close SaveChanges:=0
+    Set SKW_TestDesigns = Nothing
+    TW_Field167 = part & ": " & s
+    Exit Function
+Bad:
+    TW_Field167 = part & ": " & s & " ## ERROR " & Err.Number & " " & Err.Description
+    On Error Resume Next
+    Unload frmSKWFieldNeed
+    Set SKW_TestDesigns = Nothing
+    d.Close SaveChanges:=0
+End Function
+
+' The cursor after "Read " in paragraph n.
+Private Sub At167(ByVal d As Object, ByVal n As Long)
+    d.Range(d.Paragraphs(n).Range.Start + 5, d.Paragraphs(n).Range.Start + 5).Select
+End Sub
+
+' The app's list (fieldneeds.for_word), a few rows as it writes them.
+Private Function Fields167() As String
+    Dim s As String
+    s = s & "{""id"": ""page_of_volume"", ""name"": ""Page 3 of 12 for this volume"", ""where"": ""Page number"", ""text"": ""Page { PAGE } of { NUMPAGES }"", ""text_from"": """", ""no"
+    s = s & "te"": ""The total counts every page in the file."", ""asks"": [], ""sample"": ""Page 3 of 12""}"
+    s = s & ",{""id"": ""heading"", ""name"": ""The heading this page is in"", ""where"": ""Header or footer"", ""text"": ""{ STYLEREF <style> }"", ""text_from"": """", ""note"": ""In a "
+    s = s & "header or footer it shows the first one on the page, or the last one before it."", ""asks"": [{""key"": ""style"", ""words"": ""Which heading or style?"", ""kind"""
+    s = s & ": ""style"", ""value"": ""Heading 1"", ""options"": [""Heading 1"", ""Glossary Term""]}], ""sample"": ""Technical Approach""}"
+    s = s & ",{""id"": ""caption_chapter"", ""name"": ""Table number by chapter"", ""where"": ""Caption"", ""text"": ""<label> { STYLEREF <level> \\s }-{ SEQ <label:id> \\* ARABI"
+    s = s & "C \\s <level> }"", ""text_from"": """", ""note"": ""The count starts again after each heading of that level."", ""asks"": [{""key"": ""label"", ""words"": ""What is it "
+    s = s & "a number for?"", ""kind"": ""label"", ""value"": ""Table"", ""options"": [""Table"", ""Figure"", ""Exhibit"", ""Equation""]}, {""key"": ""level"", ""words"": ""Which heading st"
+    s = s & "arts a chapter?"", ""kind"": ""level"", ""value"": ""Heading 1"", ""options"": [""Heading 1"", ""Heading 2""]}], ""sample"": ""Table 2-2""}"
+    s = s & ",{""id"": ""count"", ""name"": ""A number that counts up by itself"", ""where"": ""Other"", ""text"": ""<word> { SEQ <word:id> \\* ARABIC }"", ""text_from"": ""<word> { "
+    s = s & "= <start-1> + { SEQ <word:id> } }"", ""note"": ""Each one you put in is one more than the one before it."", ""asks"": [{""key"": ""word"", ""words"": ""What word go"
+    s = s & "es before it?"", ""kind"": ""word"", ""value"": ""Requirement"", ""options"": []}, {""key"": ""start"", ""words"": ""Which number does it start at?"", ""kind"": ""number"", "
+    s = s & """value"": ""1"", ""options"": []}], ""sample"": ""Requirement 1""}"
+    s = s & ",{""id"": ""property"", ""name"": ""A fact kept once for the whole file, such as its title"", ""where"": ""Header or footer"", ""text"": ""{ DOCPROPERTY \""<property>"
+    s = s & "\"" }"", ""text_from"": """", ""note"": ""Change it once in the file's properties and it changes everywhere."", ""asks"": [{""key"": ""property"", ""words"": ""Which one"
+    s = s & "?"", ""kind"": ""property"", ""value"": ""Title"", ""options"": [""Title"", ""Subject"", ""Company"", ""Author"", ""Manager"", ""Category"", ""Keywords""]}]"
+    s = s & ", ""sample"": ""Volume I Technical""}"
+    Fields167 = "{""schema_version"": ""1.0"", ""templates"": [], ""quick_parts"": [], ""table_designs"": [], ""captions"": [], ""page_numbers"": [], ""fields"": [" & s & "]}"
+End Function
+
+Private Function Line167(ByVal d As Object, ByVal n As Long) As String
+    Line167 = "[" & Replace(d.Paragraphs(n).Range.Text, vbCr, "") & "]"
+End Function
+
 Private Function Lit165(ByVal d As Object) As String
     Dim w As Object
     For Each w In d.Words
@@ -5490,7 +5717,7 @@ Bad:
     Unload frmSKPLayouts
 End Function
 
-' 1.66.0 (QP-4 to QP-6, item 269): Quick Parts, Fix This Table and Fix Numbers, on a template this test makes. Fictional Kestrel text.
+' 1.66.0 (QP-4 to QP-6, item 269): Quick Parts, Fix This Table and Update Field Codes, on a template this test makes. Fictional Kestrel text.
 Public Function TW_Parts166(ByVal part As String) As String
     Dim d As Object, n As Object, t As Object, s As String, p As String, was As String, i As Long, r As Object, c As Object
     SKW_Quiet = True
@@ -5586,6 +5813,42 @@ Public Function TW_Parts166(ByVal part As String) As String
         d.Range(0, 0).InsertBefore "Summary" & vbCr
         s = s & " ## again: " & SKW_FixNumbers()
         s = s & " ## moved=" & Caps166(d) & " ##"
+    Case "memory"                                      ' 1.67.0 (RF-3)
+        d.Paragraphs(2).Range.Text = "Table 9. Crew hours by site and week" & vbCr
+        d.Paragraphs(2).Style = d.Styles(wdStyleCaption)
+        Fix167 d
+        Set r = d.Paragraphs(d.Paragraphs.Count).Range
+        r.InsertBefore "Last words. See "
+        r.SetRange r.Start + 16, d.Content.End - 1
+        If r.End > r.Start Then r.Delete
+        r.InsertCrossReference "Table", 3, 1, False, False          ' wdOnlyLabelAndNumber
+        Fix167 d
+        d.Bookmarks.ShowHidden = True
+        was = Refs167(d)
+        s = s & " ## ref=" & Line167(d, d.Paragraphs.Count) & " ## vars=" & d.Variables.Count & " names=" & was
+        d.Range(d.Paragraphs(2).Range.Start, d.Paragraphs(2).Range.Start).Select
+        Selection.TypeParagraph
+        Fix167 d
+        s = s & " ## pulled=" & Line167(d, d.Paragraphs.Count)
+        d.Paragraphs(3).Range.Delete
+        Retype167 d, "Table 4. Crew hours by site and week"
+        i = InStr(d.Content.Text, "Table 4.")
+        s = s & " ## did: " & SKW_FixNumbers()
+        If Not SKW_LastReport Is Nothing Then SKW_LastReport.Close SaveChanges:=0
+        d.Activate
+        d.Bookmarks.ShowHidden = True
+        s = s & " ## now=" & Line167(d, d.Paragraphs.Count) & " same=" & (Refs167(d) = was)
+        d.Undo 1
+        s = s & " ## undone=" & (i > 0 And InStr(d.Content.Text, "Table 4.") = i)
+        For i = d.Paragraphs.Count To 1 Step -1
+            If d.Paragraphs(i).Range.Text Like "Table 4.*" Then d.Paragraphs(i).Range.Delete: Exit For
+        Next
+        Retype167 d, "Table 4. Crew hours by site"
+        SKW_FixNumbers
+        s = s & " ## said=" & Replace(SKW_LastReport.Content.Text, vbCr, " ")
+        SKW_LastReport.Close SaveChanges:=0
+        d.Activate
+        s = s & " ## guess=" & Line167(d, d.Paragraphs.Count) & " ##"
     End Select
     Tidy166 d
     TW_Parts166 = part & ": " & s
@@ -5594,6 +5857,32 @@ Bad:
     s = s & " ## ERROR " & Err.Number & " " & Err.Description
     Tidy166 d
     TW_Parts166 = part & ": " & s
+End Function
+
+' Update Field Codes with its report closed again.
+Private Sub Fix167(ByVal d As Object)
+    d.Activate
+    SKW_FixNumbers
+    If Not SKW_LastReport Is Nothing Then SKW_LastReport.Close SaveChanges:=0
+    d.Activate
+End Sub
+
+' A typed caption under the heading Staff.
+Private Sub Retype167(ByVal d As Object, ByVal words As String)
+    Dim i As Long
+    For i = 1 To d.Paragraphs.Count
+        If d.Paragraphs(i).Range.Text = "Staff" & vbCr Then Exit For
+    Next
+    d.Paragraphs(i + 1).Range.InsertBefore words & vbCr
+    d.Paragraphs(i + 1).Style = d.Styles(wdStyleCaption)
+End Sub
+
+' The names of the hidden cross-reference bookmarks.
+Private Function Refs167(ByVal d As Object) As String
+    Dim b As Object
+    For Each b In d.Bookmarks
+        If LCase$(Left$(b.Name, 4)) = "_ref" Then Refs167 = Refs167 & b.Name & " "
+    Next
 End Function
 
 Private Sub Tidy166(ByVal d As Object)

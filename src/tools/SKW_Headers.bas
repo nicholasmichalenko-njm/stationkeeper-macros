@@ -550,7 +550,7 @@ Private Function HeadingNumbered(ByVal d As Object, ByVal lvl As Long) As Boolea
     HeadingNumbered = Not lt Is Nothing
 End Function
 
-Public Function SKW_HeadingNumbered(ByVal d As Object, ByVal lvl As Long) As Boolean   ' 1.66.0, for Fix Numbers
+Public Function SKW_HeadingNumbered(ByVal d As Object, ByVal lvl As Long) As Boolean   ' 1.66.0, for Update Field Codes
     SKW_HeadingNumbered = HeadingNumbered(d, lvl)
 End Function
 

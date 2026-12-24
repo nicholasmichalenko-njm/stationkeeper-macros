@@ -1,60 +1,84 @@
 Attribute VB_Name = "SKW_Numbers"
 ' =====================================================================
-' Stationkeeper Tools: Fix Numbers (1.66.0, open item 269, QP-5).
+' Stationkeeper Tools: Update Field Codes (1.66.0 as Fix Numbers, open item 269, QP-5; his name for it, 2026-12-24).
+' The macro keeps the name FixNumbers, because pins and shortcuts are kept by it.
 '   FixNumbers        one button: typed captions become fields, caption and page numbers follow Formatting, then every
 '                     field, cross-reference and list is refreshed. What could not be fixed is listed.
 ' It also runs before the tools make a PDF. A document on the effort's template (SKW_OnTemplate) is repaired; on any other
-' document the fields already there are refreshed and their form is left alone.
+' document the fields already there are refreshed and their form is left alone, which is what Safe Update All Fields did; that tool
+' is this one since 1.67.0. Fields that pull in outside files are kept as they are.
 ' The steps are in SKW_RunNumbers, one line each, in order. A repair that must come before the refresh goes in there.
 ' =====================================================================
 Option Explicit
 
-' Makes every number right: typed captions become fields, caption and page numbers follow the effort's Formatting, and lists and cross-references are refreshed. Lists what it could not fix. One Ctrl+Z undoes it.
+' Makes every number right: typed captions become fields, caption and page numbers follow the effort's Formatting, and lists and cross-references are refreshed. A reference whose caption or heading was moved or retyped is pointed to it again. Fields that pull in outside files are kept as they are. Lists what it put right and what it could not fix. One Ctrl+Z undoes it.
 Public Sub FixNumbers()
     SKW_Show SKW_FixNumbers()
 End Sub
 
 Public Function SKW_FixNumbers() As String
-    Dim msg As String, leftOver As New Collection, d As Object
+    Dim msg As String, leftOver As New Collection, done As New Collection, d As Object, x As Variant
     Set SKW_LastReport = Nothing
-    msg = SKW_NumbersNow(leftOver)
-    If leftOver.Count > 0 Then
+    msg = SKW_NumbersNow(leftOver, done)
+    If leftOver.Count + done.Count > 0 Then
         Set d = ActiveDocument
-        SKW_Report "Fix Numbers", Replace(msg, vbCr, " ") & " These are for you to look at.", Array("What", "Page", "Words", "Why it was left"), leftOver
-        msg = msg & vbCr & "The list of what was left is open."
+        For Each x In leftOver
+            done.Add x
+        Next
+        SKW_Report "Update Field Codes", Replace(msg, vbCr, " ") & IIf(leftOver.Count = 0, "", " What was left is for you to look at."), Array("What", "Page", "Words", "What was done, or why it was left"), done
+        msg = msg & vbCr & "The list is open."
     End If
     SKW_FixNumbers = msg
 End Function
 
 ' The whole run on the document in front, as one Undo step. Returns what it did in words; leftOver gets
-' (what, page, words, why) for each thing it could not fix.
-Public Function SKW_NumbersNow(ByVal leftOver As Collection) As String
-    Dim d As Object, msg As String, track As Boolean, fixedCaps As Long, fixedPages As Long, nFields As Long, why As String, onIt As Boolean
-    msg = SKW_Begin("Fix numbers", True)
+' (what, page, words, why) for each thing it could not fix; done the same for each lost reference it put right.
+Public Function SKW_NumbersNow(ByVal leftOver As Collection, Optional ByVal done As Collection) As String
+    Dim nRefs As Long, nKept As Long, d As Object, msg As String, track As Boolean, fixedCaps As Long, fixedPages As Long, nFields As Long, why As String, onIt As Boolean
+    msg = SKW_Begin("Update field codes", True)
     If Len(msg) > 0 Then SKW_NumbersNow = msg: Exit Function
     Set d = ActiveDocument
     If d.ProtectionType <> wdNoProtection Then SKW_Finish: SKW_NumbersNow = "This document is protected. Nothing was changed.": Exit Function
     track = d.TrackRevisions
     SKW_UndoMark d
     d.TrackRevisions = False
-    msg = SKW_RunNumbers(d, leftOver, onIt, why, fixedCaps, fixedPages, nFields)
+    If done Is Nothing Then Set done = New Collection
+    msg = SKW_RunNumbers(d, leftOver, done, onIt, why, fixedCaps, fixedPages, nRefs, nFields, nKept)
     On Error Resume Next
     d.TrackRevisions = track
     On Error GoTo 0
     SKW_Finish
     If Len(msg) > 0 Then
         SKW_PutBack d
-        SKW_NumbersNow = "Fix Numbers stopped: " & msg & ". The document was put back as it was."
+        SKW_NumbersNow = "Update Field Codes stopped: " & msg & ". The document was put back as it was."
         Exit Function
     End If
     If onIt Then
         msg = Count(fixedCaps, "caption number") & " and " & Count(fixedPages, "section's page numbers") & " fixed."
+        If nRefs > 0 Then msg = msg & vbCr & Count(nRefs, "cross-reference") & " put right, to " & PutRight(done) & "."
     Else
         msg = "Only refreshed; nothing else was changed. " & why
     End If
     msg = msg & vbCr & Count(nFields, "field") & " refreshed, with the lists and cross-references."
+    If nKept = 1 Then msg = msg & vbCr & "1 field that pulls in an outside file was kept as it was."
+    If nKept > 1 Then msg = msg & vbCr & nKept & " fields that pull in outside files were kept as they were."
+    If track Then msg = msg & vbCr & "Track Changes was paused for this, so these are not marked as edits. It is back on."
     msg = msg & vbCr & IIf(leftOver.Count = 0, "Nothing was left to look at.", Count(leftOver.Count, "thing") & " left to look at.")
     SKW_NumbersNow = msg & vbCr & "One Ctrl+Z undoes it."
+End Function
+
+' What the references put right point to, each once, three at most.
+Private Function PutRight(ByVal done As Collection) As String
+    Dim x As Variant, seen As Object, n As Long
+    Set seen = CreateObject("Scripting.Dictionary")
+    For Each x In done
+        If Not seen.Exists(x(2)) Then
+            seen(x(2)) = True
+            n = n + 1
+            If n <= 3 Then PutRight = PutRight & IIf(n > 1, "; ", "") & x(2)
+        End If
+    Next
+    If n > 3 Then PutRight = PutRight & "; and " & (n - 3) & " more"
 End Function
 
 Private Function Count(ByVal n As Long, ByVal what As String) As String
@@ -68,10 +92,12 @@ Private Function Count(ByVal n As Long, ByVal what As String) As String
 End Function
 
 ' The steps, in order. Returns why it stopped, or "". onIt: the document is on the effort's template; why: why not.
-Public Function SKW_RunNumbers(ByVal d As Object, ByVal leftOver As Collection, ByRef onIt As Boolean, ByRef why As String, _
-                               ByRef fixedCaps As Long, ByRef fixedPages As Long, ByRef nFields As Long) As String
-    Dim nParts As Long, nKept As Long, nErr As Long, x As Object, codes As Boolean
+Public Function SKW_RunNumbers(ByVal d As Object, ByVal leftOver As Collection, ByVal done As Collection, ByRef onIt As Boolean, ByRef why As String, _
+                               ByRef fixedCaps As Long, ByRef fixedPages As Long, ByRef nRefs As Long, ByRef nFields As Long, ByRef nKept As Long) As String
+    Dim nParts As Long, nErr As Long, x As Object, codes As Boolean, reasons As Object
     On Error GoTo Fail
+    Set reasons = CreateObject("Scripting.Dictionary")
+    reasons.CompareMode = vbTextCompare
     codes = d.ActiveWindow.View.ShowFieldCodes
     d.ActiveWindow.View.ShowFieldCodes = False
     onIt = SKW_OnTemplate(d, why)
@@ -81,8 +107,10 @@ Public Function SKW_RunNumbers(ByVal d As Object, ByVal leftOver As Collection, 
         SKW_Status "Reading the page numbers..."
         fixedPages = PageNumbersFix(d, leftOver)
     End If
-    ' --- a repair of what references point to goes here, before the refresh ---
-    SKW_RunNumbers = SKW_RefreshFields(d, nFields, nParts, nKept, nErr, leftOver)
+    ' What references point to, before the refresh reads it (1.67.0, SKW_RefMemory).
+    SKW_Status "Reading the cross-references..."
+    nRefs = SKW_RefRepair(d, onIt, done, leftOver, reasons)
+    SKW_RunNumbers = SKW_RefreshFields(d, nFields, nParts, nKept, nErr, leftOver, reasons)
     If Len(SKW_RunNumbers) = 0 Then
         ' A list that grew moves the pages after it, so the page numbers in the lists are read once more.
         For Each x In d.TablesOfContents

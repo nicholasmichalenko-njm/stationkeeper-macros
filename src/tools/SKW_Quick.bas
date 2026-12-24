@@ -1229,7 +1229,7 @@ Public Function SKW_CaptionNumberHere() As String
         SKW_Finish
         If did Then
             SKW_CaptionNumberHere = "The typed number " & num & " is now a field that follows the Captions sheet." & vbCr & _
-                "Run Safe Update All Fields to renumber the captions after it." & vbCr & "One Ctrl+Z undoes it."
+                "Run Update Field Codes to renumber the captions after it." & vbCr & "One Ctrl+Z undoes it."
         Else
             SKW_CaptionNumberHere = "The paragraph at the cursor has no caption number: no field, and no typed number after a label the Captions sheet names. Nothing was changed."
         End If
@@ -1239,11 +1239,11 @@ Public Function SKW_CaptionNumberHere() As String
     SKW_Finish
     SKW_CaptionNumberHere = IIf(Len(s) > 0, "Caption number repaired. It had: " & s & ".", "The caption number already follows the Captions sheet. Nothing was changed.") & _
         IIf(Len(look) > 0, vbCr & "Look at: " & look & ".", "") & _
-        IIf(Len(s) > 0, vbCr & "Run Safe Update All Fields to renumber the captions after it." & vbCr & "One Ctrl+Z undoes it.", "")
+        IIf(Len(s) > 0, vbCr & "Run Update Field Codes to renumber the captions after it." & vbCr & "One Ctrl+Z undoes it.", "")
 End Function
 
 ' =====================================================================
-' 1.66.0 (QP-5): the caption numbers of a document on the effort's template, for Fix Numbers and Fix This Table
+' 1.66.0 (QP-5): the caption numbers of a document on the effort's template, for Update Field Codes and Fix This Table
 ' =====================================================================
 ' The effort's caption rules (Formatting in the Stationkeeper app) as Captions rows.
 Public Function SKW_CapRules() As Collection

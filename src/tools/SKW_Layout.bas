@@ -388,7 +388,7 @@ Public Function SKW_TOCCheck() As String
     On Error GoTo 0
     SKW_Finish
     SKW_Report "TOC Check", d.TablesOfContents.Count & " table(s) of contents. Headings missing " & nMiss & ", entries with no heading " & nGone & _
-        ", page numbers out of date " & nPage & ". Safe Update All Fields brings them up to date. Changes nothing.", _
+        ", page numbers out of date " & nPage & ". Update Field Codes brings them up to date. Changes nothing.", _
         Array("Contents", "Rule", "Finding", "Page", "Text"), rows
     SKW_TOCCheck = "Missing " & nMiss & ", no heading " & nGone & ", old page numbers " & nPage & "."
 End Function

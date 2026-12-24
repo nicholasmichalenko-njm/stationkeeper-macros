@@ -1,7 +1,8 @@
 Attribute VB_Name = "SKW_Fields"
 ' =====================================================================
 ' Stationkeeper Tools: fields and cross-references.
-'   SafeUpdateAllFields      updates every field, outside-file fields kept as they are
+'   SafeUpdateAllFields      Update Field Codes (SKW_Numbers) under its older name, for shortcuts already set; not in the menu since
+'                            1.67.0 (his card 2026-12-24, "Yes, one update button"; SKW_Setup.SKW_RetiredTools)
 '   FindBrokenReferences     report: references, links and included files that are broken
 '   FieldCodeReport          report: every field with its code and result
 '   StyleCrossReferences     gives every cross-reference the team's character style, and makes it hold
@@ -10,9 +11,9 @@ Attribute VB_Name = "SKW_Fields"
 ' =====================================================================
 Option Explicit
 
-' Updates every field in every part of the document (body, headers, footers, notes, text boxes), then the tables of contents and figures. Fields that pull in outside files (LINK, INCLUDETEXT, INCLUDEPICTURE) are locked first so they keep their content.
+' The older name of Update Field Codes, kept so shortcuts and buttons already set still work.
 Public Sub SafeUpdateAllFields()
-    SKW_Show SKW_SafeUpdateAllFields()
+    SKW_Show SKW_FixNumbers()
 End Sub
 
 ' Lists cross-references to bookmarks that are gone, fields that show "Error!", links to places that do not exist and included files that are missing. Changes nothing.
@@ -30,34 +31,12 @@ Private Function IsOutsideFile(ByVal t As Long) As Boolean
     IsOutsideFile = (t = wdFieldLink Or t = wdFieldIncludeText Or t = wdFieldIncludePicture Or t = wdFieldInclude)
 End Function
 
-Public Function SKW_SafeUpdateAllFields() As String
-    Dim d As Object, msg As String, nFields As Long, nParts As Long, nKept As Long, nErr As Long, track As Boolean
-    Set SKW_LastReport = Nothing
-    msg = SKW_Begin("Update all fields", True)
-    If Len(msg) > 0 Then SKW_SafeUpdateAllFields = msg: Exit Function
-    Set d = ActiveDocument
-    track = d.TrackRevisions
-    d.TrackRevisions = False
-    msg = SKW_RefreshFields(d, nFields, nParts, nKept, nErr)
-    On Error Resume Next
-    d.TrackRevisions = track
-    On Error GoTo 0
-    SKW_Finish
-    If Len(msg) > 0 Then SKW_SafeUpdateAllFields = "The update stopped: " & msg & vbCr & "Press Ctrl+Z to undo what was done.": Exit Function
-    SKW_SafeUpdateAllFields = "Updated " & nFields & " field(s) in " & nParts & " part(s) of the document, plus " & _
-        d.TablesOfContents.Count & " table(s) of contents and " & d.TablesOfFigures.Count & " table(s) of figures." & vbCr & _
-        IIf(nKept > 0, nKept & " field(s) that pull in outside files were kept as they were." & vbCr, "") & _
-        IIf(track, "Track changes was paused for the update, so field results are not marked as edits. It is back on." & vbCr, "") & _
-        IIf(nErr > 0, nErr & " field(s) now show an error. Run Find Broken References to see them.", "No field shows an error.") & _
-        vbCr & "One Ctrl+Z undoes the update."
-End Function
-
 ' Updates every field, then the tables of contents and figures; fields that reach outside the document are kept as they are.
 ' Returns why it stopped, or "". The caller starts the Undo step and pauses track changes. bad (1.66.0): gets a row for each
-' field that shows an error.
+' field that shows an error. reasons (1.67.0): a lost bookmark's name -> why it was left, said in place of Word's own words.
 Public Function SKW_RefreshFields(ByVal d As Object, ByRef nFields As Long, ByRef nParts As Long, ByRef nKept As Long, ByRef nErr As Long, _
-                                  Optional ByVal bad As Collection) As String
-    Dim story As Object, f As Object, locked As New Collection, i As Long, toc As Object, tof As Object
+                                  Optional ByVal bad As Collection, Optional ByVal reasons As Object) As String
+    Dim why As String, m As Object, story As Object, f As Object, locked As New Collection, i As Long, toc As Object, tof As Object
     On Error GoTo Fail
     ' 1. Lock the fields that would reach outside the document.
     For Each story In SKW_Stories(d)
@@ -96,7 +75,15 @@ Public Function SKW_RefreshFields(ByVal d As Object, ByRef nFields As Long, ByRe
             SKW_Step
             If InStr(1, f.Result.Text, "Error!", vbTextCompare) > 0 Then
                 nErr = nErr + 1
-                If Not bad Is Nothing Then bad.Add SKW_Row(FieldKind(f.Type), SKW_Page(f.Result), SKW_Excerpt(f.Result.Paragraphs(1).Range.Text, 80), SKW_Excerpt(f.Result.Text, 80))
+                If Not bad Is Nothing Then
+                    why = SKW_Excerpt(f.Result.Text, 80)
+                    If Not reasons Is Nothing Then
+                        For Each m In SKW_TeRx("_Ref\w+", True).Execute(f.Code.Text)
+                            If reasons.Exists(m.Value) Then why = reasons(m.Value)
+                        Next
+                    End If
+                    bad.Add SKW_Row(FieldKind(f.Type), SKW_Page(f.Result), SKW_Excerpt(f.Result.Paragraphs(1).Range.Text, 80), why)
+                End If
             End If
         Next
     Next
@@ -201,9 +188,19 @@ Public Function SKW_FindBrokenReferences() As String
     SKW_Finish
     SKW_Report "Find Broken References", _
         "Checked " & nRef & " cross-reference(s), every field result, internal links and included files. " & _
-        "Field results are as last updated; run Safe Update All Fields first for an up-to-date check. Changes nothing.", _
+        "Field results are as last updated; run Update Field Codes first for an up-to-date check. Changes nothing.", _
         Array("Rule", "Finding", "Where", "Page", "Text"), rows
     SKW_FindBrokenReferences = rows.Count & " broken reference(s) found."
+End Function
+
+' The page a field starts on, asked just in front of it with a range made from story, the text the field is in. A range made
+' from the field's own code has Word show field codes in every new document from then on, in later sessions too (1.67.0).
+Private Function FieldPage(ByVal story As Object, ByVal f As Object) As String
+    Dim r As Object, at As Long
+    at = f.Code.Start - 1
+    Set r = story.Duplicate
+    r.SetRange at, at
+    FieldPage = SKW_Page(r)
 End Function
 
 Public Function SKW_FieldCodeReport() As String
@@ -226,7 +223,7 @@ Public Function SKW_FieldCodeReport() As String
                 On Error Resume Next
                 res = f.Result.Text
                 On Error GoTo 0
-                rows.Add SKW_Row(nm, Trim$(f.Code.Text), res, SKW_StoryName(story.StoryType), SKW_Page(f.Code), IIf(f.Locked, "Locked", ""))
+                rows.Add SKW_Row(nm, Trim$(f.Code.Text), res, SKW_StoryName(story.StoryType), FieldPage(story, f), IIf(f.Locked, "Locked", ""))
             End If
         Next
     Next
@@ -449,11 +446,13 @@ End Sub
 ' cross-reference; the ones accepted there are written, when the edited copy is made, to
 ' <effort's folder>\Stationkeeper Data\xref_fixes.json (or a Stationkeeper Data folder beside the draft with no effort):
 '   {"format": 1, "written": "...", "drafts": {"<draft file name>": {"checked": "...", "copy": "<edited copy name>",
-'     "fixes": [{"key", "do": "update" | "relink" | "link", "para", "context", "shown", "old", "typed", "as",
+'     "fixes": [{"key", "do": "update" | "relink" | "link" | "range", "para", "context", "shown", "old", "typed", "as",
 '                "target": {"kind": "caption" | "heading", "label", "number", "text", "bookmark"}}]}}}
 ' update: the field to bookmark old in the paragraph that holds context is updated. relink: that field is pointed at the
 ' target (its bookmark when the document has it, else Word's own cross-reference to the heading or caption). link: the
-' typed words in that paragraph become a cross-reference to the target. as: label_number, number, text or page.
+' typed words in that paragraph become a cross-reference to the target. as: label_number, number, text or page. range (1.67.0,
+' with Stationkeeper 4.345.0): typed, a range or list that may hold fields, becomes "parts": [{"text"} | {"text", "target"}],
+' the words and each number live (SKW_RefRange).
 ' Runs on the draft or its edited copy, with tracked changes on; text that changed since the check is skipped and listed.
 ' =====================================================================
 
@@ -468,6 +467,13 @@ End Function
 
 ' What a fix points to, in words.
 Public Function SKW_XrTarget(ByVal fx As Object) As String
+    Dim p As Object
+    If XrGet(fx, "do") = "range" Then                  ' 1.67.0: a range or list, as it will read
+        For Each p In fx("parts")
+            SKW_XrTarget = SKW_XrTarget & XrGet(p, "text")
+        Next
+        Exit Function
+    End If
     SKW_XrTarget = XrGet(XrObj(fx, "target"), "text")
     If Len(SKW_XrTarget) = 0 Then SKW_XrTarget = "updated"
 End Function
@@ -526,7 +532,7 @@ Private Function XrPara(ByVal d As Object, ByVal fx As Object) As Object
         Next
         If Not best Is Nothing Then Exit For
     Next
-    If Not best Is Nothing Then Set XrPara = best.Paragraphs(1).Range
+    If Not best Is Nothing Then Set XrPara = best.Paragraphs(1).Range Else Set XrPara = SKW_RgParaNear(d, bits(0), para)
 End Function
 
 ' The REF, PAGEREF or NOTEREF field in r that points to bookmark old.
@@ -559,7 +565,10 @@ Private Function XrInsert(ByVal d As Object, ByVal r As Object, ByVal t As Objec
             Case "number": refKind = -4                ' wdNumberFullContext
                 If idx > 0 Then
                     it = Trim$(CStr(items(LBound(items) + idx - 1)))
-                    If Not (it Like "[0-9]*" Or it Like "[A-Z][.)-]*" Or it Like "[A-Z][0-9]*") Then XrInsert = "the heading has no number in Word": Exit Function
+                    If Not (it Like "[0-9]*" Or it Like "[A-Z][.)-]*" Or it Like "[A-Z][0-9]*") Then
+                        it = XrNorm(it)                ' 1.67.0: "Appendix A" counted by Word, or typed in the heading
+                        If Not SKW_RgCounted(Left$(it, Len(it) - Len(want))) Then XrInsert = SKW_RgLinkTyped(d, r, t): Exit Function
+                    End If
                 End If
             Case "page": refKind = 7                   ' wdPageNumber
             Case Else: refKind = -1                    ' wdContentText
@@ -633,6 +642,14 @@ Public Function SKW_XrOne(ByVal d As Object, ByVal fx As Object, ByRef pg As Str
             pg = CStr(r.Information(wdActiveEndPageNumber))
             why = XrInsert(d, r, t, XrGet(fx, "as"))
         End If
+    ElseIf dowhat = "range" Then                       ' 1.67.0 (RF-2)
+        If known Is Nothing Then Set r = SKW_RgFind(pr, XrGet(fx, "typed")) Else Set r = known.Duplicate
+        If r Is Nothing Then
+            why = "the range is not in its sentence any more"
+        Else
+            pg = CStr(r.Information(wdActiveEndPageNumber))
+            why = SKW_RgOne(d, r, fx)
+        End If
     Else
         why = "the app asked for something this version does not know (" & dowhat & ")"
     End If
@@ -667,6 +684,10 @@ Public Function SKW_XrWaits(ByVal d As Object, ByVal fx As Object) As Object
     dowhat = XrGet(fx, "do")
     If dowhat = "link" Then
         Set SKW_XrWaits = XrTyped(pr, fx)
+        Exit Function
+    End If
+    If dowhat = "range" Then
+        Set SKW_XrWaits = SKW_RgFind(pr, XrGet(fx, "typed"))
         Exit Function
     End If
     Set f = XrField(pr, XrGet(fx, "old"))
@@ -757,8 +778,8 @@ Public Function SKW_ApplyCrossReferenceFixes(ByVal mode As String) As String
         Set t = XrObj(fx, "target")
         why = SKW_XrOne(d, fx, pg)
         If Len(why) = 0 Then nDone = nDone + 1 Else nSkip = nSkip + 1: pg = ""
-        rows.Add Array(IIf(dowhat = "update", "Update", IIf(dowhat = "relink", "Point to", "Link")), XrGet(fx, "shown"), _
-            IIf(t Is Nothing, "", XrGet(t, "text")), IIf(Len(why) = 0, "Done", "Skipped: " & why), pg, Left$(XrGet(fx, "context"), 120))
+        rows.Add Array(IIf(dowhat = "update", "Update", IIf(dowhat = "relink", "Point to", IIf(dowhat = "range", "Range", "Link"))), XrGet(fx, "shown"), _
+            IIf(dowhat = "range", SKW_XrTarget(fx), XrGet(t, "text")), IIf(Len(why) = 0, "Done", "Skipped: " & why), pg, Left$(XrGet(fx, "context"), 120))
     Next
     d.TrackRevisions = track
     d.Bookmarks.ShowHidden = showHidden

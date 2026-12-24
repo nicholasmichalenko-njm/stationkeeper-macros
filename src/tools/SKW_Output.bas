@@ -95,7 +95,7 @@ Public Function SKW_PDFWithBookmarks(ByVal target As String) As String
         DocStructureTags:=True, BitmapMissingFonts:=True, UseISO19005_1:=False
     SKW_Status ""
     SKW_PDFWithBookmarks = "Saved the PDF: " & target & vbCr & "Bookmarks come from the headings; tagged for screen readers; file details left out." & vbCr & _
-        "Numbers first: " & msg & IIf(leftOver.Count > 0, vbCr & "Run Fix Numbers to see the list.", "")
+        "Numbers first: " & msg & IIf(leftOver.Count > 0, vbCr & "Run Update Field Codes to see the list.", "")
     Exit Function
 Fail:
     SKW_PDFWithBookmarks = "The PDF could not be saved: " & Err.Description
