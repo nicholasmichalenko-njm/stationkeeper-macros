@@ -1708,8 +1708,9 @@ End Function
 ' Every sheet: lower-case sheet name -> Collection of rows (lower-case header -> text).
 Private Function SKW_ReadWorkbook(ByVal path As String) As Object
     Dim xl As Object, wb As Object, ws As Object, v As Variant, r As Long, c As Long, res As Object
-    Dim rows As Collection, d As Object, h As String, hasAny As Boolean, ed As String
+    Dim rows As Collection, d As Object, h As String, hasAny As Boolean, ed As String, was As Boolean
     Set res = CreateObject("Scripting.Dictionary")
+    was = mProgOn                       ' a tool's own progress box stays; one opened only for this read closes after it
     SKW_StdError = ""
     mReadKind = ""
     mReadOwner = ""
@@ -1745,6 +1746,7 @@ Private Function SKW_ReadWorkbook(ByVal path As String) As Object
     Next
     wb.Close False
     xl.Quit
+    If Not was Then SKW_Status ""
     Set SKW_ReadWorkbook = res
     Exit Function
 Fail:

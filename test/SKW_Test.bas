@@ -3414,7 +3414,13 @@ Public Function TW_NameSet(ByVal arg As String) As String
     s = s & " ## template: [" & SKW_BookWriteTo(book, "Templates", "Name", rows, False, nA, nC, nS) & "] added=" & nA
     SKW_SetStandardsPath book
     stage = "read"
+    SKW_ProgressDone
+    SKW_ProgressLine = ""
+    SKW_ProgressForce = True
     Set w = SKW_WbRows("Styles")
+    SKW_ProgressForce = False
+    s = s & " ## box said=[" & SKW_ProgressLine & "] now=" & SKW_ProgressProbe()
+    SKW_ProgressDone
     s = s & " ## rows=" & w.Count & " std=" & NsFont(w, "ZZ Body", "") & " pl=" & NsFont(w, "ZZ Body", "Page-limited RFP") & " rfp=" & NsFont(w, "ZZ Body", "RFP") & _
         " case=" & NsFont(w, "zz body", "PAGE-LIMITED rfp") & " only=" & NsFont(w, "ZZ Only", "") & " onlypl=" & NsFont(w, "ZZ Only", "Page-limited RFP") & " onlyrfp=" & NsFont(w, "ZZ Only", "RFP")
     stage = "set in use"
