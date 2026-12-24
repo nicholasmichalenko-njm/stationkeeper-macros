@@ -5935,6 +5935,28 @@ Public Function TW_Parts166(ByVal part As String) As String
         Unload frmSKWRefRange
         Unload frmSKWNumbers
         SKW_Quiet = True
+    Case "sections"                                    ' 1.69.0 (HT-4): a section's hidden tag that was lost
+        was = Replace("{'schema_version':'1.0','templates':['Kestrel Volume I'],'quick_parts':[],'table_designs':[],'captions':[],'page_numbers':[]," & _
+            "'sections':[{'id':'H00000001','words':'Approach','number':'1','volume':'Volume I'},{'id':'H00000002','words':'Staff','number':'2','volume':'Volume I'}]}", "'", Chr$(34))
+        Set SKW_TestDesigns = SKW_Json(was)
+        d.CustomDocumentProperties.Add "StationkeeperSetupPart", False, 4, "Volume I"
+        d.Bookmarks.Add "_SKH0000FFFF", d.Range(d.Paragraphs(2).Range.Start, d.Paragraphs(2).Range.End - 1)
+        s = s & " ## first: " & Sections169(d)
+        d.Paragraphs(4).Range.Delete
+        d.Paragraphs(4).Range.InsertBefore "Staff" & vbCr
+        d.Paragraphs(4).Style = d.Styles(wdStyleHeading1)
+        s = s & " ## lost: " & Marks169(d)
+        s = s & " ## back: " & Sections169(d)
+        d.Undo 1
+        s = s & " ## undone: " & Marks169(d)
+        s = s & " ## again: " & Sections169(d)
+        d.Range(d.Paragraphs(1).Range.Start + 2, d.Paragraphs(1).Range.Start + 2).InsertAfter "xyz"
+        s = s & " ## reworded: " & Sections169(d)
+        d.Paragraphs(4).Range.Delete
+        d.Paragraphs(4).Range.InsertBefore "Crew" & vbCr
+        d.Paragraphs(4).Style = d.Styles(wdStyleHeading1)
+        s = s & " ## guess: " & Sections169(d)
+        s = s & " ## vars=" & Replace(Replace(d.Variables("SK Sections").Value, ChrW(182), "/"), ChrW(166), "=") & " ##"
     Case "memory"                                      ' 1.67.0 (RF-3)
         d.Paragraphs(2).Range.Text = "Table 9. Crew hours by site and week" & vbCr
         d.Paragraphs(2).Style = d.Styles(wdStyleCaption)
@@ -6072,6 +6094,27 @@ Private Function Template166(ByVal folder As String) As String
     x.Save
     Template166 = x.FullName
     x.Close SaveChanges:=0
+End Function
+
+' 1.69.0 (HT-4): Update Field Codes, what it said, and where the sections' tags are.
+Private Function Sections169(ByVal d As Object) As String
+    Sections169 = Replace(SKW_FixNumbers(), vbCr, " ")
+    If Not SKW_LastReport Is Nothing Then
+        Sections169 = Sections169 & " | listed: " & Replace(SKW_LastReport.Content.Text, vbCr, " ")
+        SKW_LastReport.Close SaveChanges:=0
+    End If
+    d.Activate
+    Sections169 = Sections169 & " | " & Marks169(d)
+End Function
+
+Private Function Marks169(ByVal d As Object) As String
+    Dim b As Object, was As Boolean
+    was = d.Bookmarks.ShowHidden
+    d.Bookmarks.ShowHidden = True
+    For Each b In d.Bookmarks
+        If b.Name Like "_SKH*" Then Marks169 = Marks169 & "[" & b.Name & "=" & b.Range.Text & "]"
+    Next
+    d.Bookmarks.ShowHidden = was
 End Function
 
 Private Function Designs166() As String

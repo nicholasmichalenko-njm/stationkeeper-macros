@@ -388,6 +388,24 @@ try {
         $doc.Close([ref]0)
     }
 
+    # 1.67.0: Field Code Report leaves Word's own Show field codes as it was, read in the next Word, where it showed.
+    $codes = @()
+    foreach ($step in 'off', 'report', 'read') {
+        $codes += @(Invoke-WordJob -Root $Root -JobArgs $step -Job {
+            param($word, $step)
+            if ($step -eq 'report') {
+                $doc = NewFrom $word $sample
+                [void](RunW $word 'SKW_Test.TW_BuildDefects')
+                RunW $word 'SKW_Test.TW_FieldReport'
+            } else {
+                $doc = $word.Documents.Add()
+                if ($step -eq 'off') { $doc.ActiveWindow.View.ShowFieldCodes = $false } else { "codes=$($doc.ActiveWindow.View.ShowFieldCodes)" }
+            }
+            $doc.Close([ref]0)
+        })
+    }
+    Check '1.67.0: after Field Code Report, a new document does not show field codes' (("$codes" -match 'field\(s\) listed') -and ($codes[-1] -eq 'codes=False')) "$($codes[-1])"
+
     # 10. 0.5.0: batch 2 on a fresh defect document with the batch 2 defects added.
     Invoke-WordJob -Root $Root -Job {
         param($word)
@@ -1407,10 +1425,16 @@ try {
             # 1.67.0 (RF-3, item 270): the memory of what references point to, and its repair in Update Field Codes.
             $mr = RunW $word 'SKW_Test.TW_Parts166' 'memory'
             Write-Output "MEMORY167: $mr"
-            Check '1.67.0 (RF-3): Update Field Codes remembers what a reference points to, inside the document' (($mr -match '## ref=\[Last words\. See Table 1-1\] ## vars=1 ') -and ($mr -notmatch 'ERROR')) $mr
+            Check '1.67.0 (RF-3): Update Field Codes remembers what a reference points to, inside the document' (($mr -match '## ref=\[Last words\. See Table 1-1\] ## vars=1 ') -and ($mr -cnotmatch 'ERROR')) $mr
             Check '1.67.0 (RF-3): a bookmark stretched over a new line is pulled back' ($mr -match '## pulled=\[Last words\. See Table 1-1\]') $mr
             Check '1.67.0 (RF-3): a caption moved and typed again: its reference is right, listed, under the same name, one Undo' (($mr -match '## did: [^#]*1 cross-reference put right, to Table 2-1 Crew hours by site and week\.') -and ($mr -match '## now=\[Last words\. See Table 2-1\] same=True') -and ($mr -match '## undone=True')) $mr
             Check '1.67.0 (RF-3): changed words are not guessed; the closest is named' (($mr -match '## guess=\[Last words\. See Error![^\]]*\]') -and ($mr -match '## said=[^#]*Closest: Table 2-1 Crew hours by site')) $mr
+            # 1.69.0 (HT-4, item 274): a section's hidden tag that was lost goes back.
+            $st = RunW $word 'SKW_Test.TW_Parts166' 'sections'
+            Write-Output "SECTIONS169: $st"
+            Check '1.69.0 (HT-4): headings that match the outline get their tags, said once; another effort''s tag stays' (($st -match '## first: [^#]*2 headings tagged as sections of our outline\.') -and ($st -match '## first: [^#]*\[_SKH00000001=Approach\]\[_SKH0000FFFF=Some words here\.\]\[_SKH00000002=Staff\]|## first: [^#]*\[_SKH00000001=Approach\]\[_SKH00000002=Staff\]\[_SKH0000FFFF=Some words here\.\]') -and ($st -cnotmatch 'ERROR')) $st
+            Check '1.69.0 (HT-4): a heading deleted and typed again loses its tag; Update Field Codes puts it back, listed, one Undo' (($st -match '## lost: (?![^#]*_SKH00000002)') -and ($st -match '## back: [^#]*1 section tag put back[^#]*listed: [^#]*Section tag, put back[^#]*\[_SKH00000002=Staff\]') -and ($st -match '## undone: (?![^#]*_SKH00000002)[^#]*_SKH00000001')) $st
+            Check '1.69.0 (HT-4): a reworded heading keeps its tag and its new words are remembered; a lost one with other words is listed, not guessed' (($st -match '## reworded: [^#]*\[_SKH00000001=Apxyzproach\]') -and ($st -match '## guess: (?![^#]*_SKH00000002)[^#]*hidden tag is gone, and no heading has these words now') -and ($st -match '## vars=1/H00000001=Apxyzproach/H00000002=Staff ##')) $st
             # 1.68.0 (XP-4 and call l, item 272): a section number put in the footer by hand; the list as a window with Choose Now.
             $ft = RunW $word 'SKW_Test.TW_Parts166' 'footer'
             Write-Output "FOOTER168: $ft"
