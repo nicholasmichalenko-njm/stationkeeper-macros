@@ -83,7 +83,7 @@ Private Function CaptionOf(ByVal f As Object) As Object
             c("label") = CStr(m.SubMatches(0))
             c("number") = CStr(m.SubMatches(2))
             c("all") = SKW_TeRx("^(?:[.:]|\s)+").Replace(Mid$(t, m.Length + 1), "")
-            If Right$(c("all"), 1) = vbCr Then c("all") = Left$(c("all"), Len(c("all")) - 1)
+            c("all") = Replace(Replace(c("all"), vbCr, ""), Chr$(7), "")       ' in a table cell its mark reads as two
             c("title") = SKW_Excerpt(c("all"), 70)
             c("key") = SortKey(c("number"))
             Set c("r") = r

@@ -21,9 +21,8 @@ Private Const VAR_MAX As Long = 60000            ' Word holds 65,280 characters 
 '   mark), story, whole and r (label and number, number alone; not for a heading whose number Word counts), from (its words)
 ' ---------------------------------------------------------------------
 Private Function Same(ByVal s As String) As String
-    s = SKW_TeRx("\s+").Replace(SKW_TeOneLine(s), " ")
-    s = Replace(Replace(Replace(s, ChrW(8211), "-"), ChrW(8209), "-"), Chr$(30), "-")
-    s = Replace(Replace(Replace(s, ChrW(8217), "'"), ChrW(182), " "), ChrW(166), " ")
+    s = Replace(Replace(Replace(s, ChrW(8211), "-"), ChrW(8209), "-"), ChrW(8208), "-")
+    s = Replace(Bare(s), ChrW(8217), "'")
     Same = LCase$(Trim$(SKW_TeRx("\s+").Replace(s, " ")))
     If Right$(Same, 1) = "." Then Same = Trim$(Left$(Same, Len(Same) - 1))
 End Function
@@ -46,7 +45,7 @@ Private Function Places(ByVal d As Object) As Collection
             c("start") = c("whole").Start
             c("stop") = c("whole").Paragraphs(1).Range.End - 1
             c("story") = c("whole").StoryType
-            c("from") = c("stop") - Len(c("all"))
+            c("from") = WordsFrom(c, c("whole").Duplicate, c("all"))
             c("section") = ""
             If c("story") = wdMainTextStory Then
                 For i = heads.Count To 1 Step -1
@@ -98,7 +97,7 @@ Private Function HeadingAt(ByVal p As Object) As Object
     Dim c As Object, r As Object, w As Object, t As String, m As Object, lead As Long
     Set c = CreateObject("Scripting.Dictionary")
     t = p.Range.Text
-    If Right$(t, 1) = vbCr Then t = Left$(t, Len(t) - 1)
+    t = Replace(Replace(t, vbCr, ""), Chr$(7), "")
     c("kind") = "Heading"
     c("start") = p.Range.Start
     c("stop") = p.Range.End - 1
@@ -119,8 +118,16 @@ Private Function HeadingAt(ByVal p As Object) As Object
         Next
     End If
     c("words") = SKW_TeRx("^(?:[.:]|\s)+").Replace(Mid$(t, lead + 1), "")
-    c("from") = c("stop") - Len(c("words"))
+    c("from") = WordsFrom(c, p.Range.Duplicate, c("words"))
     Set HeadingAt = c
+End Function
+
+' Where its words start, or -1 when something in them takes places it does not show.
+Private Function WordsFrom(ByVal c As Object, ByVal r As Object, ByVal words As String) As Long
+    WordsFrom = c("stop") - Len(words)
+    If WordsFrom < c("start") Then WordsFrom = -1: Exit Function
+    r.SetRange WordsFrom, c("stop")
+    If r.Text <> words Then WordsFrom = -1
 End Function
 
 ' Whether a tracked deletion or move takes a place away.
@@ -153,6 +160,7 @@ Private Function PartAt(ByVal c As Object, ByVal part As String, ByRef a As Long
             If part = "label" Then a = c("whole").Start: b = c("whole").End Else a = c("r").Start: b = c("r").End
         Case "words"
             a = c("from")
+            If a < 0 Then Exit Function
         Case "after"                               ' Word's own "Only caption text" may start at the full stop
             If Not c.Exists("whole") Then Exit Function
             a = c("whole").End
@@ -188,7 +196,8 @@ End Function
 ' The memory: a line for each bookmark, name, kind, part, words, section, and how many had those words then
 ' ---------------------------------------------------------------------
 Private Function Bare(ByVal s As String) As String
-    Bare = Replace(Replace(SKW_TeOneLine(s), ChrW(182), " "), ChrW(166), " ")
+    s = Replace(SKW_TeOneLine(s), Chr$(30), "-")                          ' a footnote's mark, a picture: not words, and not for a file
+    Bare = Replace(Replace(SKW_TeRx("[\x00-\x1F]").Replace(s, ""), ChrW(182), " "), ChrW(166), " ")
 End Function
 
 Private Function Line1(ByVal m As Object) As String

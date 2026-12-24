@@ -32,7 +32,7 @@ End Function
 ' The whole run on the document in front, as one Undo step. Returns what it did in words; leftOver gets
 ' (what, page, words, why) for each thing it could not fix; done the same for each lost reference it put right.
 Public Function SKW_NumbersNow(ByVal leftOver As Collection, Optional ByVal done As Collection) As String
-    Dim nRefs As Long, x As Variant, d As Object, msg As String, track As Boolean, fixedCaps As Long, fixedPages As Long, nFields As Long, why As String, onIt As Boolean
+    Dim nRefs As Long, d As Object, msg As String, track As Boolean, fixedCaps As Long, fixedPages As Long, nFields As Long, why As String, onIt As Boolean
     msg = SKW_Begin("Fix numbers", True)
     If Len(msg) > 0 Then SKW_NumbersNow = msg: Exit Function
     Set d = ActiveDocument
