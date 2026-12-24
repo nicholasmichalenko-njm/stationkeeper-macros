@@ -12,7 +12,7 @@ Attribute VB_Name = "SKW_RefRange"
 ' =====================================================================
 Option Explicit
 
-Private Const NUM As String = "((?:[A-Z]|\d+|[IVX]+)(?:[.\-" & "~" & "][A-Za-z0-9]+)*)"
+Private Const NUM As String = "((?:[IVX]+|[A-Z]|\d+)(?:[.\-" & "~" & "][A-Za-z0-9]+)*)"
 Private mDoc As Object
 Private mCaps As Object              ' label -> Collection of captions, by number
 
