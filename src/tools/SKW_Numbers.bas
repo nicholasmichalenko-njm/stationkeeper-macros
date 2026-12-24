@@ -368,7 +368,7 @@ Private Function TakeOut(ByVal pr As Object, ByVal typed As Boolean) As String
                 r.SetRange pr.Start, a
                 For Each m In SKW_TeRx("(?:^|\s)((?:\d{1,3}|[IVXLC]{1,7}|[A-Z])" & marks & ")$").Execute(r.Text)
                     r.SetRange a - Len(m.SubMatches(0)), a
-                    If r.Text = m.SubMatches(0) And r.Fields.Count = 0 Then
+                    If r.Text = m.SubMatches(0) And r.Fields.Count = 0 And Not NamedBefore(pr, r.Start) Then
                         TakeOut = r.Text & g.Result.Text
                         r.Delete
                         Exit Function
@@ -377,6 +377,14 @@ Private Function TakeOut(ByVal pr As Object, ByVal typed As Boolean) As String
             End If
         End If
     Next
+End Function
+
+' "Volume II-39" numbers a volume, not a section: that number stays.
+Private Function NamedBefore(ByVal pr As Object, ByVal at As Long) As Boolean
+    Dim r As Object
+    Set r = pr.Duplicate
+    r.SetRange pr.Start, at
+    NamedBefore = SKW_TeRx("\b(?:Volume|Vol\.?|Book|Part|Tab)\s+$", True).Test(r.Text)
 End Function
 
 ' A chapter that does not start a section can't start its pages at 1 again: Word restarts page numbers only at a section.
