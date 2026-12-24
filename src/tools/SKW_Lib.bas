@@ -1134,9 +1134,10 @@ End Function
 Private Sub SKW_LaySet(ByVal glob As Object, ByVal globPath As String, ByVal setName As String)
     Dim book As Object, k As Variant, nm As String
     nm = Trim$(setName)
-    If Len(nm) = 0 Or LCase$(nm) = "global standards" Or LCase$(nm) = "efforts" Then Exit Sub
+    If Len(nm) = 0 Or LCase$(nm) = "global standards" Then Exit Sub
     mSetPath = Left$(globPath, InStrRev(globPath, "\")) & nm & " Template Set.xlsx"
     mSetStamp = SKW_FileStamp(mSetPath)
+    If mSetStamp = 0 And LCase$(nm) = "efforts" Then mSetPath = "": Exit Sub
     If mSetStamp = 0 Then
         mSetNote = "its template set " & nm & " has no workbook beside the Global Standards, so the Global Standards are used in its place"
         Exit Sub
