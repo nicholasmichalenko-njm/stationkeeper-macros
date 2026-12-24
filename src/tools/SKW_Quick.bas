@@ -468,6 +468,18 @@ Private Function RefLevel(ByVal code As String) As Long
     End If
 End Function
 
+' The heading level a STYLEREF takes its number from, by number or as "Heading 2". -1 when it names another style.
+Private Function HeadOf(ByVal code As String) As Long
+    Dim a As Variant
+    HeadOf = RefLevel(code)
+    If HeadOf > 0 Then Exit Function
+    HeadOf = -1
+    a = Split(NormRef(code), " ")
+    If UBound(a) >= 2 Then
+        If a(1) = "heading" And IsNumeric(a(2)) Then HeadOf = CLng(a(2))
+    End If
+End Function
+
 Private Function FStart(ByVal f As Object) As Long
     FStart = f.Code.Start - 1
 End Function
@@ -905,17 +917,19 @@ Private Function RuleText(ByVal rows As Collection) As String
 End Function
 
 ' Reads one caption's number fields against its Captions row and repairs them when doIt. Returns the findings.
-' look: something left alone on purpose. hasHead: the caption has a heading number.
-Private Function NumOne(ByVal d As Object, ByVal p As Object, ByVal doIt As Boolean, ByVal rows As Collection, ByRef look As String, ByRef hasHead As Boolean) As String
+' look: something left alone on purpose. hasHead: the caption has a heading number. use (1.66.0): the row for the place the
+' caption is in, so one moved from a chapter to an appendix takes the appendix's heading.
+Private Function NumOne(ByVal d As Object, ByVal p As Object, ByVal doIt As Boolean, ByVal rows As Collection, ByRef look As String, ByRef hasHead As Boolean, _
+                        Optional ByVal use As Object) As String
     Dim sq As Object, sr As Object, q As Object, lvl As Long, row As Object, note As String
-    Dim wantId As String, s As String, sep As String, wantSep As String, newCode As String, r As Object, sepBad As Boolean
+    Dim wantId As String, s As String, sep As String, wantSep As String, newCode As String, r As Object, sepBad As Boolean, refBad As Boolean
     look = "": hasHead = False
     NumberFields p, sq, sr
     If sq Is Nothing Then Exit Function
     Set q = SeqParts(sq.Code.Text)
     If q("c") Then look = "Repeats the number before it (\c), so it is not a caption's own number: left alone": Exit Function
     hasHead = Not sr Is Nothing
-    Set row = RowOf(p, sq, sr, rows, note)
+    If use Is Nothing Then Set row = RowOf(p, sq, sr, rows, note) Else Set row = use
     If row Is Nothing Then look = "The Captions sheet has no row for the label " & CapLabel(p) & ": left alone": Exit Function
     If Len(note) > 0 Then look = note & ": left alone": Exit Function
     lvl = row("level")
@@ -931,6 +945,10 @@ Private Function NumOne(ByVal d As Object, ByVal p As Object, ByVal doIt As Bool
         If sr Is Nothing Then
             s = s & IIf(Len(s) > 0, "; ", "") & "No heading number"
         Else
+            If Not use Is Nothing Then
+                If HeadOf(sr.Code.Text) < 0 Then look = "Takes its heading number from a style by name (" & Norm(sr.Code.Text) & "): left alone": Exit Function
+                If HeadOf(sr.Code.Text) <> lvl Then refBad = True: s = s & IIf(Len(s) > 0, "; ", "") & "Heading number comes from heading level " & HeadOf(sr.Code.Text) & ", not " & lvl
+            End If
             sep = d.Range(FEnd(sr), FStart(sq)).Text
             If SepPlain(sep) <> SepPlain(wantSep) Then
                 sepBad = True
@@ -959,9 +977,12 @@ Private Function NumOne(ByVal d As Object, ByVal p As Object, ByVal doIt As Bool
             Set r = d.Range(FStart(sq), FStart(sq))
             r.InsertBefore wantSep
         End If
-    ElseIf sepBad Then
-        Set r = d.Range(FEnd(sr), FStart(sq))
-        If r.End > r.Start Then r.Text = wantSep Else r.InsertBefore wantSep
+    Else
+        If sepBad Then
+            Set r = d.Range(FEnd(sr), FStart(sq))
+            If r.End > r.Start Then r.Text = wantSep Else r.InsertBefore wantSep
+        End If
+        If refBad Then sr.Code.Text = " STYLEREF " & lvl & " \s "
     End If
     On Error Resume Next
     p.Fields.Update
@@ -1032,18 +1053,19 @@ Private Function TypedCaptions(ByVal d As Object, ByVal rows As Collection) As C
 End Function
 
 ' Puts fields in place of a typed caption number.
-Private Function FixTyped(ByVal d As Object, ByVal p As Object, ByVal rows As Collection) As Boolean
+Private Function FixTyped(ByVal d As Object, ByVal p As Object, ByVal rows As Collection, Optional ByVal use As Object) As Boolean
     Dim num As String, labLen As Long, r As Object, row As Object, look As String, hh As Boolean
     num = TypedNumber(p, rows, labLen)
     If Len(num) = 0 Then Exit Function
     If d.Range(p.Start, p.Start + labLen + Len(num)).Fields.Count > 0 Then Exit Function
-    Set row = CapRow(rows, CapLabel(p), -1)
+    If use Is Nothing Then Set row = CapRow(rows, CapLabel(p), -1) Else Set row = use
     If row Is Nothing Then Exit Function
     ' The field takes the typed number's place in one step. Deleting first lets Word's smart cut take the space with it.
     Set r = d.Range(p.Start + labLen, p.Start + labLen + Len(num))
     d.Fields.Add r, wdFieldEmpty, Trim$(SeqCode(row("id"), 0)), False
     ' The heading number, separator and restart come from the same repair every caption gets.
-    NumOne d, p, True, rows, look, hh
+    NumOne d, p, True, rows, look, hh, use
+    If Not use Is Nothing Then AfterFix d, p, use
     FixTyped = True
 End Function
 
@@ -1218,4 +1240,162 @@ Public Function SKW_CaptionNumberHere() As String
     SKW_CaptionNumberHere = IIf(Len(s) > 0, "Caption number repaired. It had: " & s & ".", "The caption number already follows the Captions sheet. Nothing was changed.") & _
         IIf(Len(look) > 0, vbCr & "Look at: " & look & ".", "") & _
         IIf(Len(s) > 0, vbCr & "Run Safe Update All Fields to renumber the captions after it." & vbCr & "One Ctrl+Z undoes it.", "")
+End Function
+
+' =====================================================================
+' 1.66.0 (QP-5): the caption numbers of a document on the effort's template, for Fix Numbers and Fix This Table
+' =====================================================================
+' The effort's caption rules (Formatting in the Stationkeeper app) as Captions rows.
+Public Function SKW_CapRules() As Collection
+    Dim c As New Collection, x As Object, d As Object
+    For Each x In SKW_DesignRows("captions")
+        Set d = CreateObject("Scripting.Dictionary")
+        d("label") = x("label"): d("part") = LCase$(x("part")): d("level") = CLng(Val(x("chapter_level"))): d("sep") = x("separator")
+        d("id") = x("count"): d("after") = x("after"): d("style") = x("style"): d("action") = ""
+        c.Add d
+    Next
+    Set SKW_CapRules = c
+End Function
+
+' Where the headings that give captions their chapter number are: start -> level, in order.
+Private Function HeadPlaces(ByVal d As Object, ByVal rows As Collection) As Collection
+    Dim lv As Object, x As Object, k As Variant, st As Object, r As Object, p As Object, c As New Collection, i As Long, done As Boolean
+    Set lv = CreateObject("Scripting.Dictionary")
+    For Each x In rows
+        If x("level") > 0 Then lv(x("level")) = True
+    Next
+    For Each k In lv.Keys
+        Set st = Nothing
+        On Error Resume Next
+        Set st = d.Styles(-1 - CLng(k))            ' Word's own Heading k, whatever it is called here
+        On Error GoTo 0
+        If Not st Is Nothing Then
+            For Each r In SKW_StyleRanges(d.Content, st, 5000)
+                For Each p In r.Paragraphs
+                    done = False
+                    For i = c.Count To 1 Step -1
+                        If c(i)(0) < p.Range.Start Then
+                            c.Add Array(p.Range.Start, CLng(k)), , , i
+                            done = True
+                            Exit For
+                        End If
+                    Next
+                    If Not done Then
+                        If c.Count = 0 Then c.Add Array(p.Range.Start, CLng(k)) Else c.Add Array(p.Range.Start, CLng(k)), , 1
+                    End If
+                Next
+            Next
+        End If
+    Next
+    Set HeadPlaces = c
+End Function
+
+' The rule for a label at a place: the one for the heading it is under. why: there is none.
+Private Function RuleAt(ByVal rows As Collection, ByVal heads As Collection, ByVal lab As String, ByVal pos As Long, ByRef why As String) As Object
+    Dim i As Long
+    why = ""
+    If CapRow(rows, lab, -1) Is Nothing Then why = "Formatting has no caption rule for the label " & lab: Exit Function
+    For i = heads.Count To 1 Step -1
+        If heads(i)(0) < pos Then
+            Set RuleAt = CapRow(rows, lab, heads(i)(1))
+            If Not RuleAt Is Nothing Then Exit Function
+        End If
+    Next
+    Set RuleAt = CapRow(rows, lab, 0)              ' counted straight through
+    If RuleAt Is Nothing Then why = "It comes before the first chapter heading, so there is no chapter number for it"
+End Function
+
+' Repairs every caption number of the main text and returns how many it changed. leftOver gets a row for each it could not:
+' what, page, words, why. The document is the caller's to check (SKW_OnTemplate) and to record for Undo.
+Public Function SKW_NumRepair(ByVal d As Object, ByVal rows As Collection, ByVal leftOver As Collection) As Long
+    Dim heads As Collection, p As Object, use As Object, why As String, look As String, hh As Boolean, s As String, n As Long, c As Collection
+    If rows.Count = 0 Then Exit Function
+    Set heads = HeadPlaces(d, rows)
+    For Each p In TypedCaptions(d, rows)
+        Set use = RuleAt(rows, heads, CapLabel(p), p.Start, why)
+        If use Is Nothing Then
+            leftOver.Add SKW_Row("Caption", SKW_Page(p), SKW_Excerpt(ParaText(p), 80), why)
+        ElseIf FixTyped(d, p, rows, use) Then
+            n = n + 1
+        Else
+            leftOver.Add SKW_Row("Caption", SKW_Page(p), SKW_Excerpt(ParaText(p), 80), "Its number is typed, and part of it is a field already")
+        End If
+    Next
+    Set heads = HeadPlaces(d, rows)                ' the fields moved the places
+    Set c = CaptionParas(d)
+    SKW_Steps c.Count, "Caption"
+    For Each p In c
+        SKW_Step
+        If SKW_NumHere(d, p, rows, heads, look) Then n = n + 1
+        If Len(look) > 0 Then leftOver.Add SKW_Row("Caption", SKW_Page(p), SKW_Excerpt(ParaText(p), 80), look)
+    Next
+    SKW_NumRepair = n
+End Function
+
+' One caption with a number field: True when it was repaired. look: why it was left.
+Private Function SKW_NumHere(ByVal d As Object, ByVal p As Object, ByVal rows As Collection, ByVal heads As Collection, ByRef look As String) As Boolean
+    Dim use As Object, sq As Object, sr As Object, hh As Boolean, lab As String, x As Object
+    look = ""
+    NumberFields p, sq, sr
+    If sq Is Nothing Then Exit Function
+    If SeqParts(sq.Code.Text)("c") Then Exit Function     ' repeats a number in running text: not a caption
+    lab = CapLabel(p)
+    If CapRow(rows, lab, -1) Is Nothing Then              ' a label written another way: by what it counts
+        For Each x In rows
+            If Same(x("id"), SeqParts(sq.Code.Text)("id")) Then lab = x("label"): Exit For
+        Next
+    End If
+    Set use = RuleAt(rows, heads, lab, p.Start, look)
+    If use Is Nothing Then Exit Function
+    SKW_NumHere = (Len(NumOne(d, p, True, rows, look, hh, use)) > 0) And Len(look) = 0
+    If Len(look) = 0 Then If AfterFix(d, p, use) Then SKW_NumHere = True
+End Function
+
+' The caption in one paragraph, typed or a field, for Fix This Table. True when it was changed; why: what was left.
+Public Function SKW_CapNumberFix(ByVal d As Object, ByVal p As Object, ByRef why As String) As Boolean
+    Dim rows As Collection, heads As Collection, sq As Object, sr As Object, use As Object, n As Long
+    why = ""
+    Set rows = SKW_CapRules()
+    If rows.Count = 0 Then Exit Function
+    Set heads = HeadPlaces(d, rows)
+    NumberFields p, sq, sr
+    If Not sq Is Nothing Then SKW_CapNumberFix = SKW_NumHere(d, p, rows, heads, why): Exit Function
+    If Len(TypedNumber(p, rows, n)) = 0 Then why = "The caption has no number": Exit Function
+    Set use = RuleAt(rows, heads, CapLabel(p), p.Start, why)
+    If Not use Is Nothing Then SKW_CapNumberFix = FixTyped(d, p, rows, use)
+End Function
+
+' The caption, reference and list numbers, brought up to date (Fix This Table).
+Public Sub SKW_UpdateNumbers(ByVal d As Object)
+    UpdateNumbers d
+End Sub
+
+' A copy of the active document, saved beside it and open (Fix This Table). Returns why not, or "".
+Public Function SKW_CopyOpen(ByVal suffix As String, ByRef target As String, ByRef c As Object) As String
+    SKW_CopyOpen = CopyOpen(suffix, target, c)
+End Function
+
+' What follows a caption's number, set to the rule's own text. True when it was changed.
+Private Function AfterFix(ByVal d As Object, ByVal p As Object, ByVal use As Object) As Boolean
+    Dim sq As Object, sr As Object, pos As Long, pe As Long, ch As String, r As Object, want As String
+    want = use("after")
+    NumberFields p, sq, sr
+    If sq Is Nothing Or Len(want) = 0 Then Exit Function
+    pos = FEnd(sq)
+    pe = d.Range(pos, pos).Paragraphs(1).Range.End - 1
+    Do While pos < pe
+        ch = d.Range(pos, pos + 1).Text
+        If Len(ch) = 0 Then Exit Do
+        If InStr(" .:-" & vbTab & Chr$(160) & Chr$(30) & ChrW$(8211) & ChrW$(8212), ch) = 0 Then Exit Do
+        pos = pos + 1
+    Loop
+    If pos >= pe Then Exit Function               ' no title after it
+    Set r = d.Range(FEnd(sq), pos)
+    If r.End > r.Start Then
+        If r.Text = want Then Exit Function
+        r.Text = want
+    Else
+        r.InsertBefore want
+    End If
+    AfterFix = True
 End Function

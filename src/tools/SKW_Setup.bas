@@ -240,16 +240,16 @@ Public Function SKW_MakeStandardsWorkbook(ByVal p As String, ByVal openAfter As 
         Array("Normal", "", ""), Array("Heading 1", "Yes", ""), Array("Heading 2", "", ""), Array("Heading 3", "", ""), _
         Array("Heading 4", "", ""), Array("Title", "", ""), Array("Subtitle", "", ""), Array("Caption", "", ""), _
         Array("List Bullet", "", ""), Array("List Bullet 2", "", ""), Array("List Number", "", ""), Array("List Number 2", "", ""), _
-        Array("List Paragraph", "", ""), Array("Quote", "", ""), Array("No Spacing", "", ""), Array("Table Grid", "", "Table style"), _
+        Array("List Paragraph", "", ""), Array("Quote", "", ""), Array("No Spacing", "", ""), _
         Array("TOC Heading", "", ""), Array("TOC 1", "", ""), Array("TOC 2", "", ""), Array("TOC 3", "", ""), _
         Array("Table of Figures", "", ""), Array("Header", "", ""), Array("Footer", "", ""), Array("Footnote Text", "", ""), _
         Array("Endnote Text", "", ""))
     Sheet wb, 4, "Table types", Array( _
-        Array("Type", "Table style", "Header row repeats", "Rows may break across pages", "Width percent", _
+        Array("Type", "Header row repeats", "Rows may break across pages", "Width percent", _
               "Header row style", "Body style", "Notes row style", "Has notes row", "Cell padding", _
               "Cell margins", "Border style", "Border width", "Border color"), _
-        Array("Standard", "Table Grid", "Yes", "No", "100", "", "", "", "No", "", "", "", "", ""), _
-        Array("Compact", "Table Grid", "Yes", "No", "100", "", "", "", "No", "2", "", "", "", ""))
+        Array("Standard", "Yes", "No", "100", "", "", "", "No", "", "", "", "", ""), _
+        Array("Compact", "Yes", "No", "100", "", "", "", "No", "2", "", "", "", ""))
     Sheet wb, 5, "Placeholders", Array( _
         Array("Text", "Notes"), Array("TBD", ""), Array("TBR", ""), Array("TBS", ""), Array("XXX", ""), _
         Array("[insert", "Matches [insert ...] and [Insert ...]"), Array("Lorem ipsum", ""), Array("<<", ""), Array(">>", ""), _
@@ -666,7 +666,7 @@ Public Function SKW_ToolList() As String
     s = s & "," & T("SKW_Proof.ProofSharedWorkbook", "Work PC Proof 4: A Shared Workbook", "Work PC proofs", _
         "Asks for a synced folder. The first run makes a scratch workbook there. Run it again while a colleague has that scratch workbook open: it writes one row and reports whether this PC saw the file as held, whether the row landed, and whether a conflict copy appeared. Only the scratch workbook is written.", _
         "proof, work pc, workbook, onedrive, sharepoint, sync, conflict, shared", "Template", "Template", "Only its own scratch workbook")
-    s = s & WmTools() & "]}"
+    s = s & WmTools() & QpTools() & "]}"
     SKW_ToolList = s
 End Function
 
@@ -706,6 +706,21 @@ Private Function WmTools() As String
     WmTools = s
 End Function
 
+' 1.66.0: Quick Parts, the table fix and the numbers (item 269).
+Private Function QpTools() As String
+    Dim s As String
+    s = "," & T("SKW_Parts.QuickParts", "Quick Parts", "Layout", _
+        "The effort's Quick Parts in a window beside the document: search, put one in at the cursor, save the selection as one or in place of one for this effort only, and update the ones in this document that have changed since. It updates only a document on the effort's template.", _
+        "quick parts, building blocks, insert, save, replace, out of date, update, header, footer, cover, marking, table", "Text, Tables, Headers and footers", "Whole document or the selection", "Yes; one Undo puts it back")
+    s = s & "," & T("SKW_FixTable.FixThisTable", "Fix This Table", "Tables", _
+        "Gives the table at the cursor the look of one of the effort's table Quick Parts: styles for the caption, header and body rows, fonts, fills, lines, widths and the caption's number. Words and merged cells stay. It remembers the design and can fix every table in a copy.", _
+        "table, quick part, format, caption row, header row, fonts, borders, shading, fix, design", "Tables", "Table at the cursor", "Yes; one Undo puts it back")
+    s = s & "," & T("SKW_Numbers.FixNumbers", "Fix Numbers", "Fields", _
+        "Makes every number right in one press: typed captions become real ones, caption and page numbers follow the effort's Formatting, and lists and cross-references are brought up to date. Lists what it could not fix. On another template it only brings up to date what is there.", _
+        "caption, numbering, figure, table, page numbers, fields, cross-references, update, fix", "Fields", "Whole document", "Yes; one Undo puts it back")
+    QpTools = s
+End Function
+
 Private Function T(ByVal run As String, ByVal title As String, ByVal cat As String, ByVal desc As String, _
                    ByVal kw As String, ByVal affects As String, ByVal works As String, ByVal changes As String) As String
     T = "{""Macro"": """ & run & """, ""Title"": """ & title & """, ""Category"": """ & cat & """, ""Description"": """ & desc & _
@@ -742,7 +757,7 @@ End Function
 ' Tools that read team rules (the standards workbook now, the effort's data once linked) are
 ' "Built for Stationkeeper": they run on their own. The rest are general tools with no tie.
 Private Function SkKind(ByVal run As String) As String
-    Const BUILT As String = "|MakeStandardsWorkbook|ChooseStandardsWorkbook|ChooseEffortStandardsWorkbook|CaptureStyles|CaptureBannedPhrase|CaptureHeadingNumbering|StyleCrossReferences|PreDeliveryLeftovers|StyleInspector|" & _
+    Const BUILT As String = "|QuickParts|FixThisTable|FixNumbers|MakeStandardsWorkbook|ChooseStandardsWorkbook|ChooseEffortStandardsWorkbook|CaptureStyles|CaptureBannedPhrase|CaptureHeadingNumbering|StyleCrossReferences|PreDeliveryLeftovers|StyleInspector|" & _
         "NonAllowedStyleReport|DirectFormattingReport|ClearDirectFormattingSelection|TableStandardsAudit|" & _
         "BannedPhrasesReview|CaptionAudit|ImportTeamStyles|RemapStyle|KeepWithNextAudit|" & _
         "AcronymQuickCheck|ApplyFirstUseFixes|FirstUse|NotATermHere|AddToExclusionList|LoadTeamDictionaries|PageLimitCounter|FitToPageLimit|RemoveUnusedCustomStyles|DeleteUnusedStyles|" & _

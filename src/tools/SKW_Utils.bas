@@ -346,7 +346,7 @@ Public Function SKW_InsertAcronymList(ByVal usedOnly As Boolean) As String
     r.Collapse wdCollapseStart
     r.InsertBefore s
     Set t = r.ConvertToTable(Separator:=wdSeparateByTabs, NumColumns:=2)
-    If Not SKW_GetStyle(d, "Table Grid") Is Nothing Then t.Range.Style = "Table Grid"
+    t.Borders.Enable = True                        ' 1.66.0: lines of its own, no Word table style
     t.Rows(1).HeadingFormat = True
     t.Rows(1).Range.Font.Bold = True
     SKW_Finish

@@ -28,6 +28,7 @@ Public SKW_CapTestDir As String          ' tests: the effort's Stationkeeper Dat
 Private Const CAP_STYLES As String = "styles_word.json"
 Private Const CAP_PHRASES As String = "phrases_word.json"
 Private Const CAP_HEADINGS As String = "headings_word.json"
+Private Const CAP_PARTS As String = "parts_word.json"
 Private Const CAP_NONE As String = "This document is not in a Stationkeeper effort's folder, and no effort is linked, so there is nowhere to keep it. Nothing was written."
 Private Const CAP_TAKEN As String = " The Stationkeeper app puts it on the effort's list, in use at once and marked Added from Macro, when a page opens there or you come back to it. No Global list is changed."
 
@@ -722,6 +723,18 @@ Private Function CapAppend(ByVal file As String, ByVal bodies As Collection) As 
     Exit Function
 Fail:
     CapAppend = "It could not be written (" & Err.Description & "). Nothing was changed."
+End Function
+
+' Where captures go, for the Quick Parts window (1.66.0); "" when there is nowhere.
+Public Function SKW_CapFolder() As String
+    SKW_CapFolder = CapDir()
+End Function
+
+' A Quick Part saved from the selection (1.66.0): its line in parts_word.json, which Stationkeeper 4.344.0 takes in. "" or why not.
+Public Function SKW_CapPart(ByVal nm As String, ByVal category As String, ByVal kind As String, ByVal part As String, ByVal file As String) As String
+    Dim c As New Collection
+    c.Add """name"": " & Q(nm) & ", ""category"": " & Q(category) & ", ""kind"": " & Q(kind) & ", ""replaces"": " & Q(part) & ", ""file"": " & Q(file)
+    SKW_CapPart = CapAppend(CAP_PARTS, c)
 End Function
 
 ' A style's row as JSON: its columns and values, in the Styles tab's forms.
