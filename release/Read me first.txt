@@ -102,7 +102,7 @@ TECHNICAL EDIT WINDOW (1.59.0)
    plain edits, and one Ctrl+Z puts a fix back. New fixes: quotation marks
    and apostrophes (smart or straight, as Rules says; feet and inch marks
    stay straight), extra spaces, spaces before punctuation, doubled words,
-   serial commas and numbers. By Hand lists what no macro fixes, such as
+   serial commas, numbers and 5kg. By Hand lists what no macro fixes, as
    passive voice and long sentences, from the app's Copy Review of this
    draft. The app shows what was fixed here; its next review decides what
    is done. The separate tools are still in the menu.

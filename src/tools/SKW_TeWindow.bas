@@ -25,7 +25,7 @@ Private Const KINDS As String = "doubled=Doubled words|spaces=Extra spaces|space
     "dash_break=Dashes in a sentence|range_from=Ranges with from or between|range_dash=Number ranges|numbers_small=Numbers one to nine|" & _
     "numbers_large=Numbers 10 and up|serial_comma=Serial commas|capitals=Capitals mid-sentence|heading_case=Heading case|" & _
     "list_lead=Lead-ins to lists|list_caps=First letters of list items|list_punct=End marks of list items|prefix_closed=Prefixes|" & _
-    "ly_hyphen=Words ending in -ly|compound_mod=Compounds|unit_symbol=Unit symbols|unit_numeral=Numbers before units|data_rate=Data rates|" & _
+    "ly_hyphen=Words ending in -ly|compound_mod=Compounds|unit_symbol=Unit symbols|unit_numeral=Numbers before units|unit_space=Numbers touching their unit|data_rate=Data rates|" & _
     "unit_power=Unit powers|keep_together=Words to keep on one line|banned=Banned phrases|" & _
     "xref_broken=Cross-references with no target|xref_error=Cross-references that show an error|xref_stale=Cross-references with an old number|" & _
     "xref_mismatch=Cross-references to another kind|xref_typed=Cross-references typed by hand"
@@ -583,7 +583,7 @@ Public Function SKW_TwNotes() As String
     ElseIf mEntry Is Nothing Then
         s = "The Stationkeeper app's Copy Review has not read this document, so passive voice, long sentences, voice and claims were not checked."
     Else
-        s = "By Hand is from Copy Review of this draft, " & SKW_TeGet(mEntry, "reviewed") & "."
+        s = "By Hand is from Copy Review of this draft, " & Left$(SKW_TeGet(mEntry, "reviewed"), 16) & "."
     End If
     For Each r In SKW_Rows("Rules")
         If LCase$(SKW_TeGet(r, "tab")) = "writing" Then

@@ -15,7 +15,7 @@ Attribute VB_Name = "SKW_TeText"
 ' =====================================================================
 Option Explicit
 
-Public Const SKW_TT_RULES As String = "doubled|spaces|space_punct|quotes|serial_comma|numbers_small|numbers_large"
+Public Const SKW_TT_RULES As String = "doubled|spaces|space_punct|quotes|serial_comma|numbers_small|numbers_large|unit_space"
 Private Const T_UNITS As String = "kg|km|cm|mm|nm|um|m|g|mg|lb|lbs|ft|in|V|mV|kV|W|kW|MW|A|mA|Hz|kHz|MHz|GHz|dB|dBW|dBm|s|ms|us|min|hr|h|K|Mbps|Gbps|kbps|MB|GB|TB|N|Pa|kPa|psi"
 Private Const T_LABEL As String = "(Figure|Table|Exhibit|Section|Volume|Appendix|Attachment|page|para|p\.|No\.|Rev|Phase|Step|Level|Tier|Option|CLIN|Item)\s*$"
 Private Const T_SMALL As String = "one|two|three|four|five|six|seven|eight|nine"
@@ -462,6 +462,11 @@ Public Function SKW_TtScan(ByVal d As Object, Optional ByVal rules As String = "
                     If on1("spaces") And InStr(t, "  ") > 0 Then
                         For Each m In SKW_TeRx("(\S)( {2,})(?=\S)").Execute(t)
                             Add out, claimed, "spaces", st, base, t, m.FirstIndex + 1, Len(m.SubMatches(1)), " ", ""
+                        Next
+                    End If
+                    If on1("unit_space") Then
+                        For Each m In SKW_TeRx("\b(?!(?:\d0|[12]\d\d0)s\b)(\d+(?:\.\d+)?)(" & T_UNITS & "|" & ChrW(181) & "m|" & ChrW(181) & "s|" & ChrW(176) & "C|" & ChrW(176) & "F)\b").Execute(t)
+                            Add out, claimed, "unit_space", st, base, t, m.FirstIndex, m.Length, m.SubMatches(0) & " " & m.SubMatches(1), ""
                         Next
                     End If
                     head = SKW_TeIsHead(p)
