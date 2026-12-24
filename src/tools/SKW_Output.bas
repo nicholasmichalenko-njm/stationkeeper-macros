@@ -109,18 +109,21 @@ End Function
 
 ' A row for each kind of tag, counted, and one for each property. Changes nothing.
 Public Function SKW_TagRows(ByVal d As Object) As Collection
-    Dim c As New Collection, v As Variant, nPart As Long, nTab As Long, nOther As Long, p As Object
+    Dim c As New Collection, v As Variant, nPart As Long, nTab As Long, nHead As Long, nOther As Long, p As Object
     For Each v In TagNames(d)
         If Left$(v, 5) = "_SKP_" Then
             nPart = nPart + 1
         ElseIf Left$(v, 4) = "_SKA" Then
             nTab = nTab + 1
+        ElseIf Left$(v, 4) = "_SKH" Then
+            nHead = nHead + 1
         Else
             nOther = nOther + 1
         End If
     Next
     TagRow c, nPart, "which Quick Part a table, header, footer or cover came from"
     TagRow c, nTab, "that a table's row roles are set"
+    TagRow c, nHead, "which section of our outline a heading is"
     TagRow c, nOther, "something Stationkeeper keeps track of"
     For Each p In d.CustomDocumentProperties
         If OurProperty(p.Name) Then c.Add SKW_Row("Stationkeeper tag", "File property " & p.Name, "File > Info", "", CStr(p.Value))
