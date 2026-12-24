@@ -388,6 +388,24 @@ try {
         $doc.Close([ref]0)
     }
 
+    # 1.67.0: Field Code Report leaves Word's own Show field codes as it was, read in the next Word, where it showed.
+    $codes = @()
+    foreach ($step in 'off', 'report', 'read') {
+        $codes += @(Invoke-WordJob -Root $Root -JobArgs $step -Job {
+            param($word, $step)
+            if ($step -eq 'report') {
+                $doc = NewFrom $word $sample
+                [void](RunW $word 'SKW_Test.TW_BuildDefects')
+                RunW $word 'SKW_Test.TW_FieldReport'
+            } else {
+                $doc = $word.Documents.Add()
+                if ($step -eq 'off') { $doc.ActiveWindow.View.ShowFieldCodes = $false } else { "codes=$($doc.ActiveWindow.View.ShowFieldCodes)" }
+            }
+            $doc.Close([ref]0)
+        })
+    }
+    Check '1.67.0: after Field Code Report, a new document does not show field codes' (("$codes" -match 'field\(s\) listed') -and ($codes[-1] -eq 'codes=False')) "$($codes[-1])"
+
     # 10. 0.5.0: batch 2 on a fresh defect document with the batch 2 defects added.
     Invoke-WordJob -Root $Root -Job {
         param($word)

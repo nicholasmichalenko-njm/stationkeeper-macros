@@ -109,6 +109,8 @@ CROSS-REFERENCES AND FIELD CODES (1.67.0)
       heading again when only one has the same words, and lists it.
    Apply Cross-reference Fixes now makes the ranges from Copy Review live,
    and links Appendix A or Volume II to a heading with a typed number.
+   Field Code Report no longer leaves Word showing field codes in new
+   documents. If Word still shows them, press Alt+F9 in a document.
 
 QUICK PARTS, FIX THIS TABLE AND FIX NUMBERS (1.66.0; FIX NUMBERS IS NOW UPDATE FIELD CODES)
    Go with Stationkeeper 4.344.0. Open the effort there once first.

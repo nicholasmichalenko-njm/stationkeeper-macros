@@ -193,6 +193,16 @@ Public Function SKW_FindBrokenReferences() As String
     SKW_FindBrokenReferences = rows.Count & " broken reference(s) found."
 End Function
 
+' The page a field starts on, asked just in front of it with a range made from story, the text the field is in. A range made
+' from the field's own code has Word show field codes in every new document from then on, in later sessions too (1.67.0).
+Private Function FieldPage(ByVal story As Object, ByVal f As Object) As String
+    Dim r As Object, at As Long
+    at = f.Code.Start - 1
+    Set r = story.Duplicate
+    r.SetRange at, at
+    FieldPage = SKW_Page(r)
+End Function
+
 Public Function SKW_FieldCodeReport() As String
     Dim d As Object, msg As String, story As Object, f As Object, rows As New Collection, counts As Object
     Dim nm As String, k As Variant, intro As String, res As String, total As Long
@@ -213,7 +223,7 @@ Public Function SKW_FieldCodeReport() As String
                 On Error Resume Next
                 res = f.Result.Text
                 On Error GoTo 0
-                rows.Add SKW_Row(nm, Trim$(f.Code.Text), res, SKW_StoryName(story.StoryType), SKW_Page(f.Code), IIf(f.Locked, "Locked", ""))
+                rows.Add SKW_Row(nm, Trim$(f.Code.Text), res, SKW_StoryName(story.StoryType), FieldPage(story, f), IIf(f.Locked, "Locked", ""))
             End If
         Next
     Next
