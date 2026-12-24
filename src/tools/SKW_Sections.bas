@@ -6,7 +6,7 @@ Attribute VB_Name = "SKW_Sections"
 '                     before the tags gets one, and the headings' words are remembered again.
 ' The tag is a hidden bookmark: _SK and the outline heading's own ID, put on by Make the Setup (the app's sectiontags.py).
 ' Submission Check in Stationkeeper finds a section by it, whatever the heading is renamed to. The words are kept in document
-' variables, as the cross-references are (SKW_RefMemory). Our outline comes with the effort data ("sections", 4.356.0).
+' variables, as the cross-references are (SKW_RefMemory). Our outline comes with the effort data ("sections", 4.353.0).
 ' Certain means exactly one heading with the words, and one section of ours. A tag that was there and can't be placed is listed,
 ' never guessed. A tag from another effort is not in our outline, so it is left alone.
 ' =====================================================================
@@ -33,7 +33,7 @@ Private Function OurSections(ByVal d As Object, ByVal mem As Object) As Object
     For Each x In rows
         If Not one Or SKW_XrGet(x, "volume") = vol Then out(SKW_XrGet(x, "id")) = SKW_XrGet(x, "words")
     Next
-    If rows.Count = 0 Then                         ' effort data from before 4.356.0: what the document remembers
+    If rows.Count = 0 Then                         ' effort data from before 4.353.0: what the document remembers
         For Each k In mem.Keys
             out(k) = mem(k)
         Next
