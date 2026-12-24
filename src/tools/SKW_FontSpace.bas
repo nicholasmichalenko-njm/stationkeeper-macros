@@ -297,6 +297,7 @@ Public Function SKW_FsNote() As String
             If rule <> wdLineSpaceExactly And rule <> wdLineSpaceAtLeast And v / 12 < least - NEAR Then s = s & "The RFP asks for line spacing of " & SKW_ValNum(least) & " or more. "
         End If
     End If
+    If mOn("font") Or mOn("size") Or mOn("lines") Then s = SKW_ValOtherTemplate(mDoc) & s
     If mWhat = "tstyles" Then s = s & "Text whose own paragraph style sets a font, a size or a spacing keeps it."
     SKW_FsNote = Trim$(s)
 End Function

@@ -259,6 +259,26 @@ Public Function SKW_ValLeast(ByVal item As String) As Double
     Next
 End Function
 
+' A document can be on another template on purpose (his words 2026-12-23 22:17 MT: "I want to be sure that the card above
+' doesn't bulldoze a doc with a different temaplte that may have been deliberately attached"). What to say when the
+' document's template is not one on the Templates list; "" when it is, or when there is no such list.
+Public Function SKW_ValOtherTemplate(ByVal d As Object) As String
+    Dim r As Object, tpl As String, n As Long, st As String
+    On Error Resume Next
+    If Len(SKW_TestTemplate) > 0 Then tpl = SKW_TestTemplate Else tpl = d.AttachedTemplate.Name
+    On Error GoTo 0
+    If InStrRev(tpl, ".") > 1 Then tpl = Left$(tpl, InStrRev(tpl, ".") - 1)
+    If Len(tpl) = 0 Then Exit Function
+    For Each r In SKW_Rows("Templates")
+        st = LCase$(F(r, "status"))
+        If Len(F(r, "name")) > 0 And (st = "" Or st = "approved") Then
+            n = n + 1
+            If StrComp(F(r, "name"), tpl, vbTextCompare) = 0 Then Exit Function
+        End If
+    Next
+    If n > 0 Then SKW_ValOtherTemplate = "This document is on another template, " & tpl & ". Check that these values belong in it. "
+End Function
+
 ' The names on the Fonts allowed list, as the app's workbook (Fonts allowed: Name) and the tools' older one (Fonts: Font,
 ' Allowed) hold them. None when there is no such list.
 Public Function SKW_ValAllowed() As Collection

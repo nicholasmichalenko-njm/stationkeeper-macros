@@ -371,7 +371,7 @@ try {
         Check 'co-authored file: changes blocked, reports still run' (($r -match 'clear: This document is on SharePoint or OneDrive with AutoSave on') -and ($r -match 'report: 3 broken')) $r
         $r = RunW $word 'SKW_Test.TW_Tables'
         Write-Output "TABLES: $($r.Substring(0, [Math]::Min(900, $r.Length)))"
-        Check 'table audit: good table clean, bad and floating tables flagged' (($r -like '3 table(s) checked, 2 with findings*') -and ($r -match 'Header row does not repeat') -and ($r -match 'Rows can break') -and ($r -match 'Wider than the margins') -and ($r -match 'Floating') -and ($r -match 'Style Table Normal is not a Global table type') -and ($r -notmatch '\| 1 \| \d+ \|')) ''
+        Check 'table audit: good table clean, bad and floating tables flagged' (($r -like '3 table(s) checked, 2 with findings*') -and ($r -match 'Header row does not repeat') -and ($r -match 'Rows can break') -and ($r -match 'Wider than the margins') -and ($r -match 'Floating') -and ($r -notmatch 'is not a Global table type') -and ($r -notmatch '\| 1 \| \d+ \|')) ''
         $r = RunW $word 'SKW_Test.TW_SafeUpdate'
         Write-Output "UPDATE: $r"
         Check 'safe update: included file kept, broken ref now shows, tracking restored' (($r -match 'kept as they were') -and ($r -match 'include same=True locked=False brokenref=Error!') -and ($r -match 'track=True') -and ($r -match 'Track changes was paused')) ''
@@ -974,7 +974,8 @@ try {
         Write-Output "NAMESET: $ns"
         Check '1.32.0: the workbook writer keeps two rows of one name when their Sets differ, and adds nothing the second time' (($ns -match '## write: \[\] added=3 same=0 ## again: \[\] added=0 same=3 ## template: \[\] added=1') -and ($ns -notmatch 'ERROR')) $ns
         Check '1.32.0: a name''s blank-Set row is the standard''s, a set''s own row is that set''s, else the blank-Set row; a name only another set holds is not this set''s' ($ns -match '## rows=3 std=Arial pl=Aptos rfp=Arial case=Aptos only=Calibri onlypl=\(none\) onlyrfp=Calibri') $ns
-        Check '1.32.0: the style set in use is the Style set the Templates tab names for the document''s template; none when the template has no row' ($ns -match '## inuse=\[Page-limited RFP\] other=\[\] none=\[\]') $ns
+        Check '1.32.0: the style set in use is the Style set the Templates tab names for the document''s template; none when the template has no row' ($ns -match '## inuse=\[Page-limited RFP\] other=\[\] said=\[[^\]]*\] own=\[\] none=\[\]') $ns
+        Check '1.65.0: a document on another template is said to be; one on a template of the list is not' ($ns -match 'said=\[This document is on another template, ZZ Other\. Check that these values belong in it\. \] own=\[\]') $ns
         Check '1.32.0: an effort''s row is laid over the row of its own Name and Set only' ($ns -match '## overlay: body rows=2 std=Arial pl=Georgia') $ns
         Check '1.32.0: Check This Workbook does not call a repeated Name a problem when its Set differs' (($ns -match '## fine: [^#]*## [^#]*Styles \| Fine \| 3 row\(s\), each with its Name and a Status the tools know\.') -and ($ns -notmatch '## fine: [^#]*## [^#]*Styles \| Problem')) $ns
         Check '1.32.0: it names a Name repeated with the same Set, and says a row is told apart by its Name and its Set' ($ns -match '## repeat: [^#]*## [^#]*Styles \| Problem \| 1 Name\(s\) are there more than once with the same Set: ZZ Body \(rows 3 and 5\)\. \| On this tab a row is told apart by its Name and its Set together\.') $ns

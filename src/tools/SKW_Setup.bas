@@ -393,7 +393,7 @@ Public Function SKW_ToolList() As String
         "Clears formatting applied by hand in the selected text so it matches its style again. Keeps bold, italic, superscript and subscript, and list numbering. One Ctrl+Z undoes it.", _
         "clear, reset, direct formatting, ctrl+space, ctrl+q", "Styles, Text", "Selection", "Yes")
     s = s & "," & T("SKW_Tables.TableStandardsAudit", "Table Standards Audit", "Tables", _
-        "Report of tables that do not follow the Global table types: style, repeating header row, rows breaking across pages, width, floating or nested tables, cell styles and captions. It asks for the most characters a cell may hold; leave it blank to skip that. Changes nothing.", _
+        "Report of tables that do not follow the Global table types: repeating header row, rows breaking across pages, width, floating or nested tables, cell styles and captions. It asks for the most characters a cell may hold; leave it blank to skip that. Changes nothing.", _
         "tables, audit, header row, width, caption, check", "Tables, Captions", "Whole document", "No, it only reports")
     s = s & "," & T("SKW_Layout.SectionMap", "Section Map", "Layout", _
         "Report of every section: first page, orientation, paper, margins, columns, how it starts, whether headers and footers follow the previous section, and page number restarts. Changes nothing.", _

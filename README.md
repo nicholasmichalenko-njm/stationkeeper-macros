@@ -421,7 +421,7 @@ Clears the Styles pane down to what the document uses. It reports first, then as
 | Styles and Fonts Check | One report with two parts. Styles: styles in use that are not on the team list, required styles that are missing (without a list: custom styles). Fonts: every font used, flagging ones not on the Fonts sheet | No, report |
 | Direct Formatting Report | Paragraphs whose font or spacing was set by hand. Bold, italic, superscript and subscript count as emphasis (setting `KeepOnClear`). In tables only font and size are checked, since table styles set the rest | No, report |
 | Clear Direct Formatting (Selection) | Clears hand formatting in the selection; keeps emphasis and list numbering | Yes, one Ctrl+Z |
-| Table Standards Audit | Each table against the team table types: style, repeating header row, rows breaking across pages, width, floating or nested tables, cell styles, a caption above or below | No, report |
+| Table Standards Audit | Each table against the Global table types: repeating header row, rows breaking across pages, width, floating or nested tables, cell styles, a caption above or below | No, report |
 | Section Map | Every section: first page, orientation, paper, margins, columns, how it starts, headers and footers linked or own, page number restarts | No, report |
 | Banned Phrases Review | The team's banned phrases (Banned phrases sheet) in the selection or the whole body: replacements as tracked changes, a comment naming the rule on each | Yes, one Ctrl+Z |
 | Caption Audit | Tables and figures without captions, typed caption numbers, wrong labels, captions on the wrong side (settings TableCaptionPosition, FigureCaptionPosition), repeated captions | No, report |
