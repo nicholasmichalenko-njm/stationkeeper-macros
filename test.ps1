@@ -1373,6 +1373,7 @@ try {
                 Write-Output "WM165: $($wm[$part])"
             }
             Check '1.65.0 (WM-1): Change Fonts and Spacing says how many, changes that many, one Undo' (($wm.fonts -match '## did: [^#]*Changed (\d+) of \1 ') -and ($wm.fonts -match '## now=Courier New/Courier New ## undone=True') -and ($wm.fonts -match '## brand: [^#]*modeless') -and ($wm.fonts -notmatch 'ERROR')) $wm.fonts
+            Check '1.65.0 (WM-1): a style in a symbol font (Wingdings) keeps it and takes the size' ($wm.fonts -match '## marks: [^#]*ticked=1 [^#]*## symbol=Wingdings 14$') $wm.fonts
             Check '1.65.0 (WM-2): Page Setup changes the ticked margin, one Undo' (($wm.page -match '## did: [^#]*Changed 1 of 1 section') -and ($wm.page -match '## now=57\.6 ## undone=True') -and ($wm.page -notmatch 'ERROR')) $wm.page
             Check '1.65.0 (WM-2): Landscape Here turns the paragraph''s own section only, one Undo' (($wm.page -match '## turned=010 ## back=1$')) $wm.page
             Check '1.65.0 (WM-3): Find and Highlight marks what it listed, one Undo' (($wm.find -match '## found: [^#]*2 places') -and ($wm.find -match '## lit=\[Kestrel\]\[kestrel\] ##') -and ($wm.find -match '## undone= ## select: [^#]*Selected 2 places') -and ($wm.find -match '## text same=True$') -and ($wm.find -notmatch 'ERROR')) $wm.find

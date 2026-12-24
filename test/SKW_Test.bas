@@ -5231,6 +5231,19 @@ Public Function TW_Wm165(ByVal part As String) As String
         d.Undo 1
         s = s & " ## undone=" & (d.Styles(wdStyleHeading1).Font.Name & "/" & d.Styles(wdStyleNormal).Font.Name = was)
         Unload frmSKWFontSpace
+        ' a style in a symbol font keeps it, and still takes the size
+        Set r = d.Styles.Add("Kestrel Marks", wdStyleTypeParagraph)
+        r.Font.Name = "Wingdings"
+        r.Font.Size = 9
+        d.Paragraphs(4).Style = r
+        SKW_FsOpen
+        Load frmSKWFontSpace
+        frmSKWFontSpace.TestPress "row:Kestrel Marks"
+        frmSKWFontSpace.TestPress "font:Courier New"
+        frmSKWFontSpace.TestPress "size:14"
+        s = s & " ## marks: " & frmSKWFontSpace.TestPress("change")
+        s = s & " ## symbol=" & r.Font.Name & " " & r.Font.Size
+        Unload frmSKWFontSpace
     Case "page"
         s = "open=" & SKW_PsOpen()
         Load frmSKWPageSet

@@ -45,6 +45,7 @@ Public Function SKW_FsOpen() As String
         mOn(p) = False: mVal(p) = "": mOwn(p) = False
     Next
     mHand = False
+    Set mRows = Nothing                 ' nothing is ticked when the window opens
     SKW_FsWhat "styles"
 End Function
 
@@ -537,7 +538,7 @@ End Sub
 
 Private Sub SetStyle(ByVal st As Object)
     Dim v As Double, rule As Long
-    If mOn("font") Then st.Font.Name = mVal("font")
+    If mOn("font") Then If Not IsSymbolFont(st.Font.Name) Then st.Font.Name = mVal("font")
     If mOn("size") Then SKW_ValRead mVal("size"), v: st.Font.Size = v
     If mOn("lines") Then SKW_LinesRead mVal("lines"), rule, v: SKW_LinesSet st.ParagraphFormat, rule, v
 End Sub
