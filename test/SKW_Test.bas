@@ -475,6 +475,12 @@ Public Function TW_BuildDefects3(ByVal savePath As String) As String
     If d.InlineShapes.Count > 0 Then d.InlineShapes(1).AlternativeText = "Red dot"
     d.BuiltInDocumentProperties("Author") = "Test Author"
     d.BuiltInDocumentProperties("Company") = "Test Company"
+    ' 1.69.0 (HT-1): Stationkeeper's hidden tags, in the text and the header, beside one of Word's own
+    d.Bookmarks.Add "_SKP_55555555_66666666", d.Paragraphs(1).Range
+    d.Bookmarks.Add "_SKP_55555555_66666666_2", d.Sections(1).Headers(1).Range
+    d.Bookmarks.Add "_SKA3FC01B", d.Paragraphs(2).Range
+    d.Bookmarks.Add "_Ref690000001", d.Paragraphs(2).Range
+    d.CustomDocumentProperties.Add "SK Template", False, 4, "Kestrel Volume"
     d.SaveAs2 FileName:=savePath, FileFormat:=wdFormatXMLDocument
     d.Range(0, 0).Select
     TW_BuildDefects3 = "saved=" & d.FullName
@@ -490,8 +496,24 @@ Public Function TW_Clean(ByVal target As String) As String
     s = Replace(SKW_MetadataCleanCopy(target), vbCr, " / ")
     Set c = Documents.Open(FileName:=target, ReadOnly:=True, AddToRecentFiles:=False, Visible:=False)
     a = c.BuiltInDocumentProperties("Author") & "|" & c.BuiltInDocumentProperties("Company")
+    s = s & " ## copy: tags=" & SKW_TagRows(c).Count & " " & Hidden169(c)
     c.Close 0
-    TW_Clean = s & " ## props=[" & a & "] active=" & ActiveDocument.Name
+    TW_Clean = s & " ## props=[" & a & "] active=" & ActiveDocument.Name & " ## open: tags=" & SKW_TagRows(ActiveDocument).Count & " " & Hidden169(ActiveDocument)
+End Function
+
+' The hidden bookmarks of ours, counted, and whether Word's own is there.
+Private Function Hidden169(ByVal d As Object) As String
+    Dim st As Object, b As Object, n As Long, own As Boolean, was As Boolean
+    was = d.Bookmarks.ShowHidden
+    d.Bookmarks.ShowHidden = True
+    For Each st In SKW_Stories(d)
+        For Each b In st.Bookmarks
+            If Left$(b.Name, 3) = "_SK" Then n = n + 1
+            If b.Name = "_Ref690000001" Then own = True
+        Next
+    Next
+    d.Bookmarks.ShowHidden = was
+    Hidden169 = "sk=" & n & " ref=" & own
 End Function
 
 Public Function TW_Pdf(ByVal target As String) As String

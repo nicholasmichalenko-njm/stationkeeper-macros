@@ -482,6 +482,9 @@ try {
         Check 'graphics audit: two pictures, one without alt text' ($r -like '2 graphic(s): no alt text 1,*') ($r.Substring(0, [Math]::Min(300, $r.Length)))
         $r = RunW $word 'SKW_Test.TW_Clean' $c6
         Check 'metadata clean copy: author and company gone, the open document untouched' ((Test-Path $c6) -and ($r -match 'props=\[\|\]') -and ($r -match 'active=Defects 0\.6\.docx') -and ($r -match 'comment')) $r
+        Check '1.69.0 (HT-1): the clean copy has none of Stationkeeper''s hidden tags, in the text or the header, and keeps Word''s own; the open document keeps them all' (($r -match '## copy: tags=0 sk=0 ref=True') -and ($r -match '## open: tags=3 sk=3 ref=True') -and ($r -notmatch 'could not be taken out')) $r
+        $r = RunW $word 'SKW_Test.TW_Leftovers'
+        Check '1.69.0 (HT-1): Pre-Delivery Leftovers lists them, a row for each kind' (($r -match 'Stationkeeper tags 3') -and ($r -match '2 hidden tags that say which Quick Part') -and ($r -match '1 hidden tag that says that a table') -and ($r -match 'File property SK Template')) ($r.Substring(0, [Math]::Min(400, $r.Length)))
         $r = RunW $word 'SKW_Test.TW_Pdf' $p6
         Check 'PDF with bookmarks saved' ((Test-Path $p6) -and ($r -match 'bytes=\d{4,}')) $r
         $r = RunW $word 'SKW_Test.TW_RemoveUnused'

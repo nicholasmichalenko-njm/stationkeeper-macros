@@ -375,7 +375,7 @@ Public Function SKW_ToolList() As String
         "Report of every field with its type, code, result and page. Changes nothing.", _
         "fields, codes, inventory, list", "Fields", "Whole document", "No, it only reports")
     s = s & "," & T("SKW_Review.PreDeliveryLeftovers", "Pre-Delivery Leftovers", "Before delivery", _
-        "Report of what should not go out: comments, tracked changes, hidden text, highlighting, placeholders (TBD, XXX, [insert) and author details in the file. Changes nothing.", _
+        "Report of what should not go out: comments, tracked changes, hidden text, highlighting, placeholders (TBD, XXX, [insert), author details and Stationkeeper's hidden tags in the file. Changes nothing.", _
         "final, delivery, comments, track changes, hidden, highlight, tbd, placeholder, metadata", "Comments and tracking, Hidden text, Text", "Whole document", "No, it only reports")
     s = s & "," & T("SKW_Styles.StyleInspector", "Style Inspector", "Styles", _
         "Shows the paragraph and character style at the cursor and any formatting applied by hand on top. With several paragraphs selected, makes a report. Changes nothing.", _
@@ -538,7 +538,7 @@ Public Function SKW_ToolList() As String
         "Report of every picture, chart and shape: inline or floating, size, too wide, scaled up, no alt text, linked file missing. Changes nothing.", _
         "graphics, pictures, images, alt text, accessibility, figures", "Figures", "Whole document", "No, it only reports")
     s = s & "," & T("SKW_Output.MetadataCleanCopy", "Metadata Clean Copy", "Before delivery", _
-        "Saves a copy beside the document without author, company, template path, document variables and other personal details. The open document is not changed.", _
+        "Saves a copy beside the document without author, company, template path, document variables, Stationkeeper's hidden tags and other personal details. The open document is not changed.", _
         "metadata, clean, properties, author, personal information, delivery", "Whole document", "Whole document", "No, it saves a clean copy")
     s = s & "," & T("SKW_Output.PDFWithBookmarks", "PDF with Bookmarks", "Before delivery", _
         "Saves a PDF beside the document with bookmarks from the headings and tags for screen readers, without the file's personal details.", _
