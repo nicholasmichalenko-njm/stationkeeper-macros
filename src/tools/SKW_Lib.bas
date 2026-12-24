@@ -1410,7 +1410,7 @@ Private Function SKW_ReadEffort() As Object
     Dim d As Object, f As String, dd As String, fso As Object, man As Object, why As String, cache As String
     Set d = CreateObject("Scripting.Dictionary")
     d("ok") = False: d("state") = "Not linked": d("effort") = "": d("revision") = "": d("fromCache") = False
-    d("template") = "": d("dictionary") = "": d("key") = ""
+    d("template") = "": d("dictionary") = "": d("key") = "": d("dataDir") = ""
     Set d("rules") = Nothing
     Set d("designs") = Nothing
     Set SKW_ReadEffort = d
@@ -1419,6 +1419,7 @@ Private Function SKW_ReadEffort() As Object
     Set fso = CreateObject("Scripting.FileSystemObject")
     cache = SKW_CacheDir()
     dd = SKW_DataDir(f)
+    d("dataDir") = dd
     If Not fso.FolderExists(f) Then
         d("state") = "Folder missing"
     ElseIf Not fso.FileExists(dd & "\manifest.json") Then
