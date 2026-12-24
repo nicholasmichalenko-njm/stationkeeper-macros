@@ -3,7 +3,7 @@ Attribute VB_Name = "SKW_Designs"
 ' Stationkeeper Tools: what the Stationkeeper app hands over about an effort's Quick Parts (1.66.0, open item 269).
 ' The effort data's part "designs" (designs\designs.json) holds the names of the effort's Word templates, its Quick Parts,
 ' its table Quick Parts as designs, and Formatting's caption and page number rules. Nothing here changes a document.
-'   SKW_Designs       all of it, or Nothing
+'   SKW_DesignSet     all of it, or Nothing
 '   SKW_DesignRows    one list of it
 '   SKW_OnTemplate    whether a document is on the effort's template, checked two ways, and why not
 ' =====================================================================
@@ -13,26 +13,26 @@ Public SKW_TestDesigns As Object         ' tests: what the app would hand over
 
 Private Const TPL_NAME As String = "SK Template"
 
-Public Function SKW_Designs() As Object
+Public Function SKW_DesignSet() As Object
     Dim e As Object
-    If Not SKW_TestDesigns Is Nothing Then Set SKW_Designs = SKW_TestDesigns: Exit Function
+    If Not SKW_TestDesigns Is Nothing Then Set SKW_DesignSet = SKW_TestDesigns: Exit Function
     Set e = SKW_Effort()
     If Not e("ok") Then Exit Function
-    If e.Exists("designs") Then Set SKW_Designs = e("designs")
+    If e.Exists("designs") Then Set SKW_DesignSet = e("designs")
 End Function
 
 ' "captions", "page_numbers", "quick_parts", "table_designs". Empty when there is none.
 Public Function SKW_DesignRows(ByVal key As String) As Collection
     Dim z As Object
     Set SKW_DesignRows = New Collection
-    Set z = SKW_Designs()
+    Set z = SKW_DesignSet()
     If z Is Nothing Then Exit Function
     If z.Exists(key) Then Set SKW_DesignRows = z(key)
 End Function
 
 ' Why there are no designs to work from, in words, or "".
 Public Function SKW_NoDesigns() As String
-    If Not SKW_Designs() Is Nothing Then Exit Function
+    If Not SKW_DesignSet() Is Nothing Then Exit Function
     If SKW_Effort()("ok") Then
         SKW_NoDesigns = "The linked effort's files come from an older Stationkeeper. Open the effort in Stationkeeper 4.344.0 or later once, then try again."
     Else
@@ -79,7 +79,7 @@ Public Function SKW_OnTemplate(ByVal d As Object, ByRef why As String) As Boolea
     Dim z As Object, mine As String, att As String, x As Variant, ok As Boolean
     why = SKW_NoDesigns()
     If Len(why) > 0 Then Exit Function
-    Set z = SKW_Designs()
+    Set z = SKW_DesignSet()
     If z.Exists("templates") Then
         If z("templates").Count = 0 Then why = "The linked effort has no Word template yet. Make one in Stationkeeper first.": Exit Function
     End If
