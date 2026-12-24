@@ -21,7 +21,7 @@ Private Const OPEN_FILE As String = "tech_edit_open.json"
 Private Const WORD_FILE As String = "tech_edit_word.json"
 Private Const SHOWN As Long = 300
 Private Const KINDS As String = "doubled=Doubled words|spaces=Extra spaces|space_punct=Spaces before punctuation|" & _
-    "quotes=Quotation marks and apostrophes|quote_punct=Periods and commas with quotation marks|eg_comma=e.g. and i.e.|us_form=US or U.S.|" & _
+    "quotes=Quotation marks and apostrophes|feet_inches=Feet and inches|quote_punct=Periods and commas with quotation marks|eg_comma=e.g. and i.e.|us_form=US or U.S.|" & _
     "dash_break=Dashes in a sentence|range_from=Ranges with from or between|range_dash=Number ranges|numbers_small=Numbers one to nine|" & _
     "numbers_large=Numbers 10 and up|serial_comma=Serial commas|capitals=Capitals mid-sentence|heading_case=Heading case|" & _
     "list_lead=Lead-ins to lists|list_caps=First letters of list items|list_punct=End marks of list items|prefix_closed=Prefixes|" & _

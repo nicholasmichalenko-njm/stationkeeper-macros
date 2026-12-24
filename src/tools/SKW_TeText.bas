@@ -15,7 +15,7 @@ Attribute VB_Name = "SKW_TeText"
 ' =====================================================================
 Option Explicit
 
-Public Const SKW_TT_RULES As String = "doubled|spaces|space_punct|quotes|serial_comma|numbers_small|numbers_large|unit_space"
+Public Const SKW_TT_RULES As String = "doubled|spaces|space_punct|feet_inches|quotes|serial_comma|numbers_small|numbers_large|unit_space"
 Private Const T_UNITS As String = "kg|km|cm|mm|nm|um|m|g|mg|lb|lbs|ft|in|V|mV|kV|W|kW|MW|A|mA|Hz|kHz|MHz|GHz|dB|dBW|dBm|s|ms|us|min|hr|h|K|Mbps|Gbps|kbps|MB|GB|TB|N|Pa|kPa|psi"
 Private Const T_LABEL As String = "(Figure|Table|Exhibit|Section|Volume|Appendix|Attachment|page|para|p\.|No\.|Rev|Phase|Step|Level|Tier|Option|CLIN|Item)\s*$"
 Private Const T_SMALL As String = "one|two|three|four|five|six|seven|eight|nine"
@@ -237,6 +237,7 @@ Private Function ClosesLater(ByVal t As String, ByVal i As Long, ByVal mk As Str
     For j = i + 1 To Len(t) - 1
         c = At1(t, j)
         If c = curl Then ClosesLater = True: Exit Function
+        If mk = """" And AscW(c) = 8220 Then Exit Function
         If c = mk Then
             If MarkOpens(t, j) Then Exit Function
             If mk = """" Then
@@ -255,10 +256,84 @@ Private Function Elided(ByVal t As String, ByVal i As Long) As String
     If ms.Count > 0 Then Elided = ms(0).SubMatches(0)
 End Function
 
+' The start (from 0) of the number a mark at i measures, or -1: 12" pipe, 6'2", 5 1/2". A year is none, nor is an angle.
+Private Function AmountAt(ByVal t As String, ByVal i As Long) As Long
+    Dim a As Long, ms As Object, n As String, b As String
+    AmountAt = -1
+    If i < 1 Then Exit Function
+    If Not IsNum(At1(t, i - 1)) Then Exit Function
+    If i > 24 Then a = i - 24
+    Set ms = SKW_TeRx("(^|[^\w.,/" & ChrW(176) & "]|[\d""'" & ChrW(8221) & ChrW(8217) & " ]x)(\d(?:[\d,]*\d)?(?:\.\d+)?(?:[ \-]\d+/\d+)?|\d+/\d+)$").Execute(Mid$(t, a + 1, i - a))
+    If ms.Count = 0 Then Exit Function
+    n = ms(0).SubMatches(1)
+    If SKW_TeRx("^(?:1[5-9]|20)\d\d$").Test(n) Then Exit Function
+    a = i - Len(n)
+    b = At1(t, a - 1)
+    If b = " " Then b = At1(t, a - 2)
+    If b = ChrW(176) Then Exit Function
+    If a > 1 And IsFoot(At1(t, a - 1)) Then
+        If IsNum(At1(t, a - 2)) Then
+            If AmountAt(t, a - 1) < 0 Then Exit Function
+        End If
+    End If
+    AmountAt = a
+End Function
+
+Private Function IsFoot(ByVal c As String) As Boolean
+    If Len(c) > 0 Then IsFoot = InStr("'" & ChrW(8217) & ChrW(8242), c) > 0
+End Function
+
+Private Function IsInch(ByVal c As String) As Boolean
+    If Len(c) > 0 Then IsInch = InStr("""" & ChrW(8221) & ChrW(8243), c) > 0
+End Function
+
+' The measurements in feet or inches written another way than Rules says: "at|length|right words" each, joined by line feeds.
+' way: Straight marks or Words. The app decides the same way (techquotes.measures: change both).
+Public Function SKW_TeSizes(ByVal t As String, ByVal way As String) As String
+    Dim v As Variant, k As Long, i As Long, a As Long, b As Long, feet As Boolean, n As String, n2 As String, fixTo As String, out As String, raw As String
+    v = Split(SKW_TeSizeMarks(t), "|")
+    k = 0
+    Do While k <= UBound(v)
+        i = CLng(v(k)): k = k + 1
+        a = AmountAt(t, i)
+        If a >= 0 Then
+            b = i + 1
+            feet = IsFoot(At1(t, i))
+            n = Mid$(t, a + 1, i - a): n2 = ""
+            If feet And k <= UBound(v) Then
+                If IsInch(At1(t, CLng(v(k)))) Then
+                    n2 = Mid$(t, b + 1, CLng(v(k)) - b)
+                    If SKW_TeRx("^(?:[ \-]?\d(?:[\d,]*\d)?(?:\.\d+)?(?:[ \-]\d+/\d+)?|[ \-]?\d+/\d+)$").Test(n2) Then
+                        b = CLng(v(k)) + 1: k = k + 1
+                    Else
+                        n2 = ""
+                    End If
+                End If
+            End If
+            raw = Mid$(t, a + 1, b - a)
+            If way = "Words" Then
+                fixTo = n & IIf(feet, " ft", " in")
+                If Len(n2) > 0 Then fixTo = fixTo & " " & SKW_TeRx("^[ \-]").Replace(n2, "") & " in"
+                If IsWordChar(At1(t, b)) Then fixTo = fixTo & " "
+            Else
+                fixTo = n & IIf(feet, "'", """")
+                If Len(n2) > 0 Then fixTo = fixTo & n2 & """"
+            End If
+            If fixTo <> raw Then out = out & vbLf & a & "|" & Len(raw) & "|" & fixTo
+        End If
+    Loop
+    SKW_TeSizes = Mid$(out, 2)
+End Function
+
+Private Function SKW_TeSizeMarks(ByVal t As String) As String
+    Dim s As String
+    WalkMarks t, s
+    SKW_TeSizeMarks = Mid$(s, 2)
+End Function
+
 ' The wrong marks in t: "at|right mark" each, joined by line feeds. way: Smart or Straight.
 Public Function SKW_TeQuoteMarks(ByVal t As String, ByVal way As String) As String
-    Dim i As Long, c As String, prev As String, nxt As String, s As String, w As String, take As Boolean, closes As Boolean
-    Dim openD As Boolean, openS As Boolean, ld As String, rd As String, ls As String, rs As String
+    Dim i As Long, c As String, s As String, ld As String, rd As String, ls As String, rs As String, sizes As String
     ld = ChrW(8220): rd = ChrW(8221): ls = ChrW(8216): rs = ChrW(8217)
     If way = "Straight" Then
         For i = 0 To Len(t) - 1
@@ -270,11 +345,38 @@ Public Function SKW_TeQuoteMarks(ByVal t As String, ByVal way As String) As Stri
         Exit Function
     End If
     If InStr(t, """") = 0 And InStr(t, "'") = 0 And InStr(t, ls) = 0 Then Exit Function
+    SKW_TeQuoteMarks = WalkMarks(t, sizes)
+End Function
+
+' Smart's marks, as SKW_TeQuoteMarks gives them. sizes gets "|at" for each mark that stands for feet or inches.
+Private Function WalkMarks(ByVal t As String, ByRef sizes As String) As String
+    Dim i As Long, c As String, prev As String, nxt As String, s As String, w As String, take As Boolean, closes As Boolean, size1 As Boolean
+    Dim openD As Boolean, openS As Boolean, ld As String, rd As String, ls As String, rs As String
+    ld = ChrW(8220): rd = ChrW(8221): ls = ChrW(8216): rs = ChrW(8217)
+    If InStr(t, """") = 0 And InStr(t, "'") = 0 And InStr(t, ls) = 0 And InStr(t, rs) = 0 And InStr(t, rd) = 0 And _
+       InStr(t, ChrW(8242)) = 0 And InStr(t, ChrW(8243)) = 0 Then Exit Function
     For i = 0 To Len(t) - 1
         c = At1(t, i)
         prev = At1(t, i - 1): nxt = At1(t, i + 1)
-        If c = ld Or c = rd Then
-            openD = (c = ld)
+        If c = ld Then
+            openD = True
+        ElseIf c = rd Then
+            size1 = False
+            If AmountAt(t, i) >= 0 Then
+                size1 = Not openD
+                If openD Then size1 = ClosesLater(t, i, """", rd)
+            End If
+            If size1 Then sizes = sizes & "|" & i Else openD = False
+        ElseIf c = rs Then
+            size1 = False
+            If Not openS And Not IsLetter(nxt) Then size1 = AmountAt(t, i) >= 0
+            If size1 Then
+                sizes = sizes & "|" & i
+            ElseIf Not IsWordChar(nxt) Then
+                openS = False
+            End If
+        ElseIf c = ChrW(8242) Or c = ChrW(8243) Then       ' a prime
+            If AmountAt(t, i) >= 0 Then sizes = sizes & "|" & i
         ElseIf c = ls Then
             If SKW_TeRx("^\d\ds?(?!\w)").Test(Mid$(t, i + 2, 8)) Then
                 s = s & vbLf & i & "|" & rs                ' Word curls the '90s the wrong way
@@ -295,11 +397,15 @@ Public Function SKW_TeQuoteMarks(ByVal t As String, ByVal way As String) As Stri
                 ElseIf prev = "'" And IsNum(At1(t, i - 2)) And Not openD Then
                     take = False
                 End If
-                If take Then s = s & vbLf & i & "|" & rd: openD = False
+                If take Then
+                    s = s & vbLf & i & "|" & rd: openD = False
+                ElseIf AmountAt(t, i) >= 0 Then
+                    sizes = sizes & "|" & i
+                End If
             End If
         ElseIf c = "'" Then
             If IsNum(prev) And Not IsLetter(nxt) And Not openS Then
-                ' feet, or minutes
+                If AmountAt(t, i) >= 0 Then sizes = sizes & "|" & i   ' feet; else minutes
             ElseIf MarkOpens(t, i) Then
                 closes = ClosesLater(t, i, "'", rs)
                 w = Elided(t, i)
@@ -316,7 +422,7 @@ Public Function SKW_TeQuoteMarks(ByVal t As String, ByVal way As String) As Stri
             End If
         End If
     Next
-    SKW_TeQuoteMarks = Mid$(s, 2)
+    WalkMarks = Mid$(s, 2)
 End Function
 
 ' ---------------------------------------------------------------------
@@ -430,13 +536,14 @@ End Sub
 
 ' The places in the document, for the rules in use. rules: the ones to read, "" for all of them.
 Public Function SKW_TtScan(ByVal d As Object, Optional ByVal rules As String = "") As Collection
-    Dim out As New Collection, st As Object, p As Object, t As String, base As Long, claimed As Object, m As Object, a As Variant, x As Variant
+    Dim out As New Collection, st As Object, p As Object, t As String, base As Long, claimed As Object, m As Object, a As Variant, x As Variant, sizeWay As String
     Dim on1 As Object, way As String, sp As String, head As Boolean, tbl As Boolean, moved As Object, at As Long, bare As Boolean
     Set on1 = CreateObject("Scripting.Dictionary")
     For Each a In Split(IIf(Len(rules) > 0, rules, SKW_TT_RULES), "|")
         on1(CStr(a)) = SKW_TeRuleOn(CStr(a))
     Next
     way = SKW_TeRuleValue("quotes", "Smart")
+    sizeWay = SKW_TeRuleValue("feet_inches", "Straight marks")
     on1("quote_punct") = SKW_TeRuleOn("quote_punct")
     sp = "[ " & ChrW(160) & "]"
     SKW_TeStart d
@@ -470,6 +577,12 @@ Public Function SKW_TtScan(ByVal d As Object, Optional ByVal rules As String = "
                         Next
                     End If
                     head = SKW_TeIsHead(p)
+                    If on1("feet_inches") Then
+                        For Each a In Split(SKW_TeSizes(t, sizeWay), vbLf)
+                            Add out, claimed, "feet_inches", st, base, t, CLng(Split(a, "|")(0)), CLng(Split(a, "|")(1)), CStr(Split(a, "|")(2)), _
+                                IIf(sizeWay = "Words", "Feet and inches: written ft and in, as Rules says.", "")
+                        Next
+                    End If
                     If on1("quotes") Then
                         x = SKW_TeQuoteMarks(t, way)
                         If Len(x) > 0 Then

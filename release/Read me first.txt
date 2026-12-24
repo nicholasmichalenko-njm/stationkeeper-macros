@@ -100,8 +100,8 @@ TECHNICAL EDIT WINDOW (1.59.0)
    places, each with its page and Show. Nothing is ticked at the start.
    Tick and press Fix: words are tracked changes with a comment, marks are
    plain edits, and one Ctrl+Z puts a fix back. New fixes: quotation marks
-   and apostrophes (smart or straight, as Rules says; feet and inch marks
-   stay straight), extra spaces, spaces before punctuation, doubled words,
+   and apostrophes (smart or straight, as Rules says), feet and inches
+   (straight marks or words, as Rules says), extra spaces, spaces before punctuation, doubled words,
    serial commas, numbers and 5kg. By Hand lists what no macro fixes, as
    passive voice and long sentences, from the app's Copy Review of this
    draft. The app shows what was fixed here; its next review decides what
