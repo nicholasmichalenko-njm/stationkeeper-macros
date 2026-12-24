@@ -335,7 +335,10 @@ try {
         Check 'own macros keep their catalog next to the tools' ($sum -match 'hist=2') ''
         $mk = RunW $word 'SKW_Test.TW_MakeStandards' $stdX
         Write-Output "STANDARDS: $mk"
-        Check 'standards workbook made and read' ((Test-Path $stdX) -and ($mk -match 'Allowed styles: 25, Table types: 2, Placeholders: 10') -and ($mk -match 'Standards: Team standards\.xlsx')) ''
+        # 1.66.0: 24 allowed styles, not 25: Table Grid, a Word table style, is no longer in the starter workbook.
+        Check 'standards workbook made and read' ((Test-Path $stdX) -and ($mk -match 'Allowed styles: 24, Table types: 2, Placeholders: 10') -and ($mk -match 'Standards: Team standards\.xlsx')) $mk
+        $wts = @(Select-String -Path (Join-Path $Root 'src\tools\SKW_Lib.bas'), (Join-Path $Root 'src\tools\SKW_Setup.bas'), (Join-Path $Root 'src\tools\SKW_Styles.bas'), (Join-Path $Root 'src\tools\SKW_Tables.bas') -Pattern '"Table Grid"')
+        Check '1.66.0: the starter workbook asks for no Word table style' ($wts.Count -eq 0) "$($wts.Count) lines name Table Grid"
         $d.Close([ref]0)
     }
     Invoke-WordJob -Root $Root -Job {
