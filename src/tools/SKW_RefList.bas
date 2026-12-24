@@ -679,6 +679,7 @@ Public Function SKW_RlPoint(ByVal i As Long, ByVal pick As Long) As String
     was = SKW_RfCalled(SKW_RgPlaces()(pick))
     SKW_RlPoint = Again(i)
     If Len(SKW_RlPoint) > 0 Then Exit Function
+    If SKW_RlCan(i) <> "point" Then SKW_RlPoint = "A range or a list can't point to one place.": Exit Function
     If pick > SKW_RgPlaces().Count Then SKW_RlPoint = "The captions changed since they were listed. Pick again.": Exit Function
     If SKW_RfCalled(SKW_RgPlaces()(pick)) <> was Then SKW_RlPoint = "The captions changed since they were listed. Pick again.": Exit Function
     SKW_RlPoint = Act("Point it elsewhere", "point", i, pick)

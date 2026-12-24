@@ -388,6 +388,24 @@ try {
         $doc.Close([ref]0)
     }
 
+    # 1.67.0: Field Code Report leaves Word's own Show field codes as it was, read in the next Word, where it showed.
+    $codes = @()
+    foreach ($step in 'off', 'report', 'read') {
+        $codes += @(Invoke-WordJob -Root $Root -JobArgs $step -Job {
+            param($word, $step)
+            if ($step -eq 'report') {
+                $doc = NewFrom $word $sample
+                [void](RunW $word 'SKW_Test.TW_BuildDefects')
+                RunW $word 'SKW_Test.TW_FieldReport'
+            } else {
+                $doc = $word.Documents.Add()
+                if ($step -eq 'off') { $doc.ActiveWindow.View.ShowFieldCodes = $false } else { "codes=$($doc.ActiveWindow.View.ShowFieldCodes)" }
+            }
+            $doc.Close([ref]0)
+        })
+    }
+    Check '1.67.0: after Field Code Report, a new document does not show field codes' (("$codes" -match 'field\(s\) listed') -and ($codes[-1] -eq 'codes=False')) "$($codes[-1])"
+
     # 10. 0.5.0: batch 2 on a fresh defect document with the batch 2 defects added.
     Invoke-WordJob -Root $Root -Job {
         param($word)
@@ -1383,10 +1401,11 @@ try {
             }
             Check '1.68.0 (XP-3): Insert starts with nothing ticked; one, with its title, with its page' (($rg.tool -match '## first: view=insert \| kind=Table picks=0 [^#]*insert=False') -and ($rg.tool -match '## ticked: [^#]*says=Table 1 \| [^#]*insert=True') -and ($rg.tool -match '## one=\[Read Table 1 first\.\]') -and ($rg.tool -match '## titled: [^#]*says=Table 2, Antenna sites \|') -and ($rg.tool -match '## title=\[Read Table 2, Antenna sites first\.\]') -and ($rg.tool -match '## paged: [^#]*says=Table 1 on page 1 ') -and ($rg.tool -match '## page=\[Read Table 1 on page 1 first\.\]')) $rg.tool
             Check '1.68.0 (XP-3): first through last shows the words first, another joining word for one range, writes it, one Undo takes it out' (($rg.tool -match '^tool: open= ## brand: [^#]*modeless') -and ($rg.tool -match '## will: [^#]*says=Tables 1 through 4 ') -and ($rg.tool -match '## to: [^#]*says=Tables 1 to 4 ') -and ($rg.tool -match '## now=\[Read Tables 1 through 4 first\.\] ## undone=\[Read  first\.\] fields=True') -and ($rg.tool -notmatch 'ERROR')) $rg.tool
-            Check '1.68.0 (XP-3): the list shows a typed reference and changes nothing by looking' (($rg.window -match '^window: first: view=list \| All 1 \| To look at 1 ') -and ($rg.window -match '## same=True') -and ($rg.window -match '\[Tables 1 to 4; Typed; ') -and ($rg.window -notmatch 'ERROR')) $rg.window
+            Check '1.68.0 (XP-3): the list shows a typed reference and changes nothing by looking' (($rg.window -match '^window: first: view=list \| All 2 \| To look at 2 ') -and ($rg.window -match '## same=True') -and ($rg.window -match '\[Tables 1 to 4; Typed; ') -and ($rg.window -notmatch 'ERROR')) $rg.window
             Check '1.68.0 (XP-3): Make It Live from the list, one Undo' (($rg.window -match '## range=\[The hours are in Tables 1 through 4 for the Kestrel crew\.\]') -and ($rg.window -match '## undone=True')) $rg.window
             Check '1.68.0 (XP-3): Point It Elsewhere' (($rg.window -match '## row: [^#]*do=Point It Elsewhere\.\.\.') -and ($rg.window -match '## picking: view=point ') -and ($rg.window -match '## one=\[Read Table 3 first\.\]')) $rg.window
-            Check '1.68.0 (XP-3): a table added first leaves old numbers; Fix the Sure Ones puts them right' (($rg.window -match '## old: [^#]*Old number') -and ($rg.window -match '## fixed: [^#]*fix=False') -and ($rg.window -match '## after=\[The hours are in Tables 2 through 5 for the Kestrel crew\.\]\[Read Table 4 first\.\]') -and ($rg.window -match '## fixed: [^#]*To look at 0 ')) $rg.window
+            Check '1.68.0 (XP-3): a table added first leaves old numbers; Fix the Sure Ones puts them right' (($rg.window -match '## old: [^#]*Old number') -and ($rg.window -match '## fixed: [^#]*fix=False') -and ($rg.window -match '## after=\[The hours are in Tables 2 through 5 for the Kestrel crew\.\]\[Read Table 4 first\.\]\[See Appendix A for more\.\]') -and ($rg.window -match '## fixed: [^#]*To look at 1 ')) $rg.window
+            Check '1.68.0 (XP-3): Appendix A, typed in its heading, is listed and made live' (($rg.window -match '\[Appendix A; Typed; Appendix A Resumes\]') -and ($rg.window -match '## app: [^#]*To look at 0 [^#]*It is live now, and follows Appendix A Resumes\.')) $rg.window
             Check '1.67.0 (RF-2): a list, and every number follows when a table is added before them' (($rg.tool -match '## list=\[Read Tables 1, 2, and 4 first\.\]') -and ($rg.tool -match '## after a new first table=\[Read Tables 2, 3, and 5 first\.\]')) $rg.tool
             Check '1.67.0 (RF-2): a typed range from Copy Review is made live, tracked, once' ($rg.fix -eq 'fix: waits=True ## why=[] ## done=True ## now=[The hours are in Tables 1 through 4 for the Kestrel crew.] fields=2') $rg.fix
             Check '1.67.0 (RF-2): a range with one end linked already' ($rg.half -eq 'half: took=1 waits=True ## why=[] ## done=True ## now=[The hours are in Tables 1 through 4 for the Kestrel crew.] fields=2') $rg.half
@@ -1404,7 +1423,7 @@ try {
             # 1.67.0 (RF-3, item 270): the memory of what references point to, and its repair in Update Field Codes.
             $mr = RunW $word 'SKW_Test.TW_Parts166' 'memory'
             Write-Output "MEMORY167: $mr"
-            Check '1.67.0 (RF-3): Update Field Codes remembers what a reference points to, inside the document' (($mr -match '## ref=\[Last words\. See Table 1-1\] ## vars=1 ') -and ($mr -notmatch 'ERROR')) $mr
+            Check '1.67.0 (RF-3): Update Field Codes remembers what a reference points to, inside the document' (($mr -match '## ref=\[Last words\. See Table 1-1\] ## vars=1 ') -and ($mr -cnotmatch 'ERROR')) $mr
             Check '1.67.0 (RF-3): a bookmark stretched over a new line is pulled back' ($mr -match '## pulled=\[Last words\. See Table 1-1\]') $mr
             Check '1.67.0 (RF-3): a caption moved and typed again: its reference is right, listed, under the same name, one Undo' (($mr -match '## did: [^#]*1 cross-reference put right, to Table 2-1 Crew hours by site and week\.') -and ($mr -match '## now=\[Last words\. See Table 2-1\] same=True') -and ($mr -match '## undone=True')) $mr
             Check '1.67.0 (RF-3): changed words are not guessed; the closest is named' (($mr -match '## guess=\[Last words\. See Error![^\]]*\]') -and ($mr -match '## said=[^#]*Closest: Table 2-1 Crew hours by site')) $mr

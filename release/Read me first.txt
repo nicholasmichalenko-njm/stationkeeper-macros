@@ -1,4 +1,4 @@
-STATIONKEEPER MACROS 1.67.0
+STATIONKEEPER MACROS 1.68.0
 A menu and a bookshelf for the macros in a Word template. It never edits your code.
 
 1. TRY IT ON A COPY OF YOUR TEMPLATE FIRST.
@@ -93,6 +93,21 @@ CAPTURES GO TO THE EFFORT ONLY (1.52.0)
    a Stationkeeper Tools row that still holds an older release's title or
    category takes the new one; rows an admin changed by hand stay.
 
+CROSS-REFERENCES WINDOW AND PAGE NUMBERS BY SECTION (1.68.0)
+   Go with Stationkeeper 4.349.0.
+   Cross-references: Insert Cross-reference is now one window that also
+      lists every reference in the document, with where each one points.
+      Point It Elsewhere picks another target. Make It Live turns a typed
+      reference into one that follows its caption or heading. Fix the Sure
+      Ones puts right every one with a single answer, never a typed one.
+      Insert also takes the title, and another joining word for one range.
+   Update Field Codes: what it did and what it left now show in a list.
+      Choose Now opens Cross-references on the ones it could not place.
+      A section number put beside the page number in a footer by hand comes
+      out when Word numbers pages by section (set on the app's Page Numbers),
+      so the footer and the table of contents both read 4-39.
+   A page number in a text box is not changed.
+
 CROSS-REFERENCES AND FIELD CODES (1.67.0)
    Go with Stationkeeper 4.347.0. They are two categories in the menu now,
    in place of Fields. With the Stationkeeper tab installed, both Insert
@@ -109,6 +124,8 @@ CROSS-REFERENCES AND FIELD CODES (1.67.0)
       heading again when only one has the same words, and lists it.
    Apply Cross-reference Fixes now makes the ranges from Copy Review live,
    and links Appendix A or Volume II to a heading with a typed number.
+   Field Code Report no longer leaves Word showing field codes in new
+   documents. If Word still shows them, press Alt+F9 in a document.
 
 QUICK PARTS, FIX THIS TABLE AND FIX NUMBERS (1.66.0; FIX NUMBERS IS NOW UPDATE FIELD CODES)
    Go with Stationkeeper 4.344.0. Open the effort there once first.
