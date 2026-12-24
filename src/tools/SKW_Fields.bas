@@ -31,15 +31,34 @@ Private Function IsOutsideFile(ByVal t As Long) As Boolean
 End Function
 
 Public Function SKW_SafeUpdateAllFields() As String
-    Dim d As Object, msg As String, story As Object, f As Object, locked As New Collection, i As Long
-    Dim nFields As Long, nParts As Long, nErr As Long, track As Boolean, toc As Object, tof As Object
+    Dim d As Object, msg As String, nFields As Long, nParts As Long, nKept As Long, nErr As Long, track As Boolean
     Set SKW_LastReport = Nothing
     msg = SKW_Begin("Update all fields", True)
     If Len(msg) > 0 Then SKW_SafeUpdateAllFields = msg: Exit Function
     Set d = ActiveDocument
-    On Error GoTo Fail
     track = d.TrackRevisions
     d.TrackRevisions = False
+    msg = SKW_RefreshFields(d, nFields, nParts, nKept, nErr)
+    On Error Resume Next
+    d.TrackRevisions = track
+    On Error GoTo 0
+    SKW_Finish
+    If Len(msg) > 0 Then SKW_SafeUpdateAllFields = "The update stopped: " & msg & vbCr & "Press Ctrl+Z to undo what was done.": Exit Function
+    SKW_SafeUpdateAllFields = "Updated " & nFields & " field(s) in " & nParts & " part(s) of the document, plus " & _
+        d.TablesOfContents.Count & " table(s) of contents and " & d.TablesOfFigures.Count & " table(s) of figures." & vbCr & _
+        IIf(nKept > 0, nKept & " field(s) that pull in outside files were kept as they were." & vbCr, "") & _
+        IIf(track, "Track changes was paused for the update, so field results are not marked as edits. It is back on." & vbCr, "") & _
+        IIf(nErr > 0, nErr & " field(s) now show an error. Run Find Broken References to see them.", "No field shows an error.") & _
+        vbCr & "One Ctrl+Z undoes the update."
+End Function
+
+' Updates every field, then the tables of contents and figures; fields that reach outside the document are kept as they are.
+' Returns why it stopped, or "". The caller starts the Undo step and pauses track changes. bad (1.66.0): gets a row for each
+' field that shows an error.
+Public Function SKW_RefreshFields(ByVal d As Object, ByRef nFields As Long, ByRef nParts As Long, ByRef nKept As Long, ByRef nErr As Long, _
+                                  Optional ByVal bad As Collection) As String
+    Dim story As Object, f As Object, locked As New Collection, i As Long, toc As Object, tof As Object
+    On Error GoTo Fail
     ' 1. Lock the fields that would reach outside the document.
     For Each story In SKW_Stories(d)
         SKW_Steps story.Fields.Count, "Field"
@@ -51,6 +70,7 @@ Public Function SKW_SafeUpdateAllFields() As String
             End If
         Next
     Next
+    nKept = locked.Count
     ' 2. Update each part, then the tables of contents and figures (they need the page numbers).
     For Each story In SKW_Stories(d)
         If story.Fields.Count > 0 Then
@@ -74,27 +94,28 @@ Public Function SKW_SafeUpdateAllFields() As String
         SKW_Steps story.Fields.Count, "Field"
         For Each f In story.Fields
             SKW_Step
-            If InStr(1, f.Result.Text, "Error!", vbTextCompare) > 0 Then nErr = nErr + 1
+            If InStr(1, f.Result.Text, "Error!", vbTextCompare) > 0 Then
+                nErr = nErr + 1
+                If Not bad Is Nothing Then bad.Add SKW_Row(FieldKind(f.Type), SKW_Page(f.Result), SKW_Excerpt(f.Result.Paragraphs(1).Range.Text, 80), SKW_Excerpt(f.Result.Text, 80))
+            End If
         Next
     Next
-    d.TrackRevisions = track
-    SKW_Finish
-    SKW_SafeUpdateAllFields = "Updated " & nFields & " field(s) in " & nParts & " part(s) of the document, plus " & _
-        d.TablesOfContents.Count & " table(s) of contents and " & d.TablesOfFigures.Count & " table(s) of figures." & vbCr & _
-        IIf(locked.Count > 0, locked.Count & " field(s) that pull in outside files were kept as they were." & vbCr, "") & _
-        IIf(track, "Track changes was paused for the update, so field results are not marked as edits. It is back on." & vbCr, "") & _
-        IIf(nErr > 0, nErr & " field(s) now show an error. Run Find Broken References to see them.", "No field shows an error.") & _
-        vbCr & "One Ctrl+Z undoes the update."
     Exit Function
 Fail:
-    msg = Err.Description
+    SKW_RefreshFields = Err.Description
+    If Len(SKW_RefreshFields) = 0 Then SKW_RefreshFields = "Word gave no reason"
     On Error Resume Next
     For i = 1 To locked.Count
         locked(i).Locked = False
     Next
-    d.TrackRevisions = track
-    SKW_Finish
-    SKW_SafeUpdateAllFields = "The update stopped: " & msg & vbCr & "Press Ctrl+Z to undo what was done."
+End Function
+
+Private Function FieldKind(ByVal t As Long) As String
+    Select Case t
+        Case wdFieldRef, wdFieldPageRef, wdFieldNoteRef: FieldKind = "Cross-reference"
+        Case wdFieldStyleRef: FieldKind = "Heading number"
+        Case Else: FieldKind = "Field"
+    End Select
 End Function
 
 ' The file a LINK, INCLUDETEXT or INCLUDEPICTURE field points to.

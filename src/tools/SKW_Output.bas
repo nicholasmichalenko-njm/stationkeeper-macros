@@ -81,11 +81,12 @@ Fail:
 End Function
 
 Public Function SKW_PDFWithBookmarks(ByVal target As String) As String
-    Dim d As Object
+    Dim d As Object, msg As String, leftOver As New Collection
     If Documents.Count = 0 Then SKW_PDFWithBookmarks = "Open a document first.": Exit Function
     Set d = ActiveDocument
     If Len(target) = 0 Then target = SKW_DefaultOut(".pdf")
     If Len(target) = 0 Then SKW_PDFWithBookmarks = "Save the document first, so the PDF has a folder to go in.": Exit Function
+    msg = SKW_NumbersNow(leftOver)            ' 1.66.0 (QP-5): the PDF never carries an old number
     On Error GoTo Fail
     SKW_Status "Saving the PDF..."
     d.ExportAsFixedFormat OutputFileName:=target, ExportFormat:=wdExportFormatPDF, OpenAfterExport:=False, _
@@ -93,7 +94,8 @@ Public Function SKW_PDFWithBookmarks(ByVal target As String) As String
         IncludeDocProps:=False, KeepIRM:=True, CreateBookmarks:=wdExportCreateHeadingBookmarks, _
         DocStructureTags:=True, BitmapMissingFonts:=True, UseISO19005_1:=False
     SKW_Status ""
-    SKW_PDFWithBookmarks = "Saved the PDF: " & target & vbCr & "Bookmarks come from the headings; tagged for screen readers; file details left out."
+    SKW_PDFWithBookmarks = "Saved the PDF: " & target & vbCr & "Bookmarks come from the headings; tagged for screen readers; file details left out." & vbCr & _
+        "Numbers first: " & msg & IIf(leftOver.Count > 0, vbCr & "Run Fix Numbers to see the list.", "")
     Exit Function
 Fail:
     SKW_PDFWithBookmarks = "The PDF could not be saved: " & Err.Description

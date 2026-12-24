@@ -60,6 +60,7 @@ Private mMerged As Object
 Private mMergedKey As String
 Private mRules As Object
 Private mRulesKey As String
+Private mDes As Object, mDesKey As String
 Private mEff As Object
 Private mEffAt As Date
 Private mProgTitle As String              ' the tool running
@@ -1411,6 +1412,7 @@ Private Function SKW_ReadEffort() As Object
     d("ok") = False: d("state") = "Not linked": d("effort") = "": d("revision") = "": d("fromCache") = False
     d("template") = "": d("dictionary") = "": d("key") = ""
     Set d("rules") = Nothing
+    Set d("designs") = Nothing
     Set SKW_ReadEffort = d
     f = SKW_LinkFolder()
     If Len(f) = 0 Then Exit Function
@@ -1562,6 +1564,12 @@ Private Sub SKW_LoadCache(ByVal d As Object, ByVal fso As Object)
                     Set d("rules") = mRules
                 Case "template": d("template") = fp
                 Case "dictionary": d("dictionary") = fp
+                Case "designs"            ' 1.66.0: table designs, Quick Parts, caption and page numbers (SKW_Designs)
+                    If mDesKey <> fp & "|" & d("revision") Then
+                        Set mDes = SKW_JParse(SKW_ReadText(fp))
+                        mDesKey = fp & "|" & d("revision")
+                    End If
+                    Set d("designs") = mDes
             End Select
         End If
     Next
@@ -1619,7 +1627,7 @@ Private Function SKW_JParse(ByVal s As String) As Object
     Set SKW_JParse = v
 End Function
 
-Private Sub SKW_JSkip(ByVal s As String, pos As Long)
+Private Sub SKW_JSkip(ByRef s As String, pos As Long)
     Do While pos <= Len(s)
         Select Case Mid$(s, pos, 1)
             Case " ", vbTab, vbCr, vbLf, ChrW$(&HFEFF): pos = pos + 1
@@ -1628,7 +1636,7 @@ Private Sub SKW_JSkip(ByVal s As String, pos As Long)
     Loop
 End Sub
 
-Private Sub SKW_JValue(ByRef v As Variant, ByVal s As String, pos As Long)
+Private Sub SKW_JValue(ByRef v As Variant, ByRef s As String, pos As Long)
     Dim num As String, d As Object, c As Collection, k As String, x As Variant
     SKW_JSkip s, pos
     If pos > Len(s) Then Err.Raise vbObjectError + 7, SKW_APP, "JSON ends too early."
@@ -1675,7 +1683,7 @@ Private Sub SKW_JValue(ByRef v As Variant, ByVal s As String, pos As Long)
     End Select
 End Sub
 
-Private Function SKW_JString(ByVal s As String, pos As Long) As String
+Private Function SKW_JString(ByRef s As String, pos As Long) As String
     Dim out As String, ch As String
     If Mid$(s, pos, 1) <> """" Then Err.Raise vbObjectError + 7, SKW_APP, "JSON expected text at character " & pos & "."
     pos = pos + 1
