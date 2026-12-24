@@ -433,7 +433,7 @@ Private Function SetWidths(ByVal t As Object, ByVal rd As Object, ByVal z As Obj
     Dim r As Variant, c As Object, wide As Single, i As Long, cs As Collection
     If t.NestingLevel > 1 Then SetWidths = "it stands inside another table": Exit Function
     If z("widths").Count = 0 Then SetWidths = "the design's own columns can't be read": Exit Function
-    If z("columns") <> rd("cols") Then SetWidths = "it has " & rd("cols") & " columns and the design has " & z("columns"): Exit Function
+    If Num(z, "columns") <> rd("cols") Then SetWidths = "it has " & rd("cols") & " columns and the design has " & z("columns"): Exit Function
     For Each r In rd("cells").Keys
         Set cs = rd("cells")(r)
         If cs.Count > 1 And rd("last")(r) <> rd("cols") Then SetWidths = "row " & r & " has merged cells": Exit Function
@@ -463,7 +463,7 @@ Public Function SKW_TableApply(ByVal d As Object, ByVal t As Object, ByVal rd As
     Dim lastHead As Long, x As Object, foot As Long, i As Long, cap As Object, capNote As String
     note = ""
     roles = SKW_TableRolesFor(rd, z, first, heads)
-    same = (z("columns") = rd("cols"))
+    same = (Num(z, "columns") = rd("cols"))       ' a number in the app's file is read as text, and text never equals a number
     ' The caption's number first, in the table or in the paragraph above it, so the look below covers what it puts in.
     If first = "caption" Then
         Set cap = t.Range.Cells(1).Range.Paragraphs(1).Range

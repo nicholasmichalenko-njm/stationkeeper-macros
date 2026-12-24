@@ -5760,9 +5760,12 @@ Public Function TW_Parts166(ByVal part As String) As String
         Load frmSKWFixTable
         s = s & " ## brand: " & frmSKWFixTable.TestBrand() & " ## first: " & frmSKWFixTable.TestState()
         s = s & " ## did: " & frmSKWFixTable.TestPress("fix") & " ## styles="
-        For Each r In t.Range.Paragraphs
-            If Len(r.Range.Text) > 0 And i < 6 Then s = s & IIf(i > 0, ",", "") & r.Style: i = i + 1
+        For Each c In t.Range.Cells                  ' the table's own paragraphs also count Word's mark at the end of each row
+            For Each r In c.Range.Paragraphs
+                s = s & IIf(i > 0, ",", "") & r.Style: i = i + 1
+            Next
         Next
+        s = s & " ## share=" & Round(100 * t.Cell(2, 1).Width / (t.Cell(2, 1).Width + t.Cell(2, 2).Width)) & " align=" & t.Cell(3, 2).Range.Paragraphs(1).Alignment
         s = s & " ## font=" & (t.Cell(3, 1).Range.Font.Name = d.Styles("Table Text").Font.Name) & " bold=" & t.Cell(2, 1).Range.Font.Bold
         s = s & " ## words=" & (InStr(t.Range.Text, "Crew hours by site and week") > 0 And InStr(t.Range.Text, "Stand by") > 0 And t.Range.Cells.Count = 5)
         s = s & " ## fields=" & t.Range.Fields.Count & " ## mark=" & UBound(Split(Marks166(d), "_SKP_"))
@@ -5920,7 +5923,7 @@ Private Function Designs166() As String
         "'table_designs':[{'name':'Hours table','was':'','part':'a1a1a1a1','look':'b2b2b2b2','columns':2,'widths':[60,40],'width':'100%','align':0,'indent':0,'foot':['1|8|1F3864','1|8|1F3864'],'margins':{'top':0,'left':4,'bottom':0,'right':4},'rows':["
     s = s & "{'role':'caption','height':0,'exact':false,'keep':true,'repeat':true,'cells':[{" & cell & "2,'style':'Caption','fill':'1F3864','color':'FFFFFF'}]}," & _
         "{'role':'header','height':0,'exact':false,'keep':true,'repeat':true,'cells':[{" & cell & "1,'style':'Table Header','fill':'D9E2F3','bold':true},{" & cell & "1,'style':'Table Header','fill':'D9E2F3','bold':true}]}," & _
-        "{'role':'body','height':0,'exact':false,'keep':true,'repeat':false,'cells':[{" & cell & "1,'style':'Table Text','fill':''},{" & cell & "1,'style':'Table Text','fill':''}]}]}],"
+        "{'role':'body','height':0,'exact':false,'keep':true,'repeat':false,'cells':[{" & cell & "1,'style':'Table Text','fill':''},{" & Replace(cell, "'align':0", "'align':1") & "1,'style':'Table Text','fill':''}]}]}],"
     s = s & "'captions':[{'label':'Table','count':'Table','part':'body','chapter_level':1,'chapter_field':'STYLEREF 1 ~~s','number_field':'SEQ Table ~~* ARABIC ~~s 1','separator':'-','after':'.~t','style':'Caption','position':'above'}],'page_numbers':[]}"
     Designs166 = Replace(Replace(s, "'", Chr$(34)), "~", "\")
 End Function

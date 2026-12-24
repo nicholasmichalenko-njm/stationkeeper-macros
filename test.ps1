@@ -335,7 +335,10 @@ try {
         Check 'own macros keep their catalog next to the tools' ($sum -match 'hist=2') ''
         $mk = RunW $word 'SKW_Test.TW_MakeStandards' $stdX
         Write-Output "STANDARDS: $mk"
-        Check 'standards workbook made and read' ((Test-Path $stdX) -and ($mk -match 'Allowed styles: 25, Table types: 2, Placeholders: 10') -and ($mk -match 'Standards: Team standards\.xlsx')) ''
+        # 1.66.0: 24 allowed styles, not 25: Table Grid, a Word table style, is no longer in the starter workbook.
+        Check 'standards workbook made and read' ((Test-Path $stdX) -and ($mk -match 'Allowed styles: 24, Table types: 2, Placeholders: 10') -and ($mk -match 'Standards: Team standards\.xlsx')) $mk
+        $wts = @(Select-String -Path (Join-Path $Root 'src\tools\SKW_Lib.bas'), (Join-Path $Root 'src\tools\SKW_Setup.bas'), (Join-Path $Root 'src\tools\SKW_Styles.bas'), (Join-Path $Root 'src\tools\SKW_Tables.bas') -Pattern '"Table Grid"')
+        Check '1.66.0: the starter workbook asks for no Word table style' ($wts.Count -eq 0) "$($wts.Count) lines name Table Grid"
         $d.Close([ref]0)
     }
     Invoke-WordJob -Root $Root -Job {
@@ -1424,7 +1427,7 @@ try {
             Check '1.66.0 (QP-6): the selection is saved whole, for the effort only' (($qp.save -match '## did: [^#]*status=Saved: Key words, for this effort only') -and ($qp.save -match '## file=Some words here\./Second words here\./') -and ($qp.save -match '## json=[^#]*"name": "Key words", "category": "Callouts", "kind": "Text", "replaces": ""') -and ($qp.save -notmatch 'ERROR')) $qp.save
             Check '1.66.0 (QP-6): the ones out of date are listed and updated, in the text and the header, one Undo' (($qp.old -match '## list: [^#]*Out of date in this document: 2') -and ($qp.old -match '## did: [^#]*2 Quick Parts updated') -and ($qp.old -match '## now=[^#]*New callout[^#]* ## header=New header/? ## left=0 ## undone=True') -and ($qp.old -notmatch 'ERROR')) $qp.old
             Check '1.66.0 (QP-6): a document on another template is left alone and says why' ($qp.old -match '## other: [^#]*Nothing was changed\. ## same=True') $qp.old
-            Check '1.66.0 (QP-4): Fix This Table gives the look, keeps words and merged cells, numbers the caption, one Undo' (($qp.table -match '## did: [^#]*Done: this table is') -and ($qp.table -match '## styles=Caption,Table Header,Table Header,Table Text,Table Text,Table Text ## font=True bold=-1 ## words=True ## fields=2 ## mark=1 ## undone=True') -and ($qp.table -notmatch 'ERROR')) $qp.table
+            Check '1.66.0 (QP-4): Fix This Table gives the look, keeps words and merged cells, takes its column widths and alignment, numbers the caption, one Undo' (($qp.table -match '## did: [^#]*Done: this table is') -and ($qp.table -match '## styles=Caption,Table Header,Table Header,Table Text,Table Text,Table Text ## share=60 align=1 ## font=True bold=-1 ## words=True ## fields=2 ## mark=1 ## undone=True') -and ($qp.table -notmatch 'ERROR')) $qp.table
             Check '1.66.0 (QP-5): Fix Numbers makes typed captions real and follows a moved heading, one Undo' (($qp.numbers -match '## caps=\[Table 1-1\.[^\]]*\]\[Table 2-1\.[^\]]*\] ##') -and ($qp.numbers -match '## moved=\[Table 2-1\.[^\]]*\]\[Table 3-1\.[^\]]*\] ##') -and ($qp.numbers -match '## undone=True') -and ($qp.numbers -notmatch 'ERROR')) $qp.numbers
             $c = RunW $word 'SKW_Test.TW_Cache'
             $r = RunW $word 'SKW_Test.TW_Rules'

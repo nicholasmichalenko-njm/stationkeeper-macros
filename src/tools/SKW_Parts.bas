@@ -232,14 +232,15 @@ End Function
 
 ' The words in the fill-in boxes (content controls) of a range, by tag or title.
 Private Function BoxWords(ByVal r As Object) As Object
-    Dim c As Object, k As String
-    Set BoxWords = CreateObject("Scripting.Dictionary")
+    Dim c As Object, k As String, had As Object
+    Set had = CreateObject("Scripting.Dictionary")
     For Each c In r.ContentControls
         k = c.Tag & "|" & c.Title
         If k <> "|" And Not c.ShowingPlaceholderText And (c.Type = 0 Or c.Type = 1 Or c.Type = 6) Then
-            If Not BoxWords.Exists(k) Then BoxWords(k) = c.Range.Text
+            If Not had.Exists(k) Then had(k) = c.Range.Text
         End If
     Next
+    Set BoxWords = had
 End Function
 
 Private Sub FillBoxes(ByVal r As Object, ByVal had As Object)
