@@ -103,8 +103,9 @@ CROSS-REFERENCES AND FIELD CODES (1.67.0)
       The joining word is set on the app's Rules page.
    Insert Field Code: pick what you need in plain words, such as Page 3 of
       12 or the heading this page is in. The code is written for you.
-   Update Field Codes: the new name of Fix Numbers. Pins and shortcuts to
-      it still work. It also points a lost reference to its caption or
+   Update Field Codes: the new name of Fix Numbers, and the one update
+      button. Safe Update All Fields is part of it now. Pins and shortcuts
+      to either still work. It also points a lost reference to its caption or
       heading again when only one has the same words, and lists it.
    Apply Cross-reference Fixes now makes the ranges from Copy Review live,
    and links Appendix A or Volume II to a heading with a typed number.

@@ -368,9 +368,6 @@ Public Function SKW_ToolList() As String
     s = s & "," & T("SKW_Setup.ChooseReportsFolder", "Choose Reports Folder", "Tools setup", _
         "Chooses the folder on this PC where every report is saved as it is made, named for the report, the file it checked and the time. With no folder chosen, reports open and are not saved.", _
         "reports, folder, save, where, setup", "Template", "Template", "No, it only reports")
-    s = s & "," & T("SKW_Fields.SafeUpdateAllFields", "Safe Update All Fields", "Field Codes", _
-        "Updates every field in every part of the document (body, headers, footers, notes, text boxes), then the tables of contents and figures. Fields that pull in outside files are kept as they are. One Ctrl+Z undoes it.", _
-        "update, fields, f9, toc, cross-references, refresh", "Fields, Cross-references, Headers and footers", "Whole document", "Yes")
     s = s & "," & T("SKW_Fields.FindBrokenReferences", "Find Broken References", "Cross-references", _
         "Report of cross-references to bookmarks that are gone, fields showing Error!, internal links that go nowhere and included files that are missing. Changes nothing.", _
         "broken, error, reference not found, bookmark, links, check", "Cross-references, Fields", "Whole document", "No, it only reports")
@@ -722,8 +719,8 @@ Private Function QpTools() As String
         "Gives the table at the cursor the look of one of the effort's table Quick Parts: styles for the caption, header and body rows, fonts, fills, lines, widths and the caption's number. Words and merged cells stay. It remembers the design and can fix every table in a copy.", _
         "table, quick part, format, caption row, header row, fonts, borders, shading, fix, design", "Tables", "Table at the cursor", "Yes; one Undo puts it back")
     s = s & "," & T("SKW_Numbers.FixNumbers", "Update Field Codes", "Field Codes", _
-        "Brings every field code up to date in one press: caption and page numbers, lists and cross-references. Typed caption numbers become real ones, and caption and page numbers follow the effort's Formatting. A reference whose caption or heading was moved or retyped is pointed to it again. Lists what it put right and what it could not fix. On another template it only brings up to date what is there.", _
-        "fix numbers, caption, numbering, figure, table, page numbers, fields, cross-references, lost, broken, reference source not found, repair, update, fix", "Fields", "Whole document", "Yes; one Undo puts it back")
+        "Brings every field code up to date in one press: caption and page numbers, lists and cross-references. Typed caption numbers become real ones, and caption and page numbers follow the effort's Formatting. A reference whose caption or heading was moved or retyped is pointed to it again. Lists what it put right and what it could not fix. Fields that pull in outside files are kept as they are. On another template it only brings up to date what is there.", _
+        "fix numbers, safe update all fields, f9, toc, refresh, caption, numbering, figure, table, page numbers, fields, cross-references, lost, broken, reference source not found, repair, update, fix", "Fields", "Whole document", "Yes; one Undo puts it back")
     QpTools = s
 End Function
 
@@ -750,7 +747,7 @@ Private Function SkWas(ByVal run As String) As String
         Case "converttoteamlist": t = "Convert to Team List|Convert to Global List": c = "Lists"
         Case "lockfieldsselection": t = "Lock Fields (Selection)": c = "Fields"
         Case "fixnumbers": t = "Fix Numbers": c = "Fields"
-        Case "safeupdateallfields", "findbrokenreferences", "fieldcodereport", "stylecrossreferences", "toccheck", "unlinkfieldsselection", "crossreferencenumberonly": c = "Fields"
+        Case "findbrokenreferences", "fieldcodereport", "stylecrossreferences", "toccheck", "unlinkfieldsselection", "crossreferencenumberonly": c = "Fields"
         Case "applycrossreferencefixes": c = "Technical Edit"
         Case "capturestyles": t = "Capture Styles to the Global Standards"
     End Select
@@ -761,6 +758,12 @@ End Function
 ' 1.52.0: categories earlier releases shipped that no tool has now (Fields since 1.67.0: Cross-references and Field Codes). The menu drops one that no row uses.
 Public Function SKW_RetiredCategories() As String
     SKW_RetiredCategories = "Lists|Text|Fields"
+End Function
+
+' 1.67.0: tools an earlier release had that are another tool now, old>new, joined with |. The old Sub stays in the code, so a
+' shortcut set to it works; the menu drops its row, and a pin on it counts for the new one.
+Public Function SKW_RetiredTools() As String
+    SKW_RetiredTools = "SKW_Fields.SafeUpdateAllFields>SKW_Numbers.FixNumbers"
 End Function
 
 ' Tools that read team rules (the standards workbook now, the effort's data once linked) are

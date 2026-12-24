@@ -1,7 +1,8 @@
 Attribute VB_Name = "SKW_Fields"
 ' =====================================================================
 ' Stationkeeper Tools: fields and cross-references.
-'   SafeUpdateAllFields      updates every field, outside-file fields kept as they are
+'   SafeUpdateAllFields      Update Field Codes (SKW_Numbers) under its older name, for shortcuts already set; not in the menu since
+'                            1.67.0 (his card 2026-12-24, "Yes, one update button"; SKW_Setup.SKW_RetiredTools)
 '   FindBrokenReferences     report: references, links and included files that are broken
 '   FieldCodeReport          report: every field with its code and result
 '   StyleCrossReferences     gives every cross-reference the team's character style, and makes it hold
@@ -10,9 +11,9 @@ Attribute VB_Name = "SKW_Fields"
 ' =====================================================================
 Option Explicit
 
-' Updates every field in every part of the document (body, headers, footers, notes, text boxes), then the tables of contents and figures. Fields that pull in outside files (LINK, INCLUDETEXT, INCLUDEPICTURE) are locked first so they keep their content.
+' The older name of Update Field Codes, kept so shortcuts and buttons already set still work.
 Public Sub SafeUpdateAllFields()
-    SKW_Show SKW_SafeUpdateAllFields()
+    SKW_Show SKW_FixNumbers()
 End Sub
 
 ' Lists cross-references to bookmarks that are gone, fields that show "Error!", links to places that do not exist and included files that are missing. Changes nothing.
@@ -28,28 +29,6 @@ End Sub
 ' ---------------------------------------------------------------------
 Private Function IsOutsideFile(ByVal t As Long) As Boolean
     IsOutsideFile = (t = wdFieldLink Or t = wdFieldIncludeText Or t = wdFieldIncludePicture Or t = wdFieldInclude)
-End Function
-
-Public Function SKW_SafeUpdateAllFields() As String
-    Dim d As Object, msg As String, nFields As Long, nParts As Long, nKept As Long, nErr As Long, track As Boolean
-    Set SKW_LastReport = Nothing
-    msg = SKW_Begin("Update all fields", True)
-    If Len(msg) > 0 Then SKW_SafeUpdateAllFields = msg: Exit Function
-    Set d = ActiveDocument
-    track = d.TrackRevisions
-    d.TrackRevisions = False
-    msg = SKW_RefreshFields(d, nFields, nParts, nKept, nErr)
-    On Error Resume Next
-    d.TrackRevisions = track
-    On Error GoTo 0
-    SKW_Finish
-    If Len(msg) > 0 Then SKW_SafeUpdateAllFields = "The update stopped: " & msg & vbCr & "Press Ctrl+Z to undo what was done.": Exit Function
-    SKW_SafeUpdateAllFields = "Updated " & nFields & " field(s) in " & nParts & " part(s) of the document, plus " & _
-        d.TablesOfContents.Count & " table(s) of contents and " & d.TablesOfFigures.Count & " table(s) of figures." & vbCr & _
-        IIf(nKept > 0, nKept & " field(s) that pull in outside files were kept as they were." & vbCr, "") & _
-        IIf(track, "Track changes was paused for the update, so field results are not marked as edits. It is back on." & vbCr, "") & _
-        IIf(nErr > 0, nErr & " field(s) now show an error. Run Find Broken References to see them.", "No field shows an error.") & _
-        vbCr & "One Ctrl+Z undoes the update."
 End Function
 
 ' Updates every field, then the tables of contents and figures; fields that reach outside the document are kept as they are.
@@ -209,7 +188,7 @@ Public Function SKW_FindBrokenReferences() As String
     SKW_Finish
     SKW_Report "Find Broken References", _
         "Checked " & nRef & " cross-reference(s), every field result, internal links and included files. " & _
-        "Field results are as last updated; run Safe Update All Fields first for an up-to-date check. Changes nothing.", _
+        "Field results are as last updated; run Update Field Codes first for an up-to-date check. Changes nothing.", _
         Array("Rule", "Finding", "Where", "Page", "Text"), rows
     SKW_FindBrokenReferences = rows.Count & " broken reference(s) found."
 End Function

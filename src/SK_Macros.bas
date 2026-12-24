@@ -24,6 +24,7 @@ Public SK_LastScanMethod As String
 Public SK_LastModuleCount As Long
 Public SK_ScanAvailable As Boolean
 Public SK_Quiet As Boolean
+Private mOlder As String, mOlderRead As Boolean   ' SK_OlderRun's list, read once
 Public SK_ForceNoAccess As Boolean   ' test switch: behave as if Word blocks the VBA project
 Public SK_AdminStartPage As Long     ' the admin opens on this tab (Add Macros From Template sets 4)
 Public SK_TestAttrs As String         ' test switch: file attributes by path ending ("manifest.json=400000;...")
@@ -682,6 +683,7 @@ NextEntry:
         End If
     Next
     SK_PrefillTools entries
+    SK_DropRetiredTools entries
     SK_DropRetiredCats cats, entries
     For Each e In entries
         If Len(e("category")) > 0 Then SK_AddUnique cats, e("category")
@@ -720,6 +722,43 @@ Private Function SK_InBar(ByVal bar As String, ByVal v As String) As Boolean
     If Len(Trim$(v)) = 0 Then Exit Function
     SK_InBar = InStr(1, "|" & bar & "|", "|" & Trim$(v) & "|", vbTextCompare) > 0
 End Function
+
+' 1.67.0: tools of an earlier release that are another tool now, as SKW_Setup names them (old>new, joined with |); "" without the tools.
+Private Function SK_RetiredTools() As String
+    On Error Resume Next
+    SK_RetiredTools = Application.Run("SKW_Setup.SKW_RetiredTools")
+End Function
+
+' The older run name of a tool, or "".
+Private Function SK_OlderRun(ByVal run As String) As String
+    Dim v As Variant, a As Variant
+    If Not mOlderRead Then mOlder = SK_RetiredTools(): mOlderRead = True
+    For Each v In Split(mOlder, "|")
+        a = Split(v, ">")
+        If UBound(a) = 1 Then
+            If StrComp(a(1), run, vbTextCompare) = 0 Then SK_OlderRun = a(0): Exit Function
+        End If
+    Next
+End Function
+
+' A retired tool's row goes, saved or found in the code, when the tool it is now is there.
+Private Sub SK_DropRetiredTools(ByVal entries As Collection)
+    Dim v As Variant, a As Variant, i As Long, e As Object, there As Boolean
+    For Each v In Split(SK_RetiredTools(), "|")
+        a = Split(v, ">")
+        there = False
+        If UBound(a) = 1 Then
+            For Each e In entries
+                If StrComp(e("run"), a(1), vbTextCompare) = 0 Then there = True: Exit For
+            Next
+        End If
+        If there Then
+            For i = entries.Count To 1 Step -1
+                If StrComp(entries(i)("run"), a(0), vbTextCompare) = 0 Then entries.Remove i
+            Next
+        End If
+    Next
+End Sub
 
 ' 1.52.0: a category an earlier release shipped and no tool has now (Lists) goes from the saved list once no row uses it.
 ' A category of the admin's own, or one a row still uses, stays.
@@ -2378,12 +2417,17 @@ Public Function SK_LastRun(ByVal run As String) As String
 End Function
 
 Public Function SK_IsPinned(ByVal run As String) As Boolean
+    Dim was As String
     SK_IsPinned = (GetSetting(SK_APP, SK_UserKey(), "pin|" & run, "0") = "1")
+    If SK_IsPinned Then Exit Function
+    was = SK_OlderRun(run)                               ' a pin on the tool it was counts
+    If Len(was) > 0 Then SK_IsPinned = (GetSetting(SK_APP, SK_UserKey(), "pin|" & was, "0") = "1")
 End Function
 
 Public Function SK_TogglePin(ByVal run As String) As Boolean
     If SK_IsPinned(run) Then
         SaveSetting SK_APP, SK_UserKey(), "pin|" & run, "0"
+        If Len(SK_OlderRun(run)) > 0 Then SaveSetting SK_APP, SK_UserKey(), "pin|" & SK_OlderRun(run), "0"
     Else
         SaveSetting SK_APP, SK_UserKey(), "pin|" & run, "1"
         SK_TogglePin = True

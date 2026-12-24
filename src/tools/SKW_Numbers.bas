@@ -5,12 +5,13 @@ Attribute VB_Name = "SKW_Numbers"
 '   FixNumbers        one button: typed captions become fields, caption and page numbers follow Formatting, then every
 '                     field, cross-reference and list is refreshed. What could not be fixed is listed.
 ' It also runs before the tools make a PDF. A document on the effort's template (SKW_OnTemplate) is repaired; on any other
-' document the fields already there are refreshed and their form is left alone.
+' document the fields already there are refreshed and their form is left alone, which is what Safe Update All Fields did; that tool
+' is this one since 1.67.0. Fields that pull in outside files are kept as they are.
 ' The steps are in SKW_RunNumbers, one line each, in order. A repair that must come before the refresh goes in there.
 ' =====================================================================
 Option Explicit
 
-' Makes every number right: typed captions become fields, caption and page numbers follow the effort's Formatting, and lists and cross-references are refreshed. A reference whose caption or heading was moved or retyped is pointed to it again. Lists what it put right and what it could not fix. One Ctrl+Z undoes it.
+' Makes every number right: typed captions become fields, caption and page numbers follow the effort's Formatting, and lists and cross-references are refreshed. A reference whose caption or heading was moved or retyped is pointed to it again. Fields that pull in outside files are kept as they are. Lists what it put right and what it could not fix. One Ctrl+Z undoes it.
 Public Sub FixNumbers()
     SKW_Show SKW_FixNumbers()
 End Sub
@@ -33,7 +34,7 @@ End Function
 ' The whole run on the document in front, as one Undo step. Returns what it did in words; leftOver gets
 ' (what, page, words, why) for each thing it could not fix; done the same for each lost reference it put right.
 Public Function SKW_NumbersNow(ByVal leftOver As Collection, Optional ByVal done As Collection) As String
-    Dim nRefs As Long, d As Object, msg As String, track As Boolean, fixedCaps As Long, fixedPages As Long, nFields As Long, why As String, onIt As Boolean
+    Dim nRefs As Long, nKept As Long, d As Object, msg As String, track As Boolean, fixedCaps As Long, fixedPages As Long, nFields As Long, why As String, onIt As Boolean
     msg = SKW_Begin("Update field codes", True)
     If Len(msg) > 0 Then SKW_NumbersNow = msg: Exit Function
     Set d = ActiveDocument
@@ -42,7 +43,7 @@ Public Function SKW_NumbersNow(ByVal leftOver As Collection, Optional ByVal done
     SKW_UndoMark d
     d.TrackRevisions = False
     If done Is Nothing Then Set done = New Collection
-    msg = SKW_RunNumbers(d, leftOver, done, onIt, why, fixedCaps, fixedPages, nRefs, nFields)
+    msg = SKW_RunNumbers(d, leftOver, done, onIt, why, fixedCaps, fixedPages, nRefs, nFields, nKept)
     On Error Resume Next
     d.TrackRevisions = track
     On Error GoTo 0
@@ -59,6 +60,9 @@ Public Function SKW_NumbersNow(ByVal leftOver As Collection, Optional ByVal done
         msg = "Only refreshed; nothing else was changed. " & why
     End If
     msg = msg & vbCr & Count(nFields, "field") & " refreshed, with the lists and cross-references."
+    If nKept = 1 Then msg = msg & vbCr & "1 field that pulls in an outside file was kept as it was."
+    If nKept > 1 Then msg = msg & vbCr & nKept & " fields that pull in outside files were kept as they were."
+    If track Then msg = msg & vbCr & "Track Changes was paused for this, so these are not marked as edits. It is back on."
     msg = msg & vbCr & IIf(leftOver.Count = 0, "Nothing was left to look at.", Count(leftOver.Count, "thing") & " left to look at.")
     SKW_NumbersNow = msg & vbCr & "One Ctrl+Z undoes it."
 End Function
@@ -89,8 +93,8 @@ End Function
 
 ' The steps, in order. Returns why it stopped, or "". onIt: the document is on the effort's template; why: why not.
 Public Function SKW_RunNumbers(ByVal d As Object, ByVal leftOver As Collection, ByVal done As Collection, ByRef onIt As Boolean, ByRef why As String, _
-                               ByRef fixedCaps As Long, ByRef fixedPages As Long, ByRef nRefs As Long, ByRef nFields As Long) As String
-    Dim nParts As Long, nKept As Long, nErr As Long, x As Object, codes As Boolean, reasons As Object
+                               ByRef fixedCaps As Long, ByRef fixedPages As Long, ByRef nRefs As Long, ByRef nFields As Long, ByRef nKept As Long) As String
+    Dim nParts As Long, nErr As Long, x As Object, codes As Boolean, reasons As Object
     On Error GoTo Fail
     Set reasons = CreateObject("Scripting.Dictionary")
     reasons.CompareMode = vbTextCompare

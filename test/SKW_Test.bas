@@ -307,7 +307,9 @@ Public Function TW_SafeUpdate() As String
     Next
     before = inc.Result.Text
     d.TrackRevisions = True
-    s = Replace(SKW_SafeUpdateAllFields(), vbCr, " / ")
+    s = Replace(SKW_FixNumbers(), vbCr, " / ")
+    If Not SKW_LastReport Is Nothing Then SKW_LastReport.Close SaveChanges:=0
+    d.Activate
     For Each f In d.Fields
         If f.Type = wdFieldRef And InStr(f.Code.Text, "Gone") > 0 Then ref = f.Result.Text
     Next
@@ -603,10 +605,14 @@ End Function
 
 Public Function TW_Shortcuts() As String
     Dim s As String, kb As Object
+    CustomizationContext = MacroContainer
+    KeyBindings.Add KeyCategory:=wdKeyCategoryMacro, Command:="SafeUpdateAllFields", KeyCode:=BuildKeyCode(wdKeyControl, wdKeyAlt, wdKeyShift, wdKeyU)
     s = Replace(SKW_InstallToolShortcuts(), vbCr, " / ")
     CustomizationContext = MacroContainer
     Set kb = FindKey(BuildKeyCode(wdKeyControl, wdKeyAlt, wdKeyShift, wdKeyN))
-    TW_Shortcuts = s & " ## N=" & kb.Command
+    s = s & " ## N=" & kb.Command
+    Set kb = FindKey(BuildKeyCode(wdKeyControl, wdKeyAlt, wdKeyShift, wdKeyU))
+    TW_Shortcuts = s & " ## U=" & kb.Command
 End Function
 
 Public Function TW_InsertAcronyms() As String
@@ -2347,7 +2353,7 @@ End Function
 ' earlier release's title or category for a tool takes this release's; a title changed by hand stays; Lists goes once
 ' no row uses it. The catalog is put back as it was.
 Public Function TW_AsShipped152() As String
-    Dim m As Object, e As Object, s As String, v As Variant, before As String, i As Long
+    Dim m As Object, e As Object, s As String, v As Variant, before As String, i As Long, pinned As Boolean
     Set m = SK_LoadModel()
     before = SK_BuildXml(m)
     For Each e In m("entries")
@@ -2361,6 +2367,9 @@ Public Function TW_AsShipped152() As String
             Case "skw_fields.findbrokenreferences", "skw_fields.fieldcodereport": e("category") = "Fields"
         End Select
     Next
+    Set e = SK_NewEntry("SKW_Fields.SafeUpdateAllFields")
+    e("title") = "Safe Update All Fields": e("category") = "Fields": e("shown") = "1": e("found") = True
+    m("entries").Add e
     SK_AddUnique m("cats"), "Lists"
     SK_AddUnique m("cats"), "Text"
     SK_AddUnique m("cats"), "Our lists"
@@ -2372,6 +2381,17 @@ Public Function TW_AsShipped152() As String
                 s = s & " ## " & e("run") & "=" & e("title") & "/" & e("category")
         End Select
     Next
+    For Each e In m("entries")
+        If LCase$(e("run")) = "skw_fields.safeupdateallfields" Then s = s & " ## retired row still there"
+    Next
+    pinned = SK_IsPinned("SKW_Numbers.FixNumbers")      ' this person's own pin, put back below
+    If pinned Then SK_TogglePin "SKW_Numbers.FixNumbers"
+    s = s & " ## pins=" & SK_IsPinned("SKW_Numbers.FixNumbers")
+    SK_TogglePin "SKW_Fields.SafeUpdateAllFields"
+    s = s & "," & SK_IsPinned("SKW_Numbers.FixNumbers")
+    SK_TogglePin "SKW_Numbers.FixNumbers"
+    s = s & "," & SK_IsPinned("SKW_Numbers.FixNumbers") & "," & SK_IsPinned("SKW_Fields.SafeUpdateAllFields")
+    If pinned Then SK_TogglePin "SKW_Numbers.FixNumbers"
     s = s & " ## cats:"
     For Each v In m("cats")
         If v = "Lists" Or v = "Text" Or v = "Our lists" Or v = "Technical Edit" Then s = s & " [" & v & "]"
