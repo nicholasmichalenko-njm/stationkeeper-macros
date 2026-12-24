@@ -109,7 +109,7 @@ Private Function HeadingAt(ByVal p As Object) As Object
     c("number") = Trim$(p.Range.ListFormat.ListString)
     If Len(c("number")) = 0 And p.Range.Fields.Count = 0 Then
         ' a number typed in the heading, such as "Appendix A: Resumes" or "3.1 Approach"
-        For Each m In SKW_TeRx("^((?:Appendix|Attachment|Annex|Section|Volume|Chapter|Part)\s+)([IVX]+|[A-Z]|\d+(?:[.\-]\d+)*)(?=[.:\s]|$)|^()(\d+(?:\.\d+)*)(?=[.:\s])").Execute(t)
+        For Each m In SKW_TeRx("^((?:Appendix|Attachment|Annex|Section|Volume|Chapter|Part)\s+)([IVX]+|[A-Z]|\d+(?:[.\-]\d+)*)(?=[.:]|\s|$)|^()(\d+(?:\.\d+)*)(?=[.:]|\s)").Execute(t)
             c("number") = CStr(m.Value)
             lead = m.Length
             Set w = p.Range.Duplicate
