@@ -68,18 +68,18 @@ Public Function SKP_LyTick(ByVal i As Long, ByVal yes As Boolean) As Boolean
     SKP_LyTick = True
 End Function
 
-Public Sub SKP_LyTickIdle()
+Public Function SKP_LyTickIdle() As Boolean
     Dim i As Long, all As Boolean
     all = True
     For i = 1 To mLay.Count
         If mLay(i)(4) = 0 And Not mTick.Exists(i) Then all = False
     Next
     mTick.RemoveAll
-    If all Then Exit Sub
+    If all Then Exit Function
     For i = 1 To mLay.Count
         If mLay(i)(4) = 0 Then mTick(i) = True
     Next
-End Sub
+End Function
 
 ' "1-3, 7" -> slide numbers. bad: what is wrong with it.
 Private Function SlidesIn(ByVal t As String, ByRef bad As String) As Object

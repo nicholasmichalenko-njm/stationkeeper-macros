@@ -5202,3 +5202,230 @@ Private Function TsVals() As String
     Next
     TsVals = s & " captions=" & SKW_WbRows("Captions").Count & " phrases=" & SKW_WbRows("Phrases").Count & " field=" & SKW_WbRows("Fields")(1)("name")
 End Function
+
+' 1.60.0 to 1.65.0 (WM-1 to WM-6, item 266): the ten tools from his own macro list, one part at a time so that a stop in one
+' does not hide the rest. Each: what it says it will change, what changed, and one Undo. Fictional Kestrel text.
+Public Function TW_Wm165(ByVal part As String) As String
+    Dim d As Object, n As Object, s As String, was As String, p As String, r As Object, i As Long, k As Long, t As Object
+    SKW_Quiet = True
+    SKW_ForgetEffort
+    On Error GoTo Bad
+    Set d = Documents.Add(Template:=ThisDocument.FullName)
+    d.TrackRevisions = False
+    d.Content.Text = "Approach" & vbCr & "The Kestrel crew  keeps its plan." & vbCr & vbCr & "One" & vbCr & "Two" & vbCr & "Staff" & vbCr & "Three" & vbCr & "Last words about kestrel."
+    d.Paragraphs(1).Style = d.Styles(wdStyleHeading1)
+    d.Paragraphs(6).Style = d.Styles(wdStyleHeading1)
+    d.Range(0, 0).Select
+    Select Case part
+    Case "fonts"
+        s = "open=" & SKW_FsOpen()
+        Load frmSKWFontSpace
+        s = s & " ## first: " & frmSKWFontSpace.TestState() & " ## brand: " & frmSKWFontSpace.TestBrand()
+        was = d.Styles(wdStyleHeading1).Font.Name & "/" & d.Styles(wdStyleNormal).Font.Name
+        frmSKWFontSpace.TestPress "all"
+        s = s & " ## will: " & frmSKWFontSpace.TestPress("font:Courier New")
+        s = s & " ## did: " & frmSKWFontSpace.TestPress("change") & " ## now=" & d.Styles(wdStyleHeading1).Font.Name & "/" & d.Styles(wdStyleNormal).Font.Name
+        d.Undo 1
+        s = s & " ## undone=" & (d.Styles(wdStyleHeading1).Font.Name & "/" & d.Styles(wdStyleNormal).Font.Name = was)
+        Unload frmSKWFontSpace
+    Case "page"
+        s = "open=" & SKW_PsOpen()
+        Load frmSKWPageSet
+        s = s & " ## first: " & frmSKWPageSet.TestState() & " ## brand: " & frmSKWPageSet.TestBrand()
+        was = CStr(d.PageSetup.LeftMargin)
+        frmSKWPageSet.TestPress "on:3"
+        s = s & " ## will: " & frmSKWPageSet.TestPress("box:3=0.8")
+        s = s & " ## did: " & frmSKWPageSet.TestPress("change") & " ## now=" & Format$(d.PageSetup.LeftMargin, "0.0")
+        d.Undo 1
+        s = s & " ## undone=" & (CStr(d.PageSetup.LeftMargin) = was)
+        d.Paragraphs(5).Range.Select
+        s = s & " ## land: " & frmSKWPageSet.TestPress("land") & " ## turned="
+        For i = 1 To d.Sections.Count
+            s = s & d.Sections(i).PageSetup.Orientation
+        Next
+        d.Undo 1
+        s = s & " ## back=" & d.Sections.Count
+        Unload frmSKWPageSet
+    Case "find"
+        s = "open=" & SKW_FmOpen()
+        Load frmSKWFindMark
+        s = s & " ## brand: " & frmSKWFindMark.TestBrand()
+        frmSKWFindMark.TestPress "text:kestrel"
+        s = s & " ## found: " & frmSKWFindMark.TestPress("find")
+        s = s & " ## mark: " & frmSKWFindMark.TestPress("mark") & " ## lit=" & Lit165(d)
+        s = s & " ## select: " & frmSKWFindMark.TestPress("select")
+        d.Undo 1
+        s = s & " ## undone=" & Lit165(d)
+        Unload frmSKWFindMark
+    Case "clean"
+        was = d.Content.Text
+        s = "open=" & SKW_CuOpen()
+        Load frmSKWCleanUp
+        s = s & " ## first: " & frmSKWCleanUp.TestState() & " ## brand: " & frmSKWCleanUp.TestBrand()
+        frmSKWCleanUp.TestPress "copy"
+        frmSKWCleanUp.TestPress "kind:3"
+        s = s & " ## will: " & frmSKWCleanUp.TestPress("kind:5")
+        s = s & " ## did: " & frmSKWCleanUp.TestPress("clean") & " ## now=" & Replace(d.Content.Text, vbCr, "/")
+        d.Undo 1
+        s = s & " ## undone=" & (d.Content.Text = was)
+        Unload frmSKWCleanUp
+    Case "export"
+        d.Comments.Add d.Paragraphs(2).Range, "Check this" & vbCr & "and that"
+        d.Comments.Add d.Paragraphs(8).Range, "Reword"
+        SKW_ExOpen
+        Load frmSKWExport
+        s = "first: " & frmSKWExport.TestState() & " ## brand: " & frmSKWExport.TestBrand()
+        frmSKWExport.TestPress "to:1"
+        k = Documents.Count
+        s = s & " ## did: " & frmSKWExport.TestPress("export") & " ## docs=" & (Documents.Count - k)
+        For Each n In Documents
+            If n.FullName <> d.FullName And n.Tables.Count = 1 Then
+                If InStr(n.Tables(1).Range.Text, "Reword") > 0 Then s = s & " ## table=" & n.Tables(1).Rows.Count & " rows, " & Replace(Replace(n.Tables(1).Range.Text, vbCr, "/"), Chr$(7), ""): n.Close SaveChanges:=0: Exit For
+            End If
+        Next
+        Unload frmSKWExport
+    Case "part"
+        p = Environ$("TEMP") & "\Kestrel WM " & Format$(Now, "hhnnss")
+        MkDir p
+        d.SaveAs2 p & "\Kestrel.docx", 12
+        was = d.Content.Text
+        s = "open=" & SKW_SpOpen()
+        Load frmSKWSavePart
+        s = s & " ## brand: " & frmSKWSavePart.TestBrand() & " ## will: " & frmSKWSavePart.TestPress("heads")
+        s = s & " ## did: " & frmSKWSavePart.TestPress("save") & " ## files="
+        was = CStr(d.Content.Text = was)
+        p = p & "\" & Dir165(p)
+        i = 0
+        Do While Len(DirAt165(p, i)) > 0
+            Set n = Documents.Open(p & "\" & DirAt165(p, i), False, True, False)
+            s = s & "[" & n.Name & ": " & Replace(n.Content.Text, vbCr, "/") & " " & n.Paragraphs(1).Style & "]"
+            n.Close SaveChanges:=0
+            i = i + 1
+        Loop
+        s = s & " ## same=" & was
+        Unload frmSKWSavePart
+    Case "list"
+        d.Range(d.Paragraphs(4).Range.Start, d.Paragraphs(5).Range.End).ListFormat.ApplyListTemplate ListGalleries(2).ListTemplates(1), False
+        d.Paragraphs(7).Range.ListFormat.ApplyListTemplate d.Paragraphs(4).Range.ListFormat.ListTemplate, True
+        s = "open=" & SKW_LnOpen() & " ## was=" & Nums165(d)
+        Load frmSKWListNum
+        s = s & " ## brand: " & frmSKWListNum.TestBrand() & " ## will: " & frmSKWListNum.TestPress("heads")
+        s = s & " ## did: " & frmSKWListNum.TestPress("restart") & " ## now=" & Nums165(d)
+        d.Undo 1
+        s = s & " ## undone=" & Nums165(d)
+        d.Range(d.Paragraphs(8).Range.Start + 5, d.Paragraphs(8).Range.Start + 5).Select
+        s = s & " ## put: " & frmSKWListNum.TestPress("insert") & " ## fields=" & d.Fields.Count
+        Unload frmSKWListNum
+    Case "ref"
+        Set r = d.Paragraphs(8).Range
+        r.InsertParagraphAfter
+        Set r = d.Paragraphs(9).Range
+        r.InsertCaption Label:="Figure", Title:=" Kestrel bench"
+        d.Paragraphs(2).Range.Select
+        Selection.Collapse
+        Selection.InsertCrossReference "Figure", wdOnlyLabelAndNumber, 1, True
+        k = d.Fields.Count
+        was = d.Paragraphs(2).Range.Fields(1).Result.Text
+        s = "was=" & was & " ## will: " & SKW_NumberOnly("all", False) & " ## did: " & SKW_NumberOnly("all", True)
+        s = s & " ## now=" & d.Paragraphs(2).Range.Fields(1).Result.Text
+        d.Undo 1
+        s = s & " ## undone=" & (d.Paragraphs(2).Range.Fields(1).Result.Text = was)
+        SKW_NumberOnly "all", True
+        d.Fields.Update
+        s = s & " ## updated=" & d.Paragraphs(2).Range.Fields(1).Result.Text & " fields=" & (d.Fields.Count = k)
+    Case "reports"
+        Set r = d.Paragraphs(8).Range
+        Set t = d.Tables.Add(r, 1, 2)
+        t.AllowAutoFit = False
+        t.Columns(1).Width = 400
+        t.Columns(2).Width = 200
+        t.Cell(1, 1).Range.Text = "A cell with more than ten letters"
+        s = "margins: " & SKW_ContentPastMargins() & " / " & ReportText()
+        CloseReport
+        d.Activate
+        d.Styles(wdStyleNormal).ParagraphFormat.WidowControl = False
+        s = s & " ## widows: " & SKW_WidowCheck()
+        CloseReport
+        d.Activate
+        SKW_CellLimit 10
+        s = s & " ## cells: " & SKW_TableStandardsAudit() & " / " & ReportText()
+        SKW_CellLimit 0
+        CloseReport
+    End Select
+    d.Close SaveChanges:=0
+    TW_Wm165 = part & ": " & s
+    Exit Function
+Bad:
+    TW_Wm165 = part & ": " & s & " ## ERROR " & Err.Number & " " & Err.Description
+    On Error Resume Next
+    SKW_CellLimit 0
+    Unload frmSKWFontSpace
+    Unload frmSKWPageSet
+    Unload frmSKWFindMark
+    Unload frmSKWCleanUp
+    Unload frmSKWExport
+    Unload frmSKWSavePart
+    Unload frmSKWListNum
+    d.Close SaveChanges:=0
+End Function
+
+Private Function Lit165(ByVal d As Object) As String
+    Dim w As Object
+    For Each w In d.Words
+        If w.HighlightColorIndex <> 0 Then Lit165 = Lit165 & "[" & Trim$(w.Text) & "]"
+    Next
+End Function
+
+Private Function Nums165(ByVal d As Object) As String
+    Dim p As Object
+    For Each p In d.Paragraphs
+        If p.Range.ListFormat.ListType <> 0 And p.OutlineLevel = 10 Then Nums165 = Nums165 & p.Range.ListFormat.ListValue
+    Next
+End Function
+
+' The first folder inside p, and the n-th document (from 0) in a folder.
+Private Function Dir165(ByVal p As String) As String
+    Dim f As Object
+    For Each f In CreateObject("Scripting.FileSystemObject").GetFolder(p).SubFolders
+        Dir165 = f.Name: Exit Function
+    Next
+End Function
+
+Private Function DirAt165(ByVal p As String, ByVal n As Long) As String
+    Dim i As Long
+    DirAt165 = Dir$(p & "\*.docx")
+    For i = 1 To n
+        DirAt165 = Dir$()
+    Next
+End Function
+
+' Deck Layouts on the open test deck: the counts, slide 1 given slide 3's layout, the unused taken out, in a copy.
+Public Function TW_Layouts165() As String
+    Dim s As String, i As Long, v As Variant, to3 As Long, n As Long, c As Object
+    SKW_Quiet = True
+    On Error GoTo Bad
+    s = "open=" & SKP_LyOpen() & " ## totals=" & SKP_LyTotals()
+    n = SKP_TestDeck.Designs(1).SlideMaster.CustomLayouts.Count
+    For Each v In Split(SKP_LyRows(), vbLf)
+        i = i + 1
+        If Split(v, "|")(1) = SKP_TestDeck.Slides(3).CustomLayout.Name Then to3 = i
+    Next
+    Load frmSKPLayouts
+    s = s & " ## brand: " & frmSKPLayouts.TestBrand()
+    frmSKPLayouts.TestPress "unused"
+    frmSKPLayouts.TestPress "give:" & to3
+    frmSKPLayouts.TestPress "which:2"
+    s = s & " ## will: " & frmSKPLayouts.TestPress("nums:1")
+    s = s & " ## did: " & frmSKPLayouts.TestPress("change")
+    Unload frmSKPLayouts
+    Set c = SKP_TestDeck.Application.Presentations.Open(SKP_LastCopy, -1, 0, 0)
+    s = s & " ## copy=" & (c.Slides(1).CustomLayout.Name = c.Slides(3).CustomLayout.Name) & " fewer=" & (c.Designs(1).SlideMaster.CustomLayouts.Count < n)
+    c.Close
+    Kill SKP_LastCopy
+    TW_Layouts165 = s & " ## same=" & (SKP_TestDeck.Designs(1).SlideMaster.CustomLayouts.Count = n And SKP_TestDeck.Slides(1).CustomLayout.Name <> SKP_TestDeck.Slides(3).CustomLayout.Name)
+    Exit Function
+Bad:
+    TW_Layouts165 = s & " ## ERROR " & Err.Number & " " & Err.Description
+    On Error Resume Next
+    Unload frmSKPLayouts
+End Function

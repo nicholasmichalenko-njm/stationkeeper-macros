@@ -393,7 +393,7 @@ Public Function SKW_ToolList() As String
         "Clears formatting applied by hand in the selected text so it matches its style again. Keeps bold, italic, superscript and subscript, and list numbering. One Ctrl+Z undoes it.", _
         "clear, reset, direct formatting, ctrl+space, ctrl+q", "Styles, Text", "Selection", "Yes")
     s = s & "," & T("SKW_Tables.TableStandardsAudit", "Table Standards Audit", "Tables", _
-        "Report of tables that do not follow the Global table types: style, repeating header row, rows breaking across pages, width, floating or nested tables, cell styles and captions. Changes nothing.", _
+        "Report of tables that do not follow the Global table types: style, repeating header row, rows breaking across pages, width, floating or nested tables, cell styles and captions. It asks for the most characters a cell may hold; leave it blank to skip that. Changes nothing.", _
         "tables, audit, header row, width, caption, check", "Tables, Captions", "Whole document", "No, it only reports")
     s = s & "," & T("SKW_Layout.SectionMap", "Section Map", "Layout", _
         "Report of every section: first page, orientation, paper, margins, columns, how it starts, whether headers and footers follow the previous section, and page number restarts. Changes nothing.", _
@@ -462,7 +462,7 @@ Public Function SKW_ToolList() As String
         "A window: pick a style from the ones in the document, see each kind of paragraph in it (not in a list, bulleted or numbered by hand with its level, in a table), and pick from a list what each becomes. Bullets start on the Global Standards' list style for their level. Formatting by hand is kept, kept in part or cleared. Whole document or the selection. One Ctrl+Z undoes each Apply.", _
         "styles, replace style, remap, convert, style map, bullets, list level, direct formatting, normal", "Styles, Lists", "Whole document", "Yes")
     s = s & "," & T("SKW_Layout.KeepWithNextAudit", "Pagination Check", "Layout", _
-        "One report of what moves text between pages: headings and captions that do not keep with what follows, long kept runs, manual page and column breaks, empty paragraphs used as spacing and line breaks ending paragraphs. Changes nothing.", _
+        "One report of what moves text between pages: headings and captions that do not keep with what follows, long kept runs, manual page and column breaks, empty paragraphs used as spacing, line breaks ending paragraphs, and widows and orphans. Changes nothing.", _
         "pagination, keep with next, breaks, page break, empty paragraphs, widow, orphan, spacing", "Pages and sections, Styles", "Whole document", "No, it only reports")
     s = s & "," & T("SKW_Lists.TypedListsFinder", "Typed Lists Finder", "Technical Edit", _
         "Report of paragraphs that start with a typed bullet or number instead of a real Word list. Changes nothing.", _
@@ -666,8 +666,44 @@ Public Function SKW_ToolList() As String
     s = s & "," & T("SKW_Proof.ProofSharedWorkbook", "Work PC Proof 4: A Shared Workbook", "Work PC proofs", _
         "Asks for a synced folder. The first run makes a scratch workbook there. Run it again while a colleague has that scratch workbook open: it writes one row and reports whether this PC saw the file as held, whether the row landed, and whether a conflict copy appeared. Only the scratch workbook is written.", _
         "proof, work pc, workbook, onedrive, sharepoint, sync, conflict, shared", "Template", "Template", "Only its own scratch workbook")
-    s = s & "]}"
+    s = s & WmTools() & "]}"
     SKW_ToolList = s
+End Function
+
+' 1.60.0 to 1.65.0: the ten tools from his own macro list (item 266), in a function of their own: a procedure may hold 64K.
+Private Function WmTools() As String
+    Dim s As String
+    s = "," & T("SKW_FontSpace.ChangeFontsAndSpacing", "Change Fonts and Spacing", "Styles", _
+        "Sets the font, the size or the line spacing of the styles you tick, of table styles, of the text in every table or of the selection. Each box is filled with the effort's or the Global value and says which; pick another for this document only. It says how many will change first.", _
+        "font, size, line spacing, change all fonts, table text, styles, calibri, arial, normal", "Styles, Tables, Text", "Whole document or the selection", "Yes; one Undo puts it back")
+    s = s & "," & T("SKW_PageSet.PageSetupTool", "Page Setup", "Layout", _
+        "Sets margins, header and footer distance, paper direction and line numbers for the whole document or the sections you tick, and fits headers and footers to the text width. Landscape Here makes the selected pages or table a landscape section with headers that fit.", _
+        "margins, landscape, portrait, orientation, line numbers, header distance, sections, page setup", "Pages and sections, Headers and footers", "Whole document or the sections you tick", "Yes; one Undo puts it back")
+    s = s & "," & T("SKW_FindMark.FindAndHighlight", "Find and Highlight", "Technical Edit", _
+        "Finds words, words that begin a set way, placeholders such as TBD, text in a style or a font, fonts not allowed, extra spaces, foot and inch marks or the headings of a level, and lists every place with Show. Highlight them in a color or select them together. Clear Highlighting takes out one color or all. A search can be saved by name.", _
+        "find, highlight, clear highlighting, select, tbd, words, requirement numbers, fonts, color", "Text", "Whole document", "Highlighting only; one Undo puts it back")
+    s = s & "," & T("SKW_CleanUp.CleanUpDocument", "Clean Up Document", "Before delivery", _
+        "Lists what is left over, with how many of each: section breaks, page breaks, empty paragraphs, paragraph marks in the selected text, extra spaces, non-breaking spaces, hidden text, header and footer content, resolved comments, names on comments and bookmarks. Tick what to clean up. It works in a copy unless you untick that.", _
+        "clean, remove, section breaks, page breaks, empty paragraphs, spaces, hidden text, comments, bookmarks, headers, names", "Text, Pages and sections, Comments and tracking", "Whole document", "Works in a copy, or here with one Undo")
+    s = s & "," & T("SKW_Export.ExportCommentsAndChanges", "Export Comments and Changes", "Before delivery", _
+        "Writes the comments or tracked changes of the open document, or the comments or speaker notes of the deck open in PowerPoint, to a new Excel workbook or Word table: everyone's or one reviewer's, with page and line numbers if you want them.", _
+        "export, comments, tracked changes, reviewer, excel, table, speaker notes, powerpoint, comment matrix", "Comments and tracking", "Whole document", "No, it writes a new file")
+    s = s & "," & T("SKW_SavePart.SavePartAsNewDocument", "Save Part as a New Document", "Layout", _
+        "Saves the page the cursor is on, the selected text, or each Heading 1 section in a folder of its own, as a new document. Styles, pages, headers, footers and numbers stay as they were.", _
+        "split, save page, extract, section, selection, new document, heading 1, separate files", "Whole document", "One page, the selection or each section", "No, it saves new documents")
+    s = s & "," & T("SKW_Margins.ContentPastMargins", "Content Past the Margins", "Layout", _
+        "Lists tables, pictures, shapes and hung text that reach past the left or right margin and by how much, and the pages larger than a letter page, such as 11 x 17. Changes nothing.", _
+        "margins, wide, tables, pictures, overflow, foldout, 11 x 17, page size", "Pages and sections, Tables, Pictures", "Whole document", "No, it only reports")
+    s = s & "," & T("SKW_ListRef.RestartListNumbering", "Restart List Numbering", "Styles", _
+        "Starts a numbered list again at the paragraph the cursor is in, or the first numbered list after every heading of a level, and says how many first. It can also put a number that counts by itself inside a line of text, such as (a).", _
+        "lists, numbering, restart, start at 1, continue, heading, listnum, inline number", "Lists", "Here or the whole document", "Yes; one Undo puts it back")
+    s = s & "," & T("SKW_ListRef.CrossReferenceNumberOnly", "Cross-reference: Number Only", "Fields", _
+        "Takes the word Figure or Table off cross-references to captions, so Figure 3 reads 3, as in Figures 3 and 4. They stay cross-references and follow the caption. Works on the selected text, or the whole document when nothing is selected, and asks with the count first.", _
+        "cross-reference, number only, figure, table, label, caption, fields", "Fields", "Whole document or the selection", "Yes; one Undo puts it back")
+    s = s & "," & T("SKP_Layouts.DeckLayouts", "Deck Layouts", "PowerPoint", _
+        "Lists every slide layout of the open deck with its master and how many slides use it. Give a layout to all slides, the slides on another layout or slides by number, and take out layouts no slide uses. The open deck is not changed.", _
+        "powerpoint, deck, layouts, masters, unused, count, slides, apply layout", "Whole document", "Whole document", "No, a fix goes to a copy")
+    WmTools = s
 End Function
 
 Private Function T(ByVal run As String, ByVal title As String, ByVal cat As String, ByVal desc As String, _
@@ -714,7 +750,7 @@ Private Function SkKind(ByVal run As String) As String
         "DeckSmallText|DeckTemplateCheck|DeckSlideNumberCheck|DeckMarkingCheck|DeckLanguageCheck|DeckTableStyleCheck|DeckColorCheck|" & _
         "DeckDeliveryCheck|BookCheck|TableRolesCheck|ApplyTableRolesHere|AssignTableRole|ShowTableRoles|" & _
         "QuickTableFormatHere|QuickTableFormatAll|QuickCaptionFormatHere|QuickCaptionFormatAll|CaptionNumberingCheck|FixCaptionNumberHere|PageNumberChapters|PageNumberRestart|" & _
-        "KeepTogether|TechnicalEdit|FixCapitals|MakeLowerCaseHere|AddAsProperNoun|TechnicalEditLists|RulesInUse|MarkWrongForms|ShowChoicesOnPurpose|TakeOutStationkeeperComments|FixDashesAndNumbers|FixListPunctuation|FixHeadingCase|ApplyCrossReferenceFixes|"
+        "KeepTogether|TechnicalEdit|FixCapitals|MakeLowerCaseHere|AddAsProperNoun|TechnicalEditLists|RulesInUse|MarkWrongForms|ShowChoicesOnPurpose|TakeOutStationkeeperComments|FixDashesAndNumbers|FixListPunctuation|FixHeadingCase|ApplyCrossReferenceFixes|ChangeFontsAndSpacing|PageSetupTool|FindAndHighlight|"
     If InStr(1, BUILT, "|" & Mid$(run, InStr(run, ".") + 1) & "|", vbTextCompare) > 0 Then
         SkKind = "Built for Stationkeeper"
     Else
