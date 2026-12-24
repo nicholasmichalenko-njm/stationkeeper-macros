@@ -35,7 +35,7 @@ Private Function Plain(ByVal n As String) As String
     Plain = Replace(Replace(n, ChrW(8209), "-"), ChrW(8211), "-")
 End Function
 
-' label -> Collection of Dictionaries (label, number, title, key, r: the number alone, whole: label and number), by number.
+' label -> Collection of Dictionaries (label, number, title, all: its words in full, key, r: the number alone, whole: label and number), by number.
 Private Function Captions(ByVal d As Object) As Object
     Dim all As Object, st As Object, f As Object, c As Object, col As Collection, i As Long, put1 As Boolean
     Set all = CreateObject("Scripting.Dictionary")
@@ -62,6 +62,11 @@ Private Function Captions(ByVal d As Object) As Object
     Set Captions = all
 End Function
 
+' The same, for SKW_RefMemory.
+Public Function SKW_RgCaptions(ByVal d As Object) As Object
+    Set SKW_RgCaptions = Captions(d)
+End Function
+
 ' The caption a SEQ field numbers, or Nothing: its paragraph starts with a label and a number, and the field ends the number.
 Private Function CaptionOf(ByVal f As Object) As Object
     Dim p As Object, t As String, m As Object, c As Object, r As Object, w As Object
@@ -77,7 +82,9 @@ Private Function CaptionOf(ByVal f As Object) As Object
             Set c = CreateObject("Scripting.Dictionary")
             c("label") = CStr(m.SubMatches(0))
             c("number") = CStr(m.SubMatches(2))
-            c("title") = SKW_Excerpt(SKW_TeRx("^(?:[.:]|\s)+").Replace(Mid$(t, m.Length + 1), ""), 70)
+            c("all") = SKW_TeRx("^(?:[.:]|\s)+").Replace(Mid$(t, m.Length + 1), "")
+            If Right$(c("all"), 1) = vbCr Then c("all") = Left$(c("all"), Len(c("all")) - 1)
+            c("title") = SKW_Excerpt(c("all"), 70)
             c("key") = SortKey(c("number"))
             Set c("r") = r
             Set c("whole") = w

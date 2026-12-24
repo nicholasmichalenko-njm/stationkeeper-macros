@@ -54,10 +54,10 @@ End Function
 
 ' Updates every field, then the tables of contents and figures; fields that reach outside the document are kept as they are.
 ' Returns why it stopped, or "". The caller starts the Undo step and pauses track changes. bad (1.66.0): gets a row for each
-' field that shows an error.
+' field that shows an error. reasons (1.67.0): a lost bookmark's name -> why it was left, said in place of Word's own words.
 Public Function SKW_RefreshFields(ByVal d As Object, ByRef nFields As Long, ByRef nParts As Long, ByRef nKept As Long, ByRef nErr As Long, _
-                                  Optional ByVal bad As Collection) As String
-    Dim story As Object, f As Object, locked As New Collection, i As Long, toc As Object, tof As Object
+                                  Optional ByVal bad As Collection, Optional ByVal reasons As Object) As String
+    Dim why As String, m As Object, story As Object, f As Object, locked As New Collection, i As Long, toc As Object, tof As Object
     On Error GoTo Fail
     ' 1. Lock the fields that would reach outside the document.
     For Each story In SKW_Stories(d)
@@ -96,7 +96,15 @@ Public Function SKW_RefreshFields(ByVal d As Object, ByRef nFields As Long, ByRe
             SKW_Step
             If InStr(1, f.Result.Text, "Error!", vbTextCompare) > 0 Then
                 nErr = nErr + 1
-                If Not bad Is Nothing Then bad.Add SKW_Row(FieldKind(f.Type), SKW_Page(f.Result), SKW_Excerpt(f.Result.Paragraphs(1).Range.Text, 80), SKW_Excerpt(f.Result.Text, 80))
+                If Not bad Is Nothing Then
+                    why = SKW_Excerpt(f.Result.Text, 80)
+                    If Not reasons Is Nothing Then
+                        For Each m In SKW_TeRx("_Ref\w+", True).Execute(f.Code.Text)
+                            If reasons.Exists(m.Value) Then why = reasons(m.Value)
+                        Next
+                    End If
+                    bad.Add SKW_Row(FieldKind(f.Type), SKW_Page(f.Result), SKW_Excerpt(f.Result.Paragraphs(1).Range.Text, 80), why)
+                End If
             End If
         Next
     Next

@@ -5721,6 +5721,42 @@ Public Function TW_Parts166(ByVal part As String) As String
         d.Activate
         d.Range(0, 0).InsertBefore "Summary" & vbCr
         s = s & " ## again: " & SKW_FixNumbers() & " ## moved=" & Caps166(d) & " ##"
+    Case "memory"                                      ' 1.67.0 (RF-3)
+        d.Paragraphs(2).Range.Text = "Table 9. Crew hours by site and week" & vbCr
+        d.Paragraphs(2).Style = d.Styles(wdStyleCaption)
+        Fix167 d
+        Set r = d.Paragraphs(d.Paragraphs.Count).Range
+        r.InsertBefore "Last words. See "
+        r.SetRange r.Start + 16, d.Content.End - 1
+        If r.End > r.Start Then r.Delete
+        r.InsertCrossReference "Table", 3, 1, False, False          ' wdOnlyLabelAndNumber
+        Fix167 d
+        d.Bookmarks.ShowHidden = True
+        was = Refs167(d)
+        s = s & " ## ref=" & Line167(d, d.Paragraphs.Count) & " ## vars=" & d.Variables.Count & " names=" & was
+        d.Range(d.Paragraphs(2).Range.Start, d.Paragraphs(2).Range.Start).Select
+        Selection.TypeParagraph
+        Fix167 d
+        s = s & " ## pulled=" & Line167(d, d.Paragraphs.Count)
+        d.Paragraphs(3).Range.Delete
+        Retype167 d, "Table 4. Crew hours by site and week"
+        i = InStr(d.Content.Text, "Table 4.")
+        s = s & " ## did: " & SKW_FixNumbers()
+        If Not SKW_LastReport Is Nothing Then SKW_LastReport.Close SaveChanges:=0
+        d.Activate
+        d.Bookmarks.ShowHidden = True
+        s = s & " ## now=" & Line167(d, d.Paragraphs.Count) & " same=" & (Refs167(d) = was)
+        d.Undo 1
+        s = s & " ## undone=" & (i > 0 And InStr(d.Content.Text, "Table 4.") = i)
+        For i = d.Paragraphs.Count To 1 Step -1
+            If d.Paragraphs(i).Range.Text Like "Table 4.*" Then d.Paragraphs(i).Range.Delete: Exit For
+        Next
+        Retype167 d, "Table 4. Crew hours by site"
+        SKW_FixNumbers
+        s = s & " ## said=" & Replace(SKW_LastReport.Content.Text, vbCr, " ")
+        SKW_LastReport.Close SaveChanges:=0
+        d.Activate
+        s = s & " ## guess=" & Line167(d, d.Paragraphs.Count) & " ##"
     End Select
     Tidy166 d
     TW_Parts166 = part & ": " & s
@@ -5729,6 +5765,32 @@ Bad:
     s = s & " ## ERROR " & Err.Number & " " & Err.Description
     Tidy166 d
     TW_Parts166 = part & ": " & s
+End Function
+
+' Fix Numbers with its report closed again.
+Private Sub Fix167(ByVal d As Object)
+    d.Activate
+    SKW_FixNumbers
+    If Not SKW_LastReport Is Nothing Then SKW_LastReport.Close SaveChanges:=0
+    d.Activate
+End Sub
+
+' A typed caption under the heading Staff.
+Private Sub Retype167(ByVal d As Object, ByVal words As String)
+    Dim i As Long
+    For i = 1 To d.Paragraphs.Count
+        If d.Paragraphs(i).Range.Text = "Staff" & vbCr Then Exit For
+    Next
+    d.Paragraphs(i + 1).Range.InsertBefore words & vbCr
+    d.Paragraphs(i + 1).Style = d.Styles(wdStyleCaption)
+End Sub
+
+' The names of the hidden cross-reference bookmarks.
+Private Function Refs167(ByVal d As Object) As String
+    Dim b As Object
+    For Each b In d.Bookmarks
+        If LCase$(Left$(b.Name, 4)) = "_ref" Then Refs167 = Refs167 & b.Name & " "
+    Next
 End Function
 
 Private Sub Tidy166(ByVal d As Object)

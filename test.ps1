@@ -312,7 +312,7 @@ try {
         param($word)
         $k = OpenDoc $word $kit $true
         $msg = RunW $word 'SK_Install.SK_InstallToolsInto' $sample
-        Check 'tools install via Organizer' ($msg -like 'Stationkeeper Tools are in*(46 modules and 22 forms)*') ($msg -replace "`r", ' / ')
+        Check 'tools install via Organizer' ($msg -like 'Stationkeeper Tools are in*(47 modules and 22 forms)*') ($msg -replace "`r", ' / ')
         $k.Close([ref]0)
     }
     Invoke-WordJob -Root $Root -Job {
@@ -1384,6 +1384,13 @@ try {
             Check '1.67.0 (RF-4): a count from 5 (a field inside a field), a caption by chapter, a reference with its page' (($fn.fields -match '## count=\[Read Requirement 5 first\.\] next=\[Read Requirement 6Requirement 5 first\.\]|## count=\[Read Requirement 5 first\.\] next=\[Read Requirement 5Requirement 6 first\.\]') -and ($fn.fields -match '## chapter=\[Read Exhibit 1-1 first\.\]') -and ($fn.fields -match '## page=\[Read Table 1 on page 1 first\.\]') -and ($fn.fields -notmatch 'ERROR')) $fn.fields
             Check '1.67.0 (RF-4): the heading this page is in, put in a header' (($fn.header -match '## header=\[Approach\] fields=1') -and ($fn.header -notmatch 'ERROR')) $fn.header
             Check '1.67.0 (RF-4): what the document lacks is said, and nothing is left behind' (($fn.refuse -match 'no style named Glossary Term') -and ($fn.refuse -match 'no Subject yet') -and ($fn.refuse -match '## same=True') -and ($fn.refuse -notmatch 'ERROR')) $fn.refuse
+            # 1.67.0 (RF-3, item 270): the memory of what references point to, and its repair in Fix Numbers.
+            $mr = RunW $word 'SKW_Test.TW_Parts166' 'memory'
+            Write-Output "MEMORY167: $mr"
+            Check '1.67.0 (RF-3): Fix Numbers remembers what a reference points to, inside the document' (($mr -match '## ref=\[Last words\. See Table 1-1\] ## vars=1 ') -and ($mr -notmatch 'ERROR')) $mr
+            Check '1.67.0 (RF-3): a bookmark stretched over a new line is pulled back' ($mr -match '## pulled=\[Last words\. See Table 1-1\]') $mr
+            Check '1.67.0 (RF-3): a caption moved and typed again: its reference is right, listed, under the same name, one Undo' (($mr -match '## did: [^#]*1 cross-reference put right, to Table 2-1 Crew hours by site and week\.') -and ($mr -match '## now=\[Last words\. See Table 2-1\] same=True') -and ($mr -match '## undone=True')) $mr
+            Check '1.67.0 (RF-3): changed words are not guessed; the closest is named' (($mr -match '## guess=\[Last words\. See Error![^\]]*\]') -and ($mr -match '## said=[^#]*Closest: Table 2-1 Crew hours by site')) $mr
             # 1.60.0 to 1.65.0 (WM-1 to WM-6, item 266): the ten tools from his own macro list, with no effort linked.
             $wm = @{}
             foreach ($part in 'fonts', 'page', 'find', 'clean', 'export', 'part', 'list', 'ref', 'reports') {

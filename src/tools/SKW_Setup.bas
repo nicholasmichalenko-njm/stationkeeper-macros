@@ -722,8 +722,8 @@ Private Function QpTools() As String
         "Gives the table at the cursor the look of one of the effort's table Quick Parts: styles for the caption, header and body rows, fonts, fills, lines, widths and the caption's number. Words and merged cells stay. It remembers the design and can fix every table in a copy.", _
         "table, quick part, format, caption row, header row, fonts, borders, shading, fix, design", "Tables", "Table at the cursor", "Yes; one Undo puts it back")
     s = s & "," & T("SKW_Numbers.FixNumbers", "Fix Numbers", "Fields", _
-        "Makes every number right in one press: typed captions become real ones, caption and page numbers follow the effort's Formatting, and lists and cross-references are brought up to date. Lists what it could not fix. On another template it only brings up to date what is there.", _
-        "caption, numbering, figure, table, page numbers, fields, cross-references, update, fix", "Fields", "Whole document", "Yes; one Undo puts it back")
+        "Makes every number right in one press: typed captions become real ones, caption and page numbers follow the effort's Formatting, and lists and cross-references are brought up to date. A reference whose caption or heading was moved or retyped is pointed to it again. Lists what it put right and what it could not fix. On another template it only brings up to date what is there.", _
+        "caption, numbering, figure, table, page numbers, fields, cross-references, lost, broken, reference source not found, repair, update, fix", "Fields", "Whole document", "Yes; one Undo puts it back")
     QpTools = s
 End Function
 
