@@ -96,20 +96,20 @@ Public Sub SKW_PsTick(ByVal i As Long, ByVal yes As Boolean)
     End If
 End Sub
 
-Public Sub SKW_PsTickAll()
+Public Function SKW_PsTickAll()        ' a function, so Word and the menu do not list it as a macro
     Dim i As Long, all As Boolean
     all = (mTicked.Count = mDoc.Sections.Count)
     mTicked.RemoveAll
-    If all Then Exit Sub
+    If all Then Exit Function
     For i = 1 To mDoc.Sections.Count
         mTicked(i) = True
     Next
-End Sub
+End Function
 
 ' ---------------------------------------------------------------------
 ' The boxes and choices
 ' ---------------------------------------------------------------------
-Public Sub SKW_PsFill()
+Public Function SKW_PsFill()        ' a function, so Word and the menu do not list it as a macro
     Dim p As Variant, v As String
     For Each p In Split(BOXES, "|")
         If Not mOwn(p) Then
@@ -117,7 +117,7 @@ Public Sub SKW_PsFill()
             If Len(v) > 0 Then mVal(p) = Split(v, "|")(0) Else mVal(p) = ""
         End If
     Next
-End Sub
+End Function
 
 Public Function SKW_PsBox(ByVal box As String) As String
     SKW_PsBox = mVal(box)
@@ -388,16 +388,16 @@ End Sub
 ' ---------------------------------------------------------------------
 ' Counting and changing
 ' ---------------------------------------------------------------------
-Public Sub SKW_PsCount()
+Public Function SKW_PsCount()        ' a function, so Word and the menu do not list it as a macro
     Dim k As Variant
     mCount = 0
     mSections = mDoc.Sections.Count
-    If Len(SKW_PsWrong()) > 0 Then Exit Sub
+    If Len(SKW_PsWrong()) > 0 Then Exit Function
     For Each k In mTicked.Keys
         SKW_Pulse
         If Lacks(CLng(k)) Then mCount = mCount + 1
     Next
-End Sub
+End Function
 
 Public Function SKW_PsWill() As Long
     SKW_PsWill = mCount
