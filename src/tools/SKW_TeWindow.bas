@@ -28,7 +28,8 @@ Private Const KINDS As String = "doubled=Doubled words|spaces=Extra spaces|space
     "ly_hyphen=Words ending in -ly|compound_mod=Compounds|unit_symbol=Unit symbols|unit_numeral=Numbers before units|unit_space=Numbers touching their unit|data_rate=Data rates|" & _
     "unit_power=Unit powers|keep_together=Words to keep on one line|banned=Banned phrases|" & _
     "xref_broken=Cross-references with no target|xref_error=Cross-references that show an error|xref_stale=Cross-references with an old number|" & _
-    "xref_mismatch=Cross-references to another kind|xref_typed=Cross-references typed by hand"
+    "xref_mismatch=Cross-references to another kind|xref_typed=Cross-references typed by hand|" & _
+    "xref_range_ends=Ranges that cannot be right|xref_range=Ranges not linked|xref_range_word=Wording of ranges"
 
 Private mDoc As Object
 Private mItems As Collection        ' each a Dictionary: rule, hand, st, at, raw, fix, words, tracked, note, src, page, ticked, gone, x (the source's own)

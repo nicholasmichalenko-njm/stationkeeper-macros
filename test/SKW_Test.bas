@@ -5371,6 +5371,106 @@ Bad:
     d.Close SaveChanges:=0
 End Function
 
+' 1.67.0 (RF-2): Reference a Range, and the ranges Copy Review sends. Made-up Kestrel captions, Word's own numbering.
+Public Function TW_Range167(ByVal part As String) As String
+    Dim d As Object, s As String, r As Object, i As Long, was As String, fx As Object, pg As String, v As Variant, k As Long
+    SKW_Quiet = True
+    SKW_ForgetEffort
+    On Error GoTo Bad
+    Set d = Documents.Add(Template:=ThisDocument.FullName)
+    d.TrackRevisions = False
+    d.Activate
+    For Each v In Array("Crew hours", "Antenna sites", "Pass schedule", "Spares")
+        Selection.InsertCaption Label:="Table", Title:=". " & v
+        Selection.EndKey 5
+        Selection.TypeParagraph
+    Next
+    Selection.Style = d.Styles(wdStyleNormal)
+    Selection.TypeText "The hours are in Tables 1 to 4 for the Kestrel crew."
+    Selection.TypeParagraph
+    Selection.TypeText "Read  first."
+    Selection.TypeParagraph
+    Selection.TypeText "Appendix A: Resumes"
+    Selection.Paragraphs(1).Style = d.Styles(wdStyleHeading1)
+    Selection.TypeParagraph
+    Selection.Style = d.Styles(wdStyleNormal)
+    Selection.TypeText "See Appendix A for more."
+    Select Case part
+    Case "tool"
+        d.Range(d.Paragraphs(6).Range.Start + 5, d.Paragraphs(6).Range.Start + 5).Select
+        k = d.Fields.Count
+        s = "open=" & SKW_RgOpen()
+        Load frmSKWRefRange
+        s = s & " ## brand: " & frmSKWRefRange.TestBrand() & " ## first: " & frmSKWRefRange.TestState()
+        frmSKWRefRange.TestPress "last:3"
+        s = s & " ## will: " & frmSKWRefRange.TestPress("first:0")
+        s = s & " ## did: " & frmSKWRefRange.TestPress("insert") & " ## now=" & Line167(d, 6)
+        d.Undo 1
+        s = s & " ## undone=" & Line167(d, 6) & " fields=" & (d.Fields.Count = k)
+        frmSKWRefRange.TestPress "again"
+        frmSKWRefRange.TestPress "list"
+        frmSKWRefRange.TestPress "tick:0"
+        frmSKWRefRange.TestPress "tick:1"
+        frmSKWRefRange.TestPress "tick:3"
+        d.Range(d.Paragraphs(6).Range.Start + 5, d.Paragraphs(6).Range.Start + 5).Select
+        frmSKWRefRange.TestPress "insert"
+        s = s & " ## list=" & Line167(d, 6)
+        d.Range(0, 0).Select
+        Selection.InsertCaption Label:="Table", Title:=". New first"
+        If d.Paragraphs(1).Range.Text Like "*Table 2*" Then d.Range(d.Paragraphs(1).Range.Start, d.Paragraphs(1).Range.Start).InsertParagraphBefore
+        d.Fields.Update
+        d.Fields.Update
+        For i = 1 To d.Paragraphs.Count
+            If d.Paragraphs(i).Range.Text Like "Read *" Then s = s & " ## after a new first table=" & Line167(d, i)
+        Next
+        Unload frmSKWRefRange
+    Case "fix", "half"
+        If part = "half" Then
+            Set r = d.Paragraphs(5).Range
+            r.SetRange r.Start + 24, r.Start + 25              ' the 1 of Tables 1 to 4
+            was = r.Text
+            r.Delete
+            d.Fields.Add d.Range(r.Start, r.Start), -1, "REF Kestrel1 \h", False
+            Set r = d.Paragraphs(1).Range.Fields(1).Result
+            d.Bookmarks.Add "Kestrel1", d.Range(r.Start, r.End)
+            d.Fields.Update
+            s = "took=" & was & " "
+        End If
+        Set fx = SKW_Json("{""key"": ""xref_range|1"", ""do"": ""range"", ""para"": 5, ""context"": ""The hours are in Tables 1 to 4 for the Kestrel crew."", ""shown"": ""Tables 1 to 4"", ""old"": """", " & _
+            """typed"": ""Tables 1 to 4"", ""as"": ""number"", ""target"": null, ""parts"": [{""text"": ""Tables ""}, {""text"": ""1"", ""target"": {""kind"": ""caption"", ""label"": ""Table"", ""number"": ""1"", ""text"": ""Table 1. Crew hours"", ""bookmark"": """"}}, " & _
+            "{""text"": "" through ""}, {""text"": ""4"", ""target"": {""kind"": ""caption"", ""label"": ""Table"", ""number"": ""4"", ""text"": ""Table 4. Spares"", ""bookmark"": """"}}]}")
+        d.Bookmarks.ShowHidden = True
+        d.TrackRevisions = True
+        s = s & "waits=" & CStr(Not (SKW_XrWaits(d, fx) Is Nothing)) & " ## why=[" & SKW_XrOne(d, fx, pg) & "] ## done=" & (SKW_XrWaits(d, fx) Is Nothing)
+        d.TrackRevisions = False
+        d.Revisions.AcceptAll
+        d.Fields.Update
+        s = s & " ## now=" & Line167(d, 5) & " fields=" & d.Paragraphs(5).Range.Fields.Count
+    Case "appendix"
+        Set fx = SKW_Json("{""key"": ""xref_typed|1"", ""do"": ""link"", ""para"": 8, ""context"": ""See Appendix A for more."", ""shown"": ""Appendix A"", ""old"": """", ""typed"": ""Appendix A"", ""as"": ""number"", " & _
+            """target"": {""kind"": ""heading"", ""label"": ""Appendix"", ""number"": ""A"", ""text"": ""Appendix A: Resumes"", ""bookmark"": """"}}")
+        d.Bookmarks.ShowHidden = True
+        d.TrackRevisions = True
+        s = "why=[" & SKW_XrOne(d, fx, pg) & "]"
+        d.TrackRevisions = False
+        d.Revisions.AcceptAll
+        d.Fields.Update
+        s = s & " ## now=" & Line167(d, 8) & " fields=" & d.Paragraphs(8).Range.Fields.Count
+    End Select
+    d.Close SaveChanges:=0
+    TW_Range167 = part & ": " & s
+    Exit Function
+Bad:
+    TW_Range167 = part & ": " & s & " ## ERROR " & Err.Number & " " & Err.Description
+    On Error Resume Next
+    Unload frmSKWRefRange
+    d.Close SaveChanges:=0
+End Function
+
+Private Function Line167(ByVal d As Object, ByVal n As Long) As String
+    Line167 = "[" & Replace(d.Paragraphs(n).Range.Text, vbCr, "") & "]"
+End Function
+
 Private Function Lit165(ByVal d As Object) As String
     Dim w As Object
     For Each w In d.Words

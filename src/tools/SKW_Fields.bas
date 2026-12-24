@@ -449,11 +449,13 @@ End Sub
 ' cross-reference; the ones accepted there are written, when the edited copy is made, to
 ' <effort's folder>\Stationkeeper Data\xref_fixes.json (or a Stationkeeper Data folder beside the draft with no effort):
 '   {"format": 1, "written": "...", "drafts": {"<draft file name>": {"checked": "...", "copy": "<edited copy name>",
-'     "fixes": [{"key", "do": "update" | "relink" | "link", "para", "context", "shown", "old", "typed", "as",
+'     "fixes": [{"key", "do": "update" | "relink" | "link" | "range", "para", "context", "shown", "old", "typed", "as",
 '                "target": {"kind": "caption" | "heading", "label", "number", "text", "bookmark"}}]}}}
 ' update: the field to bookmark old in the paragraph that holds context is updated. relink: that field is pointed at the
 ' target (its bookmark when the document has it, else Word's own cross-reference to the heading or caption). link: the
-' typed words in that paragraph become a cross-reference to the target. as: label_number, number, text or page.
+' typed words in that paragraph become a cross-reference to the target. as: label_number, number, text or page. range (1.67.0,
+' with Stationkeeper 4.345.0): typed, a range or list that may hold fields, becomes "parts": [{"text"} | {"text", "target"}],
+' the words and each number live (SKW_RefRange).
 ' Runs on the draft or its edited copy, with tracked changes on; text that changed since the check is skipped and listed.
 ' =====================================================================
 
@@ -468,6 +470,13 @@ End Function
 
 ' What a fix points to, in words.
 Public Function SKW_XrTarget(ByVal fx As Object) As String
+    Dim p As Object
+    If XrGet(fx, "do") = "range" Then                  ' 1.67.0: a range or list, as it will read
+        For Each p In fx("parts")
+            SKW_XrTarget = SKW_XrTarget & XrGet(p, "text")
+        Next
+        Exit Function
+    End If
     SKW_XrTarget = XrGet(XrObj(fx, "target"), "text")
     If Len(SKW_XrTarget) = 0 Then SKW_XrTarget = "updated"
 End Function
@@ -526,7 +535,7 @@ Private Function XrPara(ByVal d As Object, ByVal fx As Object) As Object
         Next
         If Not best Is Nothing Then Exit For
     Next
-    If Not best Is Nothing Then Set XrPara = best.Paragraphs(1).Range
+    If Not best Is Nothing Then Set XrPara = best.Paragraphs(1).Range Else Set XrPara = SKW_RgParaNear(d, bits(0), para)
 End Function
 
 ' The REF, PAGEREF or NOTEREF field in r that points to bookmark old.
@@ -559,7 +568,10 @@ Private Function XrInsert(ByVal d As Object, ByVal r As Object, ByVal t As Objec
             Case "number": refKind = -4                ' wdNumberFullContext
                 If idx > 0 Then
                     it = Trim$(CStr(items(LBound(items) + idx - 1)))
-                    If Not (it Like "[0-9]*" Or it Like "[A-Z][.)-]*" Or it Like "[A-Z][0-9]*") Then XrInsert = "the heading has no number in Word": Exit Function
+                    If Not (it Like "[0-9]*" Or it Like "[A-Z][.)-]*" Or it Like "[A-Z][0-9]*") Then
+                        it = XrNorm(it)                ' 1.67.0: "Appendix A" counted by Word, or typed in the heading
+                        If Not SKW_RgCounted(Left$(it, Len(it) - Len(want))) Then XrInsert = SKW_RgLinkTyped(d, r, t): Exit Function
+                    End If
                 End If
             Case "page": refKind = 7                   ' wdPageNumber
             Case Else: refKind = -1                    ' wdContentText
@@ -633,6 +645,14 @@ Public Function SKW_XrOne(ByVal d As Object, ByVal fx As Object, ByRef pg As Str
             pg = CStr(r.Information(wdActiveEndPageNumber))
             why = XrInsert(d, r, t, XrGet(fx, "as"))
         End If
+    ElseIf dowhat = "range" Then                       ' 1.67.0 (RF-2)
+        If known Is Nothing Then Set r = SKW_RgFind(pr, XrGet(fx, "typed")) Else Set r = known.Duplicate
+        If r Is Nothing Then
+            why = "the range is not in its sentence any more"
+        Else
+            pg = CStr(r.Information(wdActiveEndPageNumber))
+            why = SKW_RgOne(d, r, fx)
+        End If
     Else
         why = "the app asked for something this version does not know (" & dowhat & ")"
     End If
@@ -667,6 +687,10 @@ Public Function SKW_XrWaits(ByVal d As Object, ByVal fx As Object) As Object
     dowhat = XrGet(fx, "do")
     If dowhat = "link" Then
         Set SKW_XrWaits = XrTyped(pr, fx)
+        Exit Function
+    End If
+    If dowhat = "range" Then
+        Set SKW_XrWaits = SKW_RgFind(pr, XrGet(fx, "typed"))
         Exit Function
     End If
     Set f = XrField(pr, XrGet(fx, "old"))
@@ -757,8 +781,8 @@ Public Function SKW_ApplyCrossReferenceFixes(ByVal mode As String) As String
         Set t = XrObj(fx, "target")
         why = SKW_XrOne(d, fx, pg)
         If Len(why) = 0 Then nDone = nDone + 1 Else nSkip = nSkip + 1: pg = ""
-        rows.Add Array(IIf(dowhat = "update", "Update", IIf(dowhat = "relink", "Point to", "Link")), XrGet(fx, "shown"), _
-            IIf(t Is Nothing, "", XrGet(t, "text")), IIf(Len(why) = 0, "Done", "Skipped: " & why), pg, Left$(XrGet(fx, "context"), 120))
+        rows.Add Array(IIf(dowhat = "update", "Update", IIf(dowhat = "relink", "Point to", IIf(dowhat = "range", "Range", "Link"))), XrGet(fx, "shown"), _
+            IIf(dowhat = "range", SKW_XrTarget(fx), XrGet(t, "text")), IIf(Len(why) = 0, "Done", "Skipped: " & why), pg, Left$(XrGet(fx, "context"), 120))
     Next
     d.TrackRevisions = track
     d.Bookmarks.ShowHidden = showHidden
