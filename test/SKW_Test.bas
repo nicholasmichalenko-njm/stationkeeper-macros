@@ -4694,6 +4694,116 @@ Bad:
     d.Close SaveChanges:=0
 End Function
 
+' ---------------------------------------------------------------------
+' 1.59.0 (TW-1 to TW-3 of claude/stationkeeper-technical-editing-direction.md, "One Technical Edit window in Word"). Run
+' with Effort B linked at revision 14, published with the "tw" rules. Fictional Kestrel text only.
+' ---------------------------------------------------------------------
+Public Function TW_TeWindow159() As String
+    Dim d As Object, d2 As Object, s As String, stage As String, i As Long, dd As String, q As String, st As String, t0 As Single, secs As Long, r As Object
+    SKW_Quiet = True
+    SKW_ForgetEffort
+    SKW_TeForget
+    q = """"
+    On Error GoTo Bad
+    stage = "setup"
+    Set d = Documents.Add(Template:=ThisDocument.FullName)
+    d.TrackRevisions = False
+    d.Content.Text = "The crew said " & q & "ready" & q & " and the the plan holds. We keep 7 crews, power, thermal and data , on 9 kg." & vbCr & _
+        "It was reviewed by the board. The crew's bench is 12" & q & " wide."
+    d.Footnotes.Add d.Paragraphs(2).Range.Words(3), , "The board's own note."
+    d.Content.InsertParagraphAfter
+    Set r = d.Range(d.Content.End - 1, d.Content.End - 1)
+    d.Fields.Add r, wdFieldEmpty, "QUOTE " & q & "Kestrel" & q, False
+    dd = SKW_XsDataDir(d)
+    s = "data=" & (Len(dd) > 0)
+    SKW_WriteUtf8 dd & "\tech_edit_open.json", "{""format"": 1, ""drafts"": {" & SKW_TeQ(d.Name) & ": {""draft"": ""d7"", ""reviewed"": ""2026-12-23 09:10"", ""level"": ""full"", ""copy"": """", ""open"": [" & _
+        "{""rule"": ""passive"", ""title"": ""Passive voice"", ""hit"": ""was reviewed"", ""sentence"": ""It was reviewed by the board."", ""para"": 1, ""fix"": """"}, " & _
+        "{""rule"": ""claims"", ""title"": ""Claims"", ""hit"": ""world-class"", ""sentence"": ""A world-class bench stands here."", ""para"": 1, ""fix"": """"}]}}}"
+    SKW_WriteUtf8 dd & "\tech_edit_word.json", "{""format"": 1, ""drafts"": {""Other.docx"": {""draft"": ""d0"", ""at"": ""2026-12-20T10:00:00"", ""by"": ""A"", ""kinds"": []}}}"
+    stage = "open"
+    st = SKW_TwOpen()
+    Load frmSKWTechEdit
+    frmSKWTechEdit.Reload st
+    s = s & " ## first: " & frmSKWTechEdit.TestState()
+    s = s & " ## brand: " & frmSKWTechEdit.TestBrand()
+    stage = "by hand"
+    SKW_TwShow TwNum("passive#", 1)
+    s = s & " ## hand=" & Selection.Text & " ## gone=" & SKW_TwItems("claims#")
+    stage = "quotes"
+    SKW_TwShow TwNum("quotes", 1)
+    s = s & " ## show=" & Selection.Text
+    frmSKWTechEdit.TestPress "open:" & TwLine("quotes")
+    frmSKWTechEdit.TestPress "tick"
+    s = s & " ## quotes: " & frmSKWTechEdit.TestPress("fix")
+    st = d.Content.Text & d.StoryRanges(wdFootnotesStory).Text
+    s = s & " ## qtext=revs=" & d.Revisions.Count & " curly=" & (Len(st) - Len(Replace(Replace(Replace(st, ChrW(8220), ""), ChrW(8221), ""), ChrW(8217), ""))) & _
+        " inch=" & (InStr(st, "12" & q & " wide") > 0) & " field=" & (InStr(d.Fields(1).Code.Text, q & "Kestrel" & q) > 0)
+    stage = "words"
+    SKW_TwTickKind "doubled"
+    SKW_TwTickKind "space_punct"
+    SKW_TwTickKind "serial_comma"
+    SKW_TwTickKind "numbers_small"
+    s = s & " ## words: status=" & SKW_TwFix()
+    s = s & " ## wtext=revs=" & (d.Revisions.Count > 0) & " comments=" & d.Comments.Count & " track=" & d.TrackRevisions
+    Set d2 = Documents.Add
+    d2.Content.FormattedText = d.Content.FormattedText
+    d2.Revisions.AcceptAll
+    s = s & " text=" & Replace(Replace(d2.Content.Text, vbCr, " / "), Chr$(5), "")
+    d2.Close SaveChanges:=0
+    d.Activate
+    d.Undo 1
+    s = s & " ## undone=" & (d.Revisions.Count = 0 And InStr(d.Content.Text, "the the plan") > 0)
+    stage = "changed"
+    SKW_TwAgain
+    SKW_TwTickKind "doubled"
+    d.Content.InsertBefore "Kestrel. "
+    s = s & " ## changed: " & SKW_TwFix()
+    s = s & " ## file=" & SKW_ReadUtf8(dd & "\tech_edit_word.json")
+    Unload frmSKWTechEdit
+    d.Close SaveChanges:=0
+    stage = "long"
+    Set d = Documents.Add(Template:=ThisDocument.FullName)
+    d.TrackRevisions = False
+    st = ""
+    For i = 1 To 3000
+        st = st & "The Kestrel crew keeps its plan for the bench, the runway and the tower, and " & i & " parts wait on the shelf until the next flight. " & _
+            "Each one was checked by hand" & IIf(i Mod 10 = 0, " and said " & q & "ready" & q, "") & ". The array weighs 12 kg." & vbCr
+    Next
+    d.Content.Text = st
+    t0 = Timer
+    SKW_TwOpen
+    secs = CLng(Timer - t0)
+    If secs < 0 Then secs = secs + 86400
+    s = s & " ## long=" & secs & " s left=" & (UBound(Split(SKW_TwItems("quotes"), vbLf)) + 1)
+    d.Close SaveChanges:=0
+    Kill dd & "\tech_edit_open.json"
+    Kill dd & "\tech_edit_word.json"
+    SKW_TeForget
+    TW_TeWindow159 = s
+    Exit Function
+Bad:
+    TW_TeWindow159 = s & " ## ERROR at " & stage & ": " & Err.Number & " " & Err.Description
+    On Error Resume Next
+    Unload frmSKWTechEdit
+    d.Close SaveChanges:=0
+    Kill dd & "\tech_edit_open.json"
+    Kill dd & "\tech_edit_word.json"
+End Function
+
+' The number of a kind's n-th place, and the kind's line in the window (from 0; By Hand's heading not counted).
+Private Function TwNum(ByVal kind As String, ByVal n As Long) As Long
+    TwNum = CLng(Split(Split(SKW_TwItems(kind), vbLf)(n - 1), "|")(0))
+End Function
+
+Private Function TwLine(ByVal kind As String) As Long
+    Dim v As Variant, i As Long
+    TwLine = -1
+    For Each v In Split(SKW_TwKinds(), vbLf)
+        If Split(v, "|")(0) = kind Then TwLine = i: Exit Function
+        i = i + 1
+    Next
+End Function
+
 ' 1.48.0 (M-XR, app 4.253.0 XR3): Apply Cross-reference Fixes on a fictional Kestrel draft saved in an effort folder with
 ' the app's xref_fixes.json: a broken reference pointed at a heading (Word's own cross-reference, as text), a typed
 ' "Figure 1" linked to its caption, a typed section number skipped (the headings have no number), a gone sentence skipped.
