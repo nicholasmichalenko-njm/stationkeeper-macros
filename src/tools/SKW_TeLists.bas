@@ -21,12 +21,7 @@ Private Const CASE_DEFAULTS As String = "Title case|Title case|Title case|Senten
 Private Const LIST_NOTE As String = "Lists: each item in a vertical list starts with a capital (Chicago 6.142, as Rules keeps it)."
 
 Private Function Rx(ByVal pat As String, Optional ByVal ic As Boolean = False) As Object
-    Dim r As Object
-    Set r = CreateObject("VBScript.RegExp")
-    r.Global = True
-    r.ignoreCase = ic
-    r.Pattern = pat
-    Set Rx = r
+    Set Rx = SKW_TeRx(pat, ic)
 End Function
 
 Private Function Bullet() As Object
@@ -66,20 +61,23 @@ Private Function IsItem(ByVal p As Object) As Boolean
     IsItem = (p.Range.ListFormat.ListType <> 0) Or Bullet().Test(p.Range.Text) Or nm Like "list*"
 End Function
 
-Private Sub AddEdit(ByVal edits As Collection, ByVal at As Long, ByVal raw As String, ByVal fixTo As String, ByVal tracked As Boolean, _
+Private Sub AddEdit(ByVal edits As Collection, ByVal rule As String, ByVal p As Object, ByVal t As String, ByVal i As Long, ByVal raw As String, ByVal fixTo As String, ByVal tracked As Boolean, _
                     ByVal note As String, ByVal words As String)
-    Dim x As Object
+    Dim x As Object, r As Object
+    Set r = p.Range.Duplicate
+    If Not SKW_TeSpan(r, p.Range.Start, t, i, Len(raw)) Then Exit Sub
     Set x = CreateObject("Scripting.Dictionary")
-    x("at") = at: x("raw") = raw: x("fix") = fixTo: x("tracked") = tracked: x("note") = note: x("words") = words
+    x("rule") = rule
+    x("at") = r.Start: x("raw") = raw: x("fix") = fixTo: x("tracked") = tracked: x("note") = note: x("words") = words
     edits.Add x
 End Sub
 
-' The changes for one list: lead is the paragraph before it (Nothing when none), items its paragraphs.
+' The changes for one list (i in AddEdit: the letter's place in t, from 0; t as SKW_TeParaText last read p): lead is the paragraph before it (Nothing when none), items its paragraphs.
 Private Sub ListEdits(ByVal lead As Object, ByVal items As Collection, ByVal way As String, ByVal edits As Collection)
     Dim p As Object, t As String, off As Long, body As String, core As String, anySent As Boolean, want As Boolean
-    Dim m As Object, last As Object, wd As String, st As Long, lt As String, cm As Object
+    Dim m As Object, last As Object, wd As String, lt As String, cm As Object
     For Each p In items
-        t = p.Range.Text
+        t = SKW_TeParaText(p)
         Set m = Bullet().Execute(t)
         off = 0
         If m.Count > 0 Then off = m(0).Length
@@ -91,15 +89,15 @@ Private Sub ListEdits(ByVal lead As Object, ByVal items As Collection, ByVal way
         Case Else: want = anySent
     End Select
     If Not lead Is Nothing And SKW_TeRuleOn("list_lead") Then
-        lt = Trimmed(lead.Range.Text)
+        t = SKW_TeParaText(lead)
+        lt = Trimmed(t)
         If Right$(lt, 1) = "." And UBound(Split(Trim$(lt), " ")) >= 3 And Not lead.Range.Information(wdWithInTable) And _
            lead.OutlineLevel = wdOutlineLevelBodyText Then
-            AddEdit edits, lead.Range.Start + Len(lt) - 1, ".", ":", False, "", Right$(lt, 30) & "  ->  :"
+            AddEdit edits, "list_lead", lead, t, Len(lt) - 1, ".", ":", False, "", Right$(lt, 30) & "  ->  :"
         End If
     End If
     For Each p In items
-        t = p.Range.Text
-        st = p.Range.Start
+        t = SKW_TeParaText(p)
         Set m = Bullet().Execute(t)
         off = 0
         If m.Count > 0 Then off = m(0).Length
@@ -111,7 +109,7 @@ Private Sub ListEdits(ByVal lead As Object, ByVal items As Collection, ByVal way
             If cm.Count > 0 Then
                 wd = cm(0).SubMatches(0)
                 If Not (Len(wd) > 1 And Mid$(wd, 2, 1) Like "[A-Z]") Then
-                    AddEdit edits, st + off + cm(0).Length - Len(wd), Left$(wd, 1), UCase$(Left$(wd, 1)), True, LIST_NOTE, _
+                    AddEdit edits, "list_caps", p, t, off + cm(0).Length - Len(wd), Left$(wd, 1), UCase$(Left$(wd, 1)), True, LIST_NOTE, _
                         wd & "  ->  " & UCase$(Left$(wd, 1)) & Mid$(wd, 2)
                 End If
             End If
@@ -121,9 +119,9 @@ Private Sub ListEdits(ByVal lead As Object, ByVal items As Collection, ByVal way
             If last.Count > 0 Then
                 wd = Rx("(?:[;,]\s*(?:and|or)|[.;,:!?])$").Replace(last(0).Value, "")
                 If want And InStr(".!?", Right$(core, 1)) = 0 Then
-                    AddEdit edits, st + off + last(0).FirstIndex, last(0).Value, wd & ".", False, "", last(0).Value & "  ->  " & wd & "."
+                    AddEdit edits, "list_punct", p, t, off + last(0).FirstIndex, last(0).Value, wd & ".", False, "", last(0).Value & "  ->  " & wd & "."
                 ElseIf Not want And Rx("(?:[;,]\s*(?:and|or)|[.;,])$").Test(core) Then
-                    AddEdit edits, st + off + last(0).FirstIndex, last(0).Value, wd, False, "", last(0).Value & "  ->  " & wd
+                    AddEdit edits, "list_punct", p, t, off + last(0).FirstIndex, last(0).Value, wd, False, "", last(0).Value & "  ->  " & wd
                 End If
             End If
         End If
@@ -138,6 +136,7 @@ Public Function SKW_TeListEdits(ByVal d As Object) As Collection
     If Not (SKW_TeRuleOn("list_punct") Or SKW_TeRuleOn("list_caps") Or SKW_TeRuleOn("list_lead")) Then Exit Function
     way = SKW_TeRuleValue("list_punct", "Period only on sentences")
     Set items = New Collection
+    SKW_TeStart d
     For Each p In d.Paragraphs
         If IsItem(p) Then
             If items.Count = 0 Then Set lead = prev
@@ -331,10 +330,11 @@ End Function
 ' The changes Fix Heading Case makes: one edit for each heading word whose case changes, and one comment per heading.
 Public Function SKW_TeHeadEdits(ByVal d As Object) As Collection
     Dim edits As New Collection, p As Object, lv As Long, t As String, way As String, proper As Object, num As Object
-    Dim a As Long, body As String, want As String, i As Long, note As String, firstAt As Long, defs As Variant, x As Object
+    Dim a As Long, body As String, want As String, i As Long, note As String, firstAt As Long, had As Long, defs As Variant, x As Object, pt As String
     Set SKW_TeHeadEdits = edits
     If Not SKW_TeRuleOn("heading_case") Then Exit Function
     defs = Split(CASE_DEFAULTS, "|")
+    SKW_TeStart d
     Set num = Rx("^\s*(?:(?:[A-Z]\.)?\d+(?:\.\d+)*\.?|[A-Z]\.|[IVXLC]+\.|\(?[a-z0-9]{1,2}\))[ \t" & ChrW(160) & "]+")
     For Each p In d.Paragraphs
         lv = 0
@@ -343,7 +343,8 @@ Public Function SKW_TeHeadEdits(ByVal d As Object) As Collection
         If LCase$(p.Style.NameLocal) Like "title*" Or LCase$(p.Style.NameLocal) Like "subtitle*" Then lv = 0
         On Error GoTo 0
         If lv >= 1 And lv <= 9 Then
-            t = Trimmed(p.Range.Text)
+            pt = SKW_TeParaText(p)
+            t = Trimmed(pt)
             If Len(t) > 0 And UCase$(t) <> t And Rx("[a-z]").Test(t) Then
                 If lv > 4 Then lv = 4
                 way = SKW_TeRuleValue("heading_case_" & lv, CStr(defs(lv - 1)))
@@ -356,22 +357,44 @@ Public Function SKW_TeHeadEdits(ByVal d As Object) As Collection
                     If want <> body Then
                         note = "Headings: Heading " & lv & " in " & LCase$(way) & " (Rules; Chicago 2.65, one case for each heading level" & _
                             IIf(way = "Title case", "; title case by Chicago 8.159 to 8.162).", ").")
-                        firstAt = 0
+                        firstAt = 0: had = edits.Count
                         For i = 1 To Len(body)
                             If Mid$(body, i, 1) <> Mid$(want, i, 1) Then
-                                AddEdit edits, p.Range.Start + a + i - 1, Mid$(body, i, 1), Mid$(want, i, 1), True, "", ""
-                                If firstAt = 0 Then firstAt = edits.Count
+                                AddEdit edits, "heading_case", p, pt, a + i - 1, Mid$(body, i, 1), Mid$(want, i, 1), True, "", ""
+                                If firstAt = 0 And edits.Count > had Then firstAt = edits.Count
                             End If
                         Next
-                        Set x = edits(firstAt)
-                        x("note") = note
-                        x("words") = body & "  ->  " & want
-                        x("head") = (p.Range.Start + a) & "|" & Len(body)
+                        If firstAt > 0 Then
+                            Set x = edits(firstAt)
+                            x("note") = note
+                            x("words") = body & "  ->  " & want
+                            x("head") = SKW_TeAt(p.Range.Start, a) & "|" & Len(body)
+                            x("body") = body: x("want") = want
+                        End If
                     End If
                 End If
             End If
         End If
     Next
+End Function
+
+' One heading's words from body to want at a place, letter by letter as tracked changes, with its comment (1.59.0, the
+' Technical Edit window). False when the words are not there any more.
+Public Function SKW_TeHeadOne(ByVal d As Object, ByVal at As Long, ByVal body As String, ByVal want As String, ByVal note As String) As Boolean
+    Dim r As Object, i As Long
+    Set r = d.Range(at, at + Len(body))
+    If r.Text <> body Then Exit Function
+    d.TrackRevisions = True
+    For i = Len(body) To 1 Step -1
+        If Mid$(body, i, 1) <> Mid$(want, i, 1) Then
+            Set r = d.Range(at + i - 1, at + i)
+            r.Text = Mid$(want, i, 1)
+        End If
+    Next
+    SKW_TeHeadOne = True
+    Set r = d.Range(at, at).Paragraphs(1).Range
+    r.MoveEnd wdCharacter, -1
+    d.Comments.Add r, note
 End Function
 
 Public Function SKW_FixHeadingCase(ByVal ask As Boolean) As String

@@ -77,18 +77,15 @@ Private Sub AddPlace(ByVal grp As String, ByVal kind As String, ByVal sIdx As Lo
     For i = 1 To Len(span)
         c = Mid$(span, i, 1)
         If c = " " Then
-            If mClaimed.Exists(sIdx & "|" & (base + at + i - 1)) Then Exit Sub
-            sp = sp & IIf(Len(sp) > 0, ",", "") & (base + at + i - 1)
+            If mClaimed.Exists(sIdx & "|" & SKW_TeAt(base, at + i - 1)) Then Exit Sub
+            sp = sp & IIf(Len(sp) > 0, ",", "") & SKW_TeAt(base, at + i - 1)
         ElseIf c = "/" And i < Len(span) Then
-            If Mid$(span, i + 1, 1) <> ChrW(8205) Then sl = sl & IIf(Len(sl) > 0, ",", "") & (base + at + i - 1)
+            If Mid$(span, i + 1, 1) <> ChrW(8205) Then sl = sl & IIf(Len(sl) > 0, ",", "") & SKW_TeAt(base, at + i - 1)
         End If
     Next
     If Len(sp) = 0 And Len(sl) = 0 Then Exit Sub
     Set r = mStories(sIdx).Duplicate
-    On Error Resume Next
-    r.SetRange base + at, base + at + n
-    If r.Text <> span Then Exit Sub
-    On Error GoTo 0
+    If Not SKW_TeSpan(r, base, t, at, n) Then Exit Sub
     For Each v In Split(sp, ",")
         If Len(v) > 0 Then mClaimed(sIdx & "|" & v) = 1
     Next
@@ -96,9 +93,10 @@ Private Sub AddPlace(ByVal grp As String, ByVal kind As String, ByVal sIdx As Lo
     x("key") = "k" & (mItems.Count + 1)
     x("grp") = grp: x("kind") = kind
     x("text") = OneLine(span)
+    x("raw") = span: x("st") = r.StoryType          ' 1.59.0: for the Technical Edit window
     x("words") = Around(t, at, n)
     x("sp") = sp: x("sl") = sl
-    x("story") = sIdx: x("at") = base + at
+    x("story") = sIdx: x("at") = r.Start
     x("page") = ""
     x("ticked") = False
     mItems.Add x
@@ -147,7 +145,7 @@ End Function
 ' Reads the body, footnotes and endnotes. Returns a line for the window.
 Public Function SKW_KtScan() As String
     Dim st As Object, p As Object, t As String, sIdx As Long, docs As Collection, acrs As Collection, terms As Collection, u As String
-    Dim v As Variant, uu As String
+    Dim v As Variant, uu As String, base As Long
     If Documents.Count = 0 Then SKW_KtScan = "Open a document first.": Exit Function
     Set mDoc = ActiveDocument
     Set mItems = New Collection
@@ -162,23 +160,25 @@ Public Function SKW_KtScan() As String
         u = u & IIf(Len(u) > 0, "|", "") & Esc(uu)
     Next
     Application.ScreenUpdating = False
+    SKW_TeStart mDoc
     For Each st In SKW_Stories(mDoc)
         If st.StoryType = wdMainTextStory Or st.StoryType = wdFootnotesStory Or st.StoryType = wdEndnotesStory Then
             mStories.Add st
             sIdx = mStories.Count
             For Each p In st.Paragraphs
-                t = p.Range.Text
+                t = SKW_TeParaText(p)
                 If InStr(t, " ") > 0 Or InStr(t, "/") > 0 Then
                     If Not IsToc(p) Then
+                        base = p.Range.Start
                         ' The effort's own words first, so a document name keeps its numbers in one place.
-                        ByList "doc", "Document name", docs, sIdx, p.Range.Start, t
-                        ByList "acr", "Acronym", acrs, sIdx, p.Range.Start, t
-                        ByList "list", "Keep together", terms, sIdx, p.Range.Start, t
-                        ByPattern "part", "Numbered part", "\b(Section|Volume|Vol\.|Figure|Table|Attachment|Appendix|Exhibit|Chapter) (?:[0-9](?:[\w.\-]*\w)?|[A-Z](?:[.\-][\w.\-]*\w)?\b|[IVX]+\b)", sIdx, p.Range.Start, t
-                        ByPattern "unit", "Number and unit", "\d(?:[\d,.]*\d)? (?:" & u & ")(?=$|[^A-Za-z0-9])", sIdx, p.Range.Start, t
-                        ByPattern "init", "Initials", "\b[A-Z]\.(?: [A-Z]\.)+", sIdx, p.Range.Start, t
-                        ByPattern "enum", "Enumerator", "\((?:[a-z]|[0-9]{1,2}|[ivx]{1,4})\) [^\s.,;:]+", sIdx, p.Range.Start, t
-                        ByPattern "ell", "Ellipsis", "\. \. \.", sIdx, p.Range.Start, t
+                        ByList "doc", "Document name", docs, sIdx, base, t
+                        ByList "acr", "Acronym", acrs, sIdx, base, t
+                        ByList "list", "Keep together", terms, sIdx, base, t
+                        ByPattern "part", "Numbered part", "\b(Section|Volume|Vol\.|Figure|Table|Attachment|Appendix|Exhibit|Chapter) (?:[0-9](?:[\w.\-]*\w)?|[A-Z](?:[.\-][\w.\-]*\w)?\b|[IVX]+\b)", sIdx, base, t
+                        ByPattern "unit", "Number and unit", "\d(?:[\d,.]*\d)? (?:" & u & ")(?=$|[^A-Za-z0-9])", sIdx, base, t
+                        ByPattern "init", "Initials", "\b[A-Z]\.(?: [A-Z]\.)+", sIdx, base, t
+                        ByPattern "enum", "Enumerator", "\((?:[a-z]|[0-9]{1,2}|[ivx]{1,4})\) [^\s.,;:]+", sIdx, base, t
+                        ByPattern "ell", "Ellipsis", "\. \. \.", sIdx, base, t
                     End If
                 End If
             Next
@@ -186,6 +186,28 @@ Public Function SKW_KtScan() As String
     Next
     Application.ScreenUpdating = True
     SKW_KtScan = mItems.Count & " place(s) a line could break where it should not."
+End Function
+
+' Every place the last scan found (1.59.0), for the Technical Edit window.
+Public Function SKW_KtAll() As Collection
+    If mItems Is Nothing Then Set mItems = New Collection
+    Set SKW_KtAll = mItems
+End Function
+
+' One space (kind "s") or slash ("l") at a place of a story kept with what follows it. False when it is not there any more.
+Public Function SKW_KtHold(ByVal story As Object, ByVal at As Long, ByVal kind As String) As Boolean
+    Dim r As Object
+    Set r = story.Duplicate
+    r.SetRange at, at + 1
+    If kind = "s" Then
+        If r.Text <> " " Then Exit Function
+        r.Text = ChrW(160)
+    Else
+        If r.Text <> "/" Then Exit Function
+        r.Collapse wdCollapseEnd
+        r.InsertAfter ChrW(8205)
+    End If
+    SKW_KtHold = True
 End Function
 
 Private Function GroupCount(ByVal grp As String) As Long
@@ -316,7 +338,7 @@ End Function
 
 Public Function SKW_KtJoin() As String
     Dim before As String, keep As Object, x As Object, edits As Collection, e As Variant, p As Variant, msg As String, track As Boolean
-    Dim arr() As String, i As Long, r As Object, nSp As Long, nSl As Long, nPl As Long, per As Object, g As Variant, done As String
+    Dim arr() As String, i As Long, nSp As Long, nSl As Long, nPl As Long, per As Object, g As Variant, done As String
     If mItems Is Nothing Or mDoc Is Nothing Then SKW_KtJoin = "Nothing is listed yet.": Exit Function
     If SKW_KtTickedCount() = 0 Then SKW_KtJoin = "Tick what to join first.": Exit Function
     On Error Resume Next
@@ -367,17 +389,8 @@ Public Function SKW_KtJoin() As String
     On Error GoTo Fail
     mDoc.TrackRevisions = False
     For i = 1 To UBound(arr)
-        Set r = mStories(CLng(Left$(arr(i), 3))).Duplicate
-        If Right$(arr(i), 1) = "s" Then
-            r.SetRange CLng(Mid$(arr(i), 4, 10)), CLng(Mid$(arr(i), 4, 10)) + 1
-            If r.Text = " " Then r.Text = ChrW(160): nSp = nSp + 1
-        Else
-            r.SetRange CLng(Mid$(arr(i), 4, 10)), CLng(Mid$(arr(i), 4, 10)) + 1
-            If r.Text = "/" Then
-                r.Collapse wdCollapseEnd
-                r.InsertAfter ChrW(8205)
-                nSl = nSl + 1
-            End If
+        If SKW_KtHold(mStories(CLng(Left$(arr(i), 3))), CLng(Mid$(arr(i), 4, 10)), Right$(arr(i), 1)) Then
+            If Right$(arr(i), 1) = "s" Then nSp = nSp + 1 Else nSl = nSl + 1
         End If
     Next
     mDoc.TrackRevisions = track

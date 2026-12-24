@@ -32,12 +32,13 @@ Private mMissed As Long           ' places Word could not point to, since SKW_Te
 ' ---------------------------------------------------------------------
 ' Reading
 ' ---------------------------------------------------------------------
+' \s is any space, the non-breaking one too, as in the app (VBScript's own leaves it out). Never write \s inside [ ] here.
 Public Function SKW_TeRx(ByVal pat As String, Optional ByVal ic As Boolean = False) As Object
     Dim r As Object
     Set r = CreateObject("VBScript.RegExp")
     r.Global = True
     r.ignoreCase = ic
-    r.Pattern = pat
+    r.Pattern = Replace(pat, "\s", "[\s" & ChrW(160) & "]")
     Set SKW_TeRx = r
 End Function
 

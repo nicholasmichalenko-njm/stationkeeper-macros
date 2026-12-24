@@ -441,6 +441,16 @@ Public Sub ApplyCrossReferenceFixes()
     SKW_Show SKW_ApplyCrossReferenceFixes("")
 End Sub
 
+Public Function SKW_XrGet(ByVal o As Object, ByVal k As String) As String
+    SKW_XrGet = XrGet(o, k)
+End Function
+
+' What a fix points to, in words.
+Public Function SKW_XrTarget(ByVal fx As Object) As String
+    SKW_XrTarget = XrGet(XrObj(fx, "target"), "text")
+    If Len(SKW_XrTarget) = 0 Then SKW_XrTarget = "updated"
+End Function
+
 Private Function XrGet(ByVal o As Object, ByVal k As String) As String
     If o Is Nothing Then Exit Function
     If TypeName(o) <> "Dictionary" Then Exit Function
@@ -566,12 +576,112 @@ Private Function XrDraft(ByVal drafts As Object, ByVal nm As String, ByRef which
     If drafts.Count = 1 Then which = CStr(drafts.Keys()(0)): Set XrDraft = drafts(which)
 End Function
 
+' One accepted fix made in the document (tracked changes and hidden bookmarks are on). Returns "" or why it was skipped; pg: its page.
+' known: the place, when SKW_XrWaits found it before other changes to its sentence.
+Public Function SKW_XrOne(ByVal d As Object, ByVal fx As Object, ByRef pg As String, Optional ByVal known As Object = Nothing) As String
+    Dim pr As Object, f As Object, r As Object, t As Object, dowhat As String, old As String, bm As String, code As String, why As String
+    dowhat = XrGet(fx, "do"): old = XrGet(fx, "old")
+    Set t = XrObj(fx, "target")
+    If known Is Nothing Then Set pr = XrPara(d, fx) Else Set pr = known.Paragraphs(1).Range
+    If pr Is Nothing Then
+        why = "its sentence is not in this document any more"
+    ElseIf dowhat = "update" Or dowhat = "relink" Then
+        Set f = XrField(pr, old)
+        If f Is Nothing Then
+            why = "the cross-reference is not in its sentence any more"
+        ElseIf dowhat = "update" Then
+            f.Update
+            If InStr(1, f.Result.Text, "Error!", vbTextCompare) > 0 Then why = "Word still shows an error after the update"
+        Else
+            bm = XrGet(t, "bookmark")
+            If Len(bm) > 0 And d.Bookmarks.Exists(bm) Then
+                code = f.Code.Text
+                f.Code.Text = Replace(code, old, bm, 1, 1, vbTextCompare)
+                f.Update
+            Else
+                Set r = d.Range(f.Code.Start - 1, f.Result.End + 1)
+                why = XrInsert(d, r, t, XrGet(fx, "as"))
+            End If
+        End If
+        If Len(why) = 0 Then pg = CStr(pr.Information(wdActiveEndPageNumber))
+    ElseIf dowhat = "link" Then
+        If known Is Nothing Then Set r = XrTyped(pr, fx) Else Set r = known.Duplicate
+        If r Is Nothing Then
+            why = "the typed words are not in its sentence any more"
+        Else
+            pg = CStr(r.Information(wdActiveEndPageNumber))
+            why = XrInsert(d, r, t, XrGet(fx, "as"))
+        End If
+    Else
+        why = "the app asked for something this version does not know (" & dowhat & ")"
+    End If
+    SKW_XrOne = why
+End Function
+
+' The typed reference a fix links, not yet a cross-reference, in pr.
+Private Function XrTyped(ByVal pr As Object, ByVal fx As Object) As Object
+    Dim h As Object
+    For Each h In SKW_TextRanges(pr, SKW_FuFindText(XrGet(fx, "typed")), False, True, False, 20)
+        If h.Fields.Count = 0 And Not XrDeleted(h) Then Set XrTyped = h: Exit Function
+    Next
+End Function
+
+' True when a tracked deletion holds all of r: the change was made, and waits to be accepted.
+Private Function XrDeleted(ByVal r As Object) As Boolean
+    Dim x As Object
+    On Error Resume Next
+    For Each x In r.Revisions
+        If x.Type = wdRevisionDelete Then
+            If x.Range.Start <= r.Start And x.Range.End >= r.End Then XrDeleted = True: Exit Function
+        End If
+    Next
+End Function
+
+' Where a fix still waits to be made (1.59.0, the Technical Edit window), or Nothing: made already, or its words are gone.
+Public Function SKW_XrWaits(ByVal d As Object, ByVal fx As Object) As Object
+    Dim pr As Object, f As Object, dowhat As String, now1 As String
+    On Error GoTo Done
+    Set pr = XrPara(d, fx)
+    If pr Is Nothing Then Exit Function
+    dowhat = XrGet(fx, "do")
+    If dowhat = "link" Then
+        Set SKW_XrWaits = XrTyped(pr, fx)
+        Exit Function
+    End If
+    Set f = XrField(pr, XrGet(fx, "old"))
+    If f Is Nothing Then Exit Function
+    If XrDeleted(f.Result) Then Exit Function
+    If dowhat = "update" Then
+        now1 = XrNorm(f.Result.Text)
+        If now1 <> XrNorm(XrGet(fx, "shown")) And InStr(1, now1, "error!", vbTextCompare) = 0 Then Exit Function
+    End If
+    Set SKW_XrWaits = f.Result.Duplicate
+Done:
+End Function
+
+' The fixes the app's Copy Review accepted for this document (1.59.0), an empty list when there are none to read.
+Public Function SKW_XrFixes(ByVal d As Object) As Collection
+    Dim p As String, data As Object, drafts As Object, entry As Object, which As String, c As Collection
+    Set c = New Collection
+    Set SKW_XrFixes = c
+    p = SKW_XrFile(d)
+    If Len(p) = 0 Then Exit Function
+    On Error GoTo Done
+    Set data = SKW_Json(SKW_ReadUtf8(p))
+    If XrGet(data, "format") <> "1" Then Exit Function
+    Set drafts = XrObj(data, "drafts")
+    If drafts Is Nothing Then Exit Function
+    Set entry = XrDraft(drafts, d.Name, which)
+    If entry Is Nothing Then Exit Function
+    If TypeName(entry("fixes")) = "Collection" Then Set SKW_XrFixes = entry("fixes")
+Done:
+End Function
+
 ' mode: "" asks first; "all" applies with no question (tests). Returns the summary, or "NO|why" with nothing to apply.
 Public Function SKW_ApplyCrossReferenceFixes(ByVal mode As String) As String
     Dim d As Object, p As String, data As Object, drafts As Object, entry As Object, which As String, fixes As Collection
-    Dim fx As Object, pr As Object, f As Object, r As Object, t As Object, rows As New Collection, why As String, msg As String
-    Dim nDone As Long, nSkip As Long, track As Boolean, showHidden As Boolean, dowhat As String, old As String, bm As String
-    Dim hits As Collection, h As Object, pg As String, code As String
+    Dim fx As Object, t As Object, rows As New Collection, why As String, msg As String
+    Dim nDone As Long, nSkip As Long, track As Boolean, showHidden As Boolean, dowhat As String, pg As String
     Set SKW_LastReport = Nothing
     If Documents.Count = 0 Then SKW_ApplyCrossReferenceFixes = "Open a document first.": Exit Function
     Set d = ActiveDocument
@@ -621,46 +731,10 @@ Public Function SKW_ApplyCrossReferenceFixes(ByVal mode As String) As String
     SKW_Steps fixes.Count, "Cross-reference"
     For Each fx In fixes
         SKW_Step
-        why = "": pg = ""
-        dowhat = XrGet(fx, "do"): old = XrGet(fx, "old")
+        pg = ""
+        dowhat = XrGet(fx, "do")
         Set t = XrObj(fx, "target")
-        Set pr = XrPara(d, fx)
-        If pr Is Nothing Then
-            why = "its sentence is not in this document any more"
-        ElseIf dowhat = "update" Or dowhat = "relink" Then
-            Set f = XrField(pr, old)
-            If f Is Nothing Then
-                why = "the cross-reference is not in its sentence any more"
-            ElseIf dowhat = "update" Then
-                f.Update
-                If InStr(1, f.Result.Text, "Error!", vbTextCompare) > 0 Then why = "Word still shows an error after the update"
-            Else
-                bm = XrGet(t, "bookmark")
-                If Len(bm) > 0 And d.Bookmarks.Exists(bm) Then
-                    code = f.Code.Text
-                    f.Code.Text = Replace(code, old, bm, 1, 1, vbTextCompare)
-                    f.Update
-                Else
-                    Set r = d.Range(f.Code.Start - 1, f.Result.End + 1)
-                    why = XrInsert(d, r, t, XrGet(fx, "as"))
-                End If
-            End If
-            If Len(why) = 0 Then pg = CStr(pr.Information(wdActiveEndPageNumber))
-        ElseIf dowhat = "link" Then
-            Set r = Nothing
-            Set hits = SKW_TextRanges(pr, SKW_FuFindText(XrGet(fx, "typed")), False, True, False, 20)
-            For Each h In hits
-                If h.Fields.Count = 0 Then Set r = h: Exit For
-            Next
-            If r Is Nothing Then
-                why = "the typed words are not in its sentence any more"
-            Else
-                pg = CStr(r.Information(wdActiveEndPageNumber))
-                why = XrInsert(d, r, t, XrGet(fx, "as"))
-            End If
-        Else
-            why = "the app asked for something this version does not know (" & dowhat & ")"
-        End If
+        why = SKW_XrOne(d, fx, pg)
         If Len(why) = 0 Then nDone = nDone + 1 Else nSkip = nSkip + 1: pg = ""
         rows.Add Array(IIf(dowhat = "update", "Update", IIf(dowhat = "relink", "Point to", "Link")), XrGet(fx, "shown"), _
             IIf(t Is Nothing, "", XrGet(t, "text")), IIf(Len(why) = 0, "Done", "Skipped: " & why), pg, Left$(XrGet(fx, "context"), 120))

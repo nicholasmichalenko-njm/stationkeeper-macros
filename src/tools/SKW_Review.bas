@@ -69,9 +69,28 @@ Private Function Val2(ByVal d As Object, ByVal k As String) As String
     If d.Exists(k) Then Val2 = d(k)
 End Function
 
+' The places of one banned phrase in scope, those in a tracked change left out (1.59.0: the Technical Edit window reads them too).
+Public Function SKW_BpHits(ByVal scope As Object, ByVal ru As Object) As Collection
+    Dim c As New Collection, r As Object, whole As Boolean
+    whole = SKW_IsYes(Val2(ru, "whole word"))
+    ' Word matches whole words only for a single word.
+    If InStr(ru("phrase"), " ") > 0 Or InStr(ru("phrase"), "/") > 0 Then whole = False
+    For Each r In SKW_TextRanges(scope, ru("phrase"), whole, SKW_IsYes(Val2(ru, "match case")))
+        If r.Revisions.Count = 0 Then c.Add r
+    Next
+    Set SKW_BpHits = c
+End Function
+
+' What a banned phrase becomes ("" when a person must reword it), and the rule's comment.
+Public Sub SKW_BpWords(ByVal ru As Object, ByVal orig As String, ByRef repl As String, ByRef note As String)
+    repl = Val2(ru, "replacement")
+    note = "Rule " & Val2(ru, "rule id") & IIf(Len(Val2(ru, "reason")) > 0, ": " & Val2(ru, "reason"), "") & "."
+    If Len(repl) > 0 And (Left$(orig, 1) Like "[A-Z]") Then repl = UCase$(Left$(repl, 1)) & Mid$(repl, 2)
+End Sub
+
 Public Function SKW_BannedPhrasesReview() As String
     Dim d As Object, msg As String, scope As Object, rules As Collection, ru As Object, hits As Collection, r As Object
-    Dim track As Boolean, repl As String, orig As String, note As String, nChanged As Long, nFlagged As Long, whole As Boolean
+    Dim track As Boolean, repl As String, orig As String, note As String, nChanged As Long, nFlagged As Long
     Dim where As String
     Set SKW_LastReport = Nothing
     msg = SKW_Begin("Banned phrases", True)
@@ -89,24 +108,17 @@ Public Function SKW_BannedPhrasesReview() As String
     On Error GoTo Fail
     d.TrackRevisions = True
     For Each ru In rules
-        whole = SKW_IsYes(Val2(ru, "whole word"))
-        ' Word matches whole words only for a single word.
-        If InStr(ru("phrase"), " ") > 0 Or InStr(ru("phrase"), "/") > 0 Then whole = False
-        Set hits = SKW_TextRanges(scope, ru("phrase"), whole, SKW_IsYes(Val2(ru, "match case")))
+        Set hits = SKW_BpHits(scope, ru)
         For Each r In hits
-            If r.Revisions.Count = 0 Then
-                orig = r.Text
-                repl = Val2(ru, "replacement")
-                note = "Rule " & Val2(ru, "rule id") & IIf(Len(Val2(ru, "reason")) > 0, ": " & Val2(ru, "reason"), "") & "."
-                If Len(repl) > 0 Then
-                    If Left$(orig, 1) Like "[A-Z]" Then repl = UCase$(Left$(repl, 1)) & Mid$(repl, 2)
-                    r.Text = repl
-                    d.Comments.Add r, note & " Was: " & orig
-                    nChanged = nChanged + 1
-                Else
-                    d.Comments.Add r, note & " Reword """ & orig & """."
-                    nFlagged = nFlagged + 1
-                End If
+            orig = r.Text
+            SKW_BpWords ru, orig, repl, note
+            If Len(repl) > 0 Then
+                r.Text = repl
+                d.Comments.Add r, note & " Was: " & orig
+                nChanged = nChanged + 1
+            Else
+                d.Comments.Add r, note & " Reword """ & orig & """."
+                nFlagged = nFlagged + 1
             End If
         Next
     Next
