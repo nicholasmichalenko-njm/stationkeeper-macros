@@ -32,6 +32,7 @@ Public Const SKW_ADMIN_TOOLS As String = "|SKW_Capture.CaptureStyles|SKW_Capture
 Public SKW_ProgressForce As Boolean       ' tests: show the window at once and even when quiet
 
 Private mUndo As Boolean
+Private mMarked As Boolean               ' the open Undo step holds something (SKW_UndoMark)
 Private mScreen As Boolean
 Private mStd As Object
 Private mStdPath As String
@@ -101,6 +102,24 @@ Public Function SKW_Begin(ByVal title As String, ByVal changes As Boolean) As St
         Err.Clear
     End If
 End Function
+
+' 1.65.0: for a tool that puts a stopped change back with Undo. A bookmark put in and taken out again makes sure the tool's
+' Undo step holds something, so SKW_PutBack never undoes the person's own last edit. Call SKW_UndoMark after SKW_Begin,
+' before the first change and before the tool's own On Error; call SKW_PutBack after SKW_Finish.
+Public Sub SKW_UndoMark(ByVal d As Object)
+    mMarked = False
+    If Not mUndo Then Exit Sub
+    On Error Resume Next
+    d.Bookmarks.Add "SKW_UndoMark", d.Range(0, 0)
+    mMarked = (Err.Number = 0)
+    d.Bookmarks("SKW_UndoMark").Delete
+End Sub
+
+Public Sub SKW_PutBack(ByVal d As Object)
+    On Error Resume Next
+    If mMarked Then d.Undo 1
+    mMarked = False
+End Sub
 
 Public Sub SKW_Finish()
     On Error Resume Next

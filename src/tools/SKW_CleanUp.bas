@@ -672,6 +672,7 @@ Public Function SKW_CuClean() As String
     track = mDoc.TrackRevisions
     Set view = mDoc.ActiveWindow.View
     hid = view.ShowHiddenText
+    SKW_UndoMark mDoc
     On Error GoTo Fail
     view.ShowHiddenText = True
     mDoc.TrackRevisions = False
@@ -714,7 +715,7 @@ PutBack:
         DropCopy orig, target
         SKW_CuClean = "Word stopped (" & msg & "), so the copy was thrown away. Your document is not changed."
     Else
-        mDoc.Undo 1
+        SKW_PutBack mDoc
         SKW_CuClean = "Word stopped (" & msg & "), so everything was put back. Try it in a copy, or one kind at a time."
     End If
     Scan

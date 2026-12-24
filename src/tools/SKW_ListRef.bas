@@ -104,6 +104,7 @@ Public Function SKW_LnRestart(ByVal where As String) As String
     bad = SKW_Begin("Restart List Numbering", True)
     If Len(bad) > 0 Then SKW_LnRestart = bad: Exit Function
     track = mDoc.TrackRevisions
+    SKW_UndoMark mDoc
     On Error GoTo Fail
     mDoc.TrackRevisions = False
     ' ---- Word can set a list's indents back when it starts again: the ones there now are kept
@@ -150,7 +151,7 @@ PutBack:
     On Error Resume Next
     mDoc.TrackRevisions = track
     SKW_Finish
-    mDoc.Undo 1
+    SKW_PutBack mDoc
     SKW_LnRestart = "Word stopped (" & bad & "), so everything was put back."
 End Function
 
@@ -165,6 +166,7 @@ Public Function SKW_LnInsert(ByVal look As Long, ByVal again As Boolean) As Stri
     Set r = mDoc.ActiveWindow.Selection.Range
     bad = SKW_Begin("Insert a list number", True)
     If Len(bad) > 0 Then SKW_LnInsert = bad: Exit Function
+    SKW_UndoMark mDoc
     On Error GoTo Fail
     r.Collapse wdCollapseStart
     Set f = mDoc.Fields.Add(r, wdFieldEmpty, "LISTNUM NumberDefault \l " & look & IIf(again, " \s 1", ""), False)
@@ -210,6 +212,7 @@ Public Function SKW_NumberOnly(ByVal where As String, ByVal doIt As Boolean) As 
     If Len(bad) > 0 Then SKW_NumberOnly = bad: Exit Function
     track = d.TrackRevisions
     was = d.Bookmarks.ShowHidden
+    If doIt Then SKW_UndoMark d
     On Error GoTo Fail
     d.Bookmarks.ShowHidden = True
     If where = "selection" Then
@@ -282,7 +285,7 @@ PutBack:
     d.Bookmarks.ShowHidden = was
     If doIt Then d.TrackRevisions = track
     SKW_Finish
-    If doIt Then d.Undo 1
+    If doIt Then SKW_PutBack d
     SKW_NumberOnly = "Word stopped (" & bad & ")" & IIf(doIt, ", so everything was put back.", ".")
 End Function
 

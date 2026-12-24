@@ -463,6 +463,7 @@ Public Function SKW_PsChange() As String
     msg = SKW_Begin("Page Setup", True)
     If Len(msg) > 0 Then SKW_PsChange = msg: Exit Function
     track = mDoc.TrackRevisions
+    SKW_UndoMark mDoc
     On Error GoTo Fail
     mDoc.TrackRevisions = False
     For i = 1 To mDoc.Sections.Count
@@ -496,7 +497,7 @@ Private Function PutItBack(ByVal why As String, ByVal track As Boolean) As Strin
     On Error Resume Next
     mDoc.TrackRevisions = track
     SKW_Finish
-    mDoc.Undo 1
+    SKW_PutBack mDoc
     PutItBack = "Word stopped (" & why & "), so the change was put back."
 End Function
 
@@ -534,6 +535,7 @@ Public Function SKW_PsLandscape() As String
     msg = SKW_Begin("Landscape Here", True)
     If Len(msg) > 0 Then SKW_PsLandscape = msg: Exit Function
     track = mDoc.TrackRevisions
+    SKW_UndoMark mDoc
     On Error GoTo Fail
     mDoc.TrackRevisions = False
     ' The break after goes in first, so the place of the one before does not move.

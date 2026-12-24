@@ -592,6 +592,7 @@ Public Function SKW_FsChange() As String
     msg = SKW_Begin("Change Fonts and Spacing", True)
     If Len(msg) > 0 Then SKW_FsChange = msg: Exit Function
     track = mDoc.TrackRevisions
+    SKW_UndoMark mDoc
     On Error GoTo Fail
     mDoc.TrackRevisions = False
     Select Case mWhat
@@ -630,7 +631,7 @@ PutBack:
     On Error Resume Next
     mDoc.TrackRevisions = track
     SKW_Finish
-    mDoc.Undo 1
+    SKW_PutBack mDoc
     ReadRows
     SKW_FsCount
     SKW_FsChange = "Word stopped (" & msg & "), so the change was put back." & IIf(SKW_FsWill() <> before, " Check the document: press Ctrl+Z if anything is still changed.", "")

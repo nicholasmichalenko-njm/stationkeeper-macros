@@ -387,6 +387,7 @@ Public Function SKW_FmMark(ByVal color As Long, ByVal colorName As String) As St
     msg = SKW_Begin("Highlight", True)
     If Len(msg) > 0 Then SKW_FmMark = msg: Exit Function
     track = mDoc.TrackRevisions
+    SKW_UndoMark mDoc
     On Error GoTo Fail
     mDoc.TrackRevisions = False
     For Each x In mFound
@@ -413,7 +414,7 @@ Private Function PutItBack(ByVal why As String, ByVal track As Boolean) As Strin
     On Error Resume Next
     mDoc.TrackRevisions = track
     SKW_Finish
-    mDoc.Undo 1
+    SKW_PutBack mDoc
     PutItBack = "Word stopped (" & why & "), so nothing is changed. Is the document protected?"
 End Function
 
@@ -438,6 +439,7 @@ Public Function SKW_FmSelect() As String
         msg = SKW_Begin("Select", True)
         If Len(msg) > 0 Then SKW_FmSelect = msg: Exit Function
         track = mDoc.TrackRevisions
+    SKW_UndoMark mDoc
         On Error GoTo Fail
         For Each x In mFound
             If x("r").StoryType = wdMainTextStory Then
@@ -521,6 +523,7 @@ Public Function SKW_FmClear(ByVal color As Long, ByVal colorName As String) As S
     msg = SKW_Begin("Clear Highlighting", True)
     If Len(msg) > 0 Then SKW_FmClear = msg: Exit Function
     track = mDoc.TrackRevisions
+    SKW_UndoMark mDoc
     On Error GoTo Fail
     mDoc.TrackRevisions = False
     For Each r In c
