@@ -703,6 +703,9 @@ Private Function WmTools() As String
     s = s & "," & T("SKW_RefRange.ReferenceRange", "Reference a Range", "Fields", _
         "Writes a reference to several tables, figures or exhibits at the cursor: the first through the last, such as Tables 2-1 through 2-6, or a list, such as Tables 2-1, 2-3, and 2-4. Every number is live and follows its caption. The joining word is the one set on Rules.", _
         "cross-reference, range, tables, figures, exhibits, through, list, several, live numbers, fields", "Fields", "At the cursor", "Yes; one Undo takes it out")
+    s = s & "," & T("SKW_FieldNeed.InsertField", "Insert a Field", "Fields", _
+        "Puts in a field you pick by what it does: a page number with its total, the heading a page is in, a caption number by chapter, a reference with its page. It asks one or two questions, shows an example and writes the code. The list is the effort's, from Stationkeeper.", _
+        "field, field code, page number, page of, header, footer, styleref, seq, caption, chapter, table of figures, reference, date saved", "Fields", "At the cursor", "Yes; one Undo takes it out")
     s = s & "," & T("SKP_Layouts.DeckLayouts", "Deck Layouts", "PowerPoint", _
         "Lists every slide layout of the open deck with its master and how many slides use it. Give a layout to all slides, the slides on another layout or slides by number, and take out layouts no slide uses. The open deck is not changed.", _
         "powerpoint, deck, layouts, masters, unused, count, slides, apply layout", "Whole document", "Whole document", "No, a fix goes to a copy")

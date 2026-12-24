@@ -142,8 +142,9 @@ Private Function WriteParts(ByVal d As Object, ByVal r As Object, ByVal parts As
         If Len(parts(i)(1)) = 0 Then
             x.InsertAfter parts(i)(0)
         Else
-            Set f = d.Fields.Add(x, wdFieldEmpty, parts(i)(1), False)
-            If InStr(1, f.Result.Text, "Error!", vbTextCompare) > 0 Or Len(f.Result.Text) = 0 Then WriteParts = "Word shows no number for it": Exit For
+            Set f = OneField(x, parts(i)(1))
+            If InStr(1, f.Result.Text, "Error!", vbTextCompare) > 0 Or Len(f.Result.Text) = 0 Or Left$(f.Result.Text, 1) = "!" Then WriteParts = "Word has nothing to show for it": Exit For
+            If f.Type = wdFieldStyleRef And f.Result.Text = "0" Then WriteParts = "the heading has no number in this document": Exit For
         End If
     Next
     If Len(WriteParts) = 0 And r.Start < at Then
@@ -162,6 +163,21 @@ TakeOut:
 Fail:
     WriteParts = "Word could not write it (" & Err.Description & ")"
     Resume TakeOut
+End Function
+
+' A field at x. A code that ends in a field of its own, such as = 4 + { SEQ Requirement }, gets that one put inside it.
+Private Function OneField(ByVal x As Object, ByVal code As String) As Object
+    Dim f As Object, r As Object, i As Long
+    i = InStr(code, "{")
+    If i = 0 Then Set OneField = x.Fields.Add(x, wdFieldEmpty, code, False): Exit Function
+    Set f = x.Fields.Add(x, wdFieldEmpty, Trim$(Left$(code, i - 1)), False)
+    f.ShowCodes = True
+    Set r = f.Code
+    r.Collapse wdCollapseEnd
+    r.Fields.Add r, wdFieldEmpty, Trim$(Replace(Mid$(code, i + 1), "}", "")), False
+    f.ShowCodes = False
+    f.Update
+    Set OneField = f
 End Function
 
 Private Function StoryEnd(ByVal r As Object) As Long
@@ -193,11 +209,16 @@ End Function
 ' The window's functions
 ' ---------------------------------------------------------------------
 Public Function SKW_RgOpen() As String
-    Dim c As Object
-    If Documents.Count = 0 Then SKW_RgOpen = "Open a document first.": Exit Function
+    SKW_RgOpen = SKW_RgDoc()
+    If Len(SKW_RgOpen) > 0 Then Exit Function
     Set mDoc = ActiveDocument
-    If mDoc.ProtectionType <> wdNoProtection Then SKW_RgOpen = "This document is protected, so nothing can be put in. Take the protection off (Review, Restrict Editing) and try again.": Exit Function
     SKW_RgOpen = ReadCaps()
+End Function
+
+' Why nothing can be put in the open document, or "".
+Public Function SKW_RgDoc() As String
+    If Documents.Count = 0 Then SKW_RgDoc = "Open a document first.": Exit Function
+    If ActiveDocument.ProtectionType <> wdNoProtection Then SKW_RgDoc = "This document is protected, so nothing can be put in. Take the protection off (Review, Restrict Editing) and try again."
 End Function
 
 Private Function ReadCaps() As String
@@ -219,12 +240,12 @@ Fail:
     SKW_Finish
 End Function
 
-Private Function StillOpen() As Boolean
+Public Function SKW_RgStillOpen(ByVal d As Object) As Boolean
     Dim s As String
     On Error Resume Next
-    s = mDoc.FullName
-    If Err.Number = 0 Then mDoc.Activate
-    StillOpen = (Err.Number = 0)
+    s = d.FullName
+    If Err.Number = 0 Then d.Activate
+    SKW_RgStillOpen = (Err.Number = 0)
 End Function
 
 ' The labels that have captions, joined with "|".
@@ -294,44 +315,75 @@ End Function
 
 ' Puts it at the cursor (after the selected words, which stay). One Undo.
 Public Function SKW_RgPut(ByVal label As String, ByVal how As String, ByVal picks As String) As String
-    Dim caps As Collection, bad As String, says As String, w As Variant, parts As New Collection, r As Object, was As Boolean, codes As Boolean
-    If Not StillOpen() Then SKW_RgPut = "The document this window was opened for is closed. Close this window and open it again.": Exit Function
+    Dim caps As Collection, bad As String, says As String, w As Variant, parts As New Collection
+    If Not SKW_RgStillOpen(mDoc) Then SKW_RgPut = "The document this window was opened for is closed. Close this window and open it again.": Exit Function
     says = SKW_RgSays(label, how, picks)
     bad = ReadCaps()                                     ' the captions may have moved since they were listed
     If Len(bad) > 0 Then SKW_RgPut = bad: Exit Function
     Set caps = Picked(label, how, picks, bad)
     If Len(bad) > 0 Then SKW_RgPut = bad: Exit Function
     If SKW_RgSays(label, how, picks) <> says Then SKW_RgPut = "The captions changed since they were listed. Pick again.": Exit Function
-    Set r = mDoc.ActiveWindow.Selection.Range
-    r.Collapse wdCollapseEnd
-    bad = SKW_Begin("Reference a range", True)
-    If Len(bad) > 0 Then SKW_RgPut = bad: Exit Function
-    was = mDoc.Bookmarks.ShowHidden
-    codes = mDoc.ActiveWindow.View.ShowFieldCodes
-    SKW_UndoMark mDoc
-    On Error GoTo Fail
-    mDoc.ActiveWindow.View.ShowFieldCodes = False
-    mDoc.Bookmarks.ShowHidden = True
     For Each w In Wording(label, how, caps)
-        If w(1) Is Nothing Then parts.Add Array(w(0), "") Else parts.Add Array("", RefCode(NumberMark(mDoc, w(1))))
+        If w(1) Is Nothing Then parts.Add Array(w(0), "") Else parts.Add Array("", RefCode("<n>"), w(1))
     Next
-    bad = WriteParts(mDoc, r, parts)
+    bad = SKW_RgPutParts(mDoc, "Reference a range", parts)
+    If Len(bad) > 0 Then
+        SKW_RgPut = "Word could not put it in here (" & bad & "). Nothing was changed."
+    Else
+        SKW_RgPut = "Put in at the cursor: " & says & ". The numbers follow their captions. One Ctrl+Z takes it out."
+    End If
+End Function
+
+' A caption's label and number with its page, such as Figure 3-2 on page 14, both live. pick: its place in the choices, from 1.
+' The caller has just read the captions (SKW_RgOpen).
+Public Function SKW_RgPutPage(ByVal label As String, ByVal pick As Long) As String
+    Dim parts As New Collection, c As Object, bad As String
+    Set c = mCaps(label)(pick)
+    parts.Add Array("", "REF <w> \h", c)
+    parts.Add Array(" on page ", "")
+    parts.Add Array("", "PAGEREF <w> \h", c)
+    bad = SKW_RgPutParts(mDoc, "Insert a field", parts)
+    If Len(bad) > 0 Then SKW_RgPutPage = "Word could not put it in here (" & bad & "). Nothing was changed.": Exit Function
+    SKW_RgPutPage = "Put in at the cursor: " & label & " " & c("number") & " with its page. Both follow the caption. One Ctrl+Z takes it out."
+End Function
+
+' Puts words and fields at the cursor, in one Undo; selected words stay, and it goes after them. parts: Array(words, ""),
+' Array("", a field's code), or Array("", a code, a caption) where <n> stands for the bookmark on the caption's number and
+' <w> for the one on its label and number. Returns "" or why it was put back.
+Public Function SKW_RgPutParts(ByVal d As Object, ByVal title As String, ByVal parts As Collection) As String
+    Dim r As Object, was As Boolean, codes As Boolean, bad As String, ready As New Collection, p As Variant, s As String
+    Set r = d.ActiveWindow.Selection.Range
+    r.Collapse wdCollapseEnd
+    SKW_RgPutParts = SKW_Begin(title, True)
+    If Len(SKW_RgPutParts) > 0 Then Exit Function
+    was = d.Bookmarks.ShowHidden
+    codes = d.ActiveWindow.View.ShowFieldCodes
+    SKW_UndoMark d
+    On Error GoTo Fail
+    d.ActiveWindow.View.ShowFieldCodes = False
+    d.Bookmarks.ShowHidden = True
+    For Each p In parts
+        s = p(1)
+        If InStr(s, "<n>") > 0 Then s = Replace(s, "<n>", NumberMark(d, p(2)))
+        If InStr(s, "<w>") > 0 Then s = Replace(s, "<w>", NewMark(d, p(2)("whole")))
+        ready.Add Array(p(0), s)
+    Next
+    bad = WriteParts(d, r, ready)
     If Len(bad) > 0 Then Err.Raise vbObjectError + 513, , bad
-    mDoc.Bookmarks.ShowHidden = was
-    mDoc.ActiveWindow.View.ShowFieldCodes = codes
+    d.Bookmarks.ShowHidden = was
+    d.ActiveWindow.View.ShowFieldCodes = codes
     SKW_Finish
-    SKW_RgPut = "Put in at the cursor: " & says & ". The numbers follow their captions. One Ctrl+Z takes it out."
     Exit Function
 Fail:
     bad = Err.Description
     Resume PutBack
 PutBack:
     On Error Resume Next
-    mDoc.Bookmarks.ShowHidden = was
-    mDoc.ActiveWindow.View.ShowFieldCodes = codes
+    d.Bookmarks.ShowHidden = was
+    d.ActiveWindow.View.ShowFieldCodes = codes
     SKW_Finish
-    SKW_PutBack mDoc
-    SKW_RgPut = "Word could not put it in here (" & bad & "). Nothing was changed."
+    SKW_PutBack d
+    SKW_RgPutParts = bad
 End Function
 
 ' Writes a reference to a range or a list of tables, figures or exhibits, such as Tables 2-1 through 2-6 or Figures 3-1, 3-2, and 3-5, at the cursor. Every number is live and follows its caption. The joining word is set on Rules. One Ctrl+Z takes it out.

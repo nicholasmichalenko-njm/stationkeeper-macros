@@ -5467,6 +5467,109 @@ Bad:
     d.Close SaveChanges:=0
 End Function
 
+' 1.67.0 (RF-4): Insert a Field. The rows here: 1 page of volume, 2 heading, 3 caption by chapter, 4 count, 5 property, 6 reference with its page.
+Public Function TW_Field167(ByVal part As String) As String
+    Dim d As Object, s As String, k As Long, was As String, n As Long
+    SKW_Quiet = True
+    SKW_ForgetEffort
+    Set SKW_TestDesigns = SKW_Json(Fields167())
+    On Error GoTo Bad
+    Set d = Documents.Add(Template:=ThisDocument.FullName)
+    d.TrackRevisions = False
+    d.Activate
+    Selection.TypeText "Approach"
+    Selection.Paragraphs(1).Style = d.Styles(wdStyleHeading1)
+    Selection.Paragraphs(1).Range.ListFormat.ApplyListTemplate ListGalleries(3).ListTemplates(1)
+    Selection.TypeParagraph
+    Selection.Style = d.Styles(wdStyleNormal)
+    Selection.Range.ListFormat.RemoveNumbers
+    Selection.InsertCaption Label:="Table", Title:=". Crew hours"
+    Selection.EndKey 5
+    Selection.TypeParagraph
+    Selection.Style = d.Styles(wdStyleNormal)
+    Selection.TypeText "Read  first."
+    n = d.Paragraphs.Count
+    At167 d, n
+    s = "open=" & SKW_FnOpen()
+    Select Case part
+    Case "window"
+        Load frmSKWFieldNeed
+        s = s & " ## brand: " & frmSKWFieldNeed.TestBrand() & " ## first: " & frmSKWFieldNeed.TestState()
+        s = s & " ## did: " & frmSKWFieldNeed.TestPress("insert") & " ## now=" & Line167(d, n)
+        d.Undo 1
+        s = s & " ## undone=" & Line167(d, n)
+        s = s & " ## heading: " & frmSKWFieldNeed.TestPress("need:1")
+        s = s & " ## page: " & frmSKWFieldNeed.TestPress("need:5")
+        Unload frmSKWFieldNeed
+    Case "fields"
+        s = s & " ## " & SKW_FnPut(4, "Requirement" & vbTab & "5") & " ## count=" & Line167(d, n)
+        At167 d, n
+        SKW_FnPut 4, "Requirement" & vbTab & "5"
+        d.Fields.Update
+        d.Fields.Update
+        s = s & " next=" & Line167(d, n)
+        d.Undo 1
+        d.Paragraphs(n).Range.Text = "Read  first."
+        At167 d, n
+        s = s & " ## " & SKW_FnPut(3, "Exhibit" & vbTab & "Heading 1") & " ## chapter=" & Line167(d, n)
+        d.Paragraphs(n).Range.Text = "Read  first."
+        At167 d, n
+        s = s & " ## " & SKW_FnPut(6, "Table" & vbTab & "1 Crew hours") & " ## page=" & Line167(d, n)
+    Case "header"
+        d.ActiveWindow.View.Type = wdPrintView
+        d.ActiveWindow.View.SeekView = wdSeekCurrentPageHeader
+        s = s & " ## " & SKW_FnPut(2, "Heading 1")
+        d.ActiveWindow.View.SeekView = wdSeekMainDocument
+        With d.Sections(1).Headers(wdHeaderFooterPrimary).Range
+            s = s & " ## header=[" & Replace(.Text, vbCr, "") & "] fields=" & .Fields.Count
+        End With
+    Case "refuse"
+        was = d.Content.Text
+        k = d.Fields.Count
+        s = s & " ## " & SKW_FnPut(2, "Glossary Term") & " ## " & SKW_FnPut(5, "Subject") & " ## same=" & (d.Content.Text = was And d.Fields.Count = k)
+    End Select
+    d.Close SaveChanges:=0
+    Set SKW_TestDesigns = Nothing
+    TW_Field167 = part & ": " & s
+    Exit Function
+Bad:
+    TW_Field167 = part & ": " & s & " ## ERROR " & Err.Number & " " & Err.Description
+    On Error Resume Next
+    Unload frmSKWFieldNeed
+    Set SKW_TestDesigns = Nothing
+    d.Close SaveChanges:=0
+End Function
+
+' The cursor after "Read " in paragraph n.
+Private Sub At167(ByVal d As Object, ByVal n As Long)
+    d.Range(d.Paragraphs(n).Range.Start + 5, d.Paragraphs(n).Range.Start + 5).Select
+End Sub
+
+' The app's list (fieldneeds.for_word), a few rows as it writes them.
+Private Function Fields167() As String
+    Dim s As String
+    s = s & "{""id"": ""page_of_volume"", ""name"": ""Page 3 of 12 for this volume"", ""where"": ""Page number"", ""text"": ""Page { PAGE } of { NUMPAGES }"", ""text_from"": """", ""no"
+    s = s & "te"": ""The total counts every page in the file."", ""asks"": [], ""word_only"": false, ""sample"": ""Page 3 of 12""}"
+    s = s & ",{""id"": ""heading"", ""name"": ""The heading this page is in"", ""where"": ""Header or footer"", ""text"": ""{ STYLEREF <style> }"", ""text_from"": """", ""note"": ""In a "
+    s = s & "header or footer it shows the first one on the page, or the last one before it."", ""asks"": [{""key"": ""style"", ""words"": ""Which heading or style?"", ""kind"""
+    s = s & ": ""style"", ""value"": ""Heading 1"", ""options"": [""Heading 1"", ""Glossary Term""]}], ""word_only"": false, ""sample"": ""Technical Approach""}"
+    s = s & ",{""id"": ""caption_chapter"", ""name"": ""Table number by chapter"", ""where"": ""Caption"", ""text"": ""<label> { STYLEREF <level> \\s }-{ SEQ <label:id> \\* ARABI"
+    s = s & "C \\s <level> }"", ""text_from"": """", ""note"": ""The count starts again after each heading of that level."", ""asks"": [{""key"": ""label"", ""words"": ""What is it "
+    s = s & "a number for?"", ""kind"": ""label"", ""value"": ""Table"", ""options"": [""Table"", ""Figure"", ""Exhibit"", ""Equation""]}, {""key"": ""level"", ""words"": ""Which heading st"
+    s = s & "arts a chapter?"", ""kind"": ""level"", ""value"": ""Heading 1"", ""options"": [""Heading 1"", ""Heading 2""]}], ""word_only"": false, ""sample"": ""Table 2-2""}"
+    s = s & ",{""id"": ""count"", ""name"": ""A number that counts up by itself"", ""where"": ""Other"", ""text"": ""<word> { SEQ <word:id> \\* ARABIC }"", ""text_from"": ""<word> { "
+    s = s & "= <start-1> + { SEQ <word:id> } }"", ""note"": ""Each one you put in is one more than the one before it."", ""asks"": [{""key"": ""word"", ""words"": ""What word go"
+    s = s & "es before it?"", ""kind"": ""word"", ""value"": ""Requirement"", ""options"": []}, {""key"": ""start"", ""words"": ""Which number does it start at?"", ""kind"": ""number"", "
+    s = s & """value"": ""1"", ""options"": []}], ""word_only"": false, ""sample"": ""Requirement 1""}"
+    s = s & ",{""id"": ""property"", ""name"": ""A fact kept once for the whole file, such as its title"", ""where"": ""Header or footer"", ""text"": ""{ DOCPROPERTY \""<property>"
+    s = s & "\"" }"", ""text_from"": """", ""note"": ""Change it once in the file's properties and it changes everywhere."", ""asks"": [{""key"": ""property"", ""words"": ""Which one"
+    s = s & "?"", ""kind"": ""property"", ""value"": ""Title"", ""options"": [""Title"", ""Subject"", ""Company"", ""Author"", ""Manager"", ""Category"", ""Keywords""]}], ""word_only"": fals"
+    s = s & "e, ""sample"": ""Volume I Technical""}"
+    s = s & ",{""id"": ""ref_page"", ""name"": ""A reference with its page, such as Figure 3-2 on page 14"", ""where"": ""Cross-reference"", ""text"": """", ""text_from"": """", ""note"
+    s = s & """: ""Made in Word, where the figure is."", ""asks"": [], ""word_only"": true, ""sample"": """"}"
+    Fields167 = "{""schema_version"": ""1.0"", ""templates"": [], ""quick_parts"": [], ""table_designs"": [], ""captions"": [], ""page_numbers"": [], ""fields"": [" & s & "]}"
+End Function
+
 Private Function Line167(ByVal d As Object, ByVal n As Long) As String
     Line167 = "[" & Replace(d.Paragraphs(n).Range.Text, vbCr, "") & "]"
 End Function
