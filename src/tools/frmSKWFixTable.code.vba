@@ -190,8 +190,9 @@ Private Sub Draw(ByVal z As Object)
             w = PIC_WIDE * c("span") / cols
             Set k = Me.Controls("pic" & i & "_" & j)
             k.Left = at
-            k.Top = PIC_TOP + (i - 1) * 16
+            k.Top = lstDesigns.Top + (i - 1) * 16         ' beside the list, which the blue header moved down
             k.Width = w
+            k.BackStyle = 1                               ' the header's Dress makes a white label see-through
             k.BackColor = SKW_FtColor(c("fill"), &HFFFFFF)
             k.ForeColor = IIf(SKW_FtDark(k.BackColor), &HFFFFFF, &H404040)
             k.TextAlign = c("align") + 1
@@ -269,6 +270,27 @@ Public Function TestState() As String
     Next
     TestState = "table=" & lblTable.Caption & " | known=" & lblKnown.Caption & " | design=" & lstDesigns.ListIndex & " of " & lstDesigns.ListCount & " | picture=" & s & _
         " | first=" & cboFirst.ListIndex & " heads=" & cboHeads.ListIndex & " fix=" & btnFix.Enabled & " all=" & btnAll.Enabled & " | others=" & chkOthers.Caption & "/" & chkOthers.Visible & " | status=" & lblStatus.Caption
+End Function
+
+' Where the picture is and whether its colors show: under the words above it, over the boxes below it, inside the window.
+Public Function TestPicture() As String
+    Dim i As Long, j As Long, k As Object, n As Long, fills As Long, under As Boolean, over As Boolean, inside As Boolean, solid As Boolean, plain As Boolean
+    under = True: over = True: inside = True: solid = True: plain = True
+    For i = 1 To PIC_ROWS
+        For j = 1 To PIC_COLS
+            Set k = Me.Controls("pic" & i & "_" & j)
+            If k.Visible Then
+                n = n + 1
+                If k.Top < lblKnown.Top + lblKnown.Height Then under = False
+                If k.Top + k.Height > cboFirst.Top Then over = False
+                If k.Left + k.Width > Me.InsideWidth Then inside = False
+                If k.BackStyle <> 1 Then solid = False
+                If k.BackColor <> &HFFFFFF Then fills = fills + 1
+                If k.ForeColor = k.BackColor Then plain = False
+            End If
+        Next
+    Next
+    TestPicture = "cells=" & n & " under=" & under & " over=" & over & " inside=" & inside & " solid=" & solid & " readable=" & plain & " filled=" & fills
 End Function
 
 ' what: "design:N", "first:N", "heads:N", "others", "again", "fix", "all".

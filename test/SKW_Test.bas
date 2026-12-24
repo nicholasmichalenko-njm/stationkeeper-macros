@@ -5763,6 +5763,7 @@ Public Function TW_Parts166(ByVal part As String) As String
         t.Cell(3, 1).Range.Select
         Load frmSKWFixTable
         s = s & " ## brand: " & frmSKWFixTable.TestBrand() & " ## first: " & frmSKWFixTable.TestState()
+        s = s & " ## picture: " & frmSKWFixTable.TestPicture()
         s = s & " ## did: " & frmSKWFixTable.TestPress("fix") & " ## styles="
         For Each c In t.Range.Cells                  ' the table's own paragraphs also count Word's mark at the end of each row
             For Each r In c.Range.Paragraphs
