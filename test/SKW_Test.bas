@@ -4766,7 +4766,8 @@ Public Function TW_TeWindow159() As String
     SKW_TwAgain
     SKW_TwTickKind "unit_space"
     SKW_TwTickKind "feet_inches"
-    s = s & " ## units: " & SKW_TwFix() & " text=" & Replace(Left$(d.Content.Text, 39), q, "in.")
+    s = s & " ## units: " & SKW_TwFix()                    ' on its own line: Word's text beside it is read before the fix
+    s = s & " text=" & Replace(Left$(d.Content.Text, 39), q, "in.")
     Unload frmSKWTechEdit
     d.Close SaveChanges:=0
     stage = "long"

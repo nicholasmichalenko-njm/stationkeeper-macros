@@ -29,20 +29,19 @@ Public Function SKW_TypographySweep() As String
     ' find text, wildcards, name, finding, True when the scan above reads it in the body and notes (so: text boxes only)
     rules = Array( _
         Array("[! ]  [! ]", True, "Double space", "Two or more spaces between words", True), _
-        Array(" [,.;:]", True, "Space before punctuation", "A space before punctuation", True), _
         Array("""", False, "Straight quote", "Straight double quote (use curly quotes)", True), _
-        Array(" [\?\!\)]", True, "Space before punctuation", "A space before punctuation", False), _
+        Array(" [,.;:\?\!\)]", True, "Space before punctuation", "A space before punctuation", False), _
         Array("--", False, "Double hyphen", "Two hyphens (use an en or em dash)", False), _
         Array(" - ", False, "Spaced hyphen", "A hyphen with spaces (use an en dash)", False), _
         Array("...", False, "Three dots", "Three dots (use an ellipsis)", False), _
         Array("[ ]{1,}^13", True, "Space at paragraph end", "Space before the paragraph mark", False))
-    ' 1.59.0: spaces and quotation marks from the Technical Edit window's own scan, so the two agree
-    For Each it In SKW_TtScan(d, "spaces|space_punct|quotes")
+    ' 1.59.0: double spaces and quotation marks from the Technical Edit window's own scan, so the two agree. A space before
+    ' punctuation stays the sweep's own: it also lists one with no space after ("here ,and"), which the window leaves alone
+    For Each it In SKW_TtScan(d, "spaces|quotes")
         Set r = StoryOf(d, it("st"))
         r.SetRange it("at"), it("at") + Len(it("raw"))
         Select Case it("rule")
             Case "spaces": nm = "Double space": fnd = "Two or more spaces between words"
-            Case "space_punct": nm = "Space before punctuation": fnd = "A space before punctuation"
             Case Else
                 nm = IIf(AscW(it("raw")) = 34 Or AscW(it("raw")) = 39, "Straight quote", "Quotation mark")
                 fnd = "A quotation mark or apostrophe another way than Rules says (" & SKW_TeRuleValue("quotes", "Smart") & ")"

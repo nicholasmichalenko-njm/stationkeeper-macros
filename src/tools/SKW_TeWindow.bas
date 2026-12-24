@@ -38,7 +38,7 @@ Private mOrder As Collection        ' the kinds, in the order the window lists t
 Private mLeft As Object             ' kind -> places left
 Private mText As Object             ' story type -> the text the list was made from
 Private mEntry As Object            ' the app's entry for this draft, or Nothing
-Private mId As String               ' the draft's id the counts are for
+Private mDraftId As String          ' the draft's id the counts are for
 Private mReported As Boolean        ' this document has an entry in Word's report
 Private mData As String             ' the effort's data folder, "" with none
 Private mMissedN As Long
@@ -119,7 +119,7 @@ Public Function SKW_TwOpen() As String
     mData = SKW_XsDataDir(mDoc)
     Set mEntry = Nothing
     ReadEntries
-    mId = DraftId()
+    mDraftId = DraftId()
     SKW_TwOpen = Scan()
     If mReported Then WriteReport
 End Function
@@ -625,15 +625,19 @@ End Function
 Private Sub ReadEntriesKeep()
     Dim seen As Object, id As String, k As Variant
     Set seen = mSeen
-    id = mId
+    id = mDraftId
     Set mSeen = CreateObject("Scripting.Dictionary")
     ReadEntries
     If DraftId() = id Then
         For Each k In seen.Keys
-            If seen(k) > mSeen(k) Then mSeen(k) = seen(k)
+            If Not mSeen.Exists(k) Then
+                mSeen(k) = seen(k)                         ' reading a key that is not there would add it, with no number
+            ElseIf seen(k) > mSeen(k) Then
+                mSeen(k) = seen(k)
+            End If
         Next
     End If
-    mId = DraftId()
+    mDraftId = DraftId()
 End Sub
 
 Private Function FixOne(ByVal x As Object) As Boolean
