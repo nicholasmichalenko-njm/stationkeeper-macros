@@ -155,12 +155,12 @@ Public Function SKP_TextRanges(ByVal sh As Object) As Collection
     Set SKP_TextRanges = c
 End Function
 
-Private Function NotesText(ByVal sld As Object) As String
+Public Function SKP_NotesText(ByVal sld As Object) As String
     Dim sh As Object
     On Error Resume Next
     For Each sh In sld.NotesPage.Shapes
         If sh.Type = 14 Then
-            If sh.PlaceholderFormat.Type = 2 Then NotesText = sh.TextFrame.TextRange.Text: Exit Function   ' body = notes
+            If sh.PlaceholderFormat.Type = 2 Then SKP_NotesText = sh.TextFrame.TextRange.Text: Exit Function   ' body = notes
         End If
     Next
 End Function
@@ -199,7 +199,7 @@ Public Function SKP_DeckTextLeftovers() As String
     If Len(msg) > 0 Then SKP_DeckTextLeftovers = msg: Exit Function
     For Each sld In p.Slides
         If sld.SlideShowTransition.Hidden Then nHid = nHid + 1: rows.Add SKW_Row(sld.SlideIndex, "Hidden slide", "Hidden slides still travel with the file", SlideTitle(sld))
-        t = Trim$(NotesText(sld))
+        t = Trim$(SKP_NotesText(sld))
         If Len(t) > 0 Then nNotes = nNotes + 1: rows.Add SKW_Row(sld.SlideIndex, "Speaker notes", "Notes travel with the file", t)
         On Error Resume Next
         For Each c In sld.Comments
@@ -207,7 +207,7 @@ Public Function SKP_DeckTextLeftovers() As String
             rows.Add SKW_Row(sld.SlideIndex, "Comment", "Comment by " & c.Author, c.Text)
         Next
         On Error GoTo 0
-        t = SlideText(sld) & vbCr & NotesText(sld)
+        t = SlideText(sld) & vbCr & SKP_NotesText(sld)
         For Each ph In SKW_Placeholders()
             If InStr(1, t, CStr(ph), vbTextCompare) > 0 Then nPh = nPh + 1: rows.Add SKW_Row(sld.SlideIndex, "Placeholder", "Contains " & ph, SlideTitle(sld))
         Next
@@ -224,7 +224,7 @@ Public Function SKP_DeckBannedPhrases() As String
     If Len(msg) > 0 Then SKP_DeckBannedPhrases = msg: Exit Function
     For Each sld In p.Slides
         For Each where In Array("Slide", "Notes")
-            If where = "Slide" Then t = SlideText(sld) Else t = NotesText(sld)
+            If where = "Slide" Then t = SlideText(sld) Else t = SKP_NotesText(sld)
             For Each ru In SKW_BannedPhrases()
                 cmp = IIf(SKW_IsYes(IIf(ru.Exists("match case"), ru("match case"), "")), vbBinaryCompare, vbTextCompare)
                 If PhraseIn(t, ru("phrase"), cmp, SKW_IsYes(IIf(ru.Exists("whole word"), ru("whole word"), ""))) Then

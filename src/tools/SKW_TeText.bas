@@ -257,9 +257,9 @@ Private Function Elided(ByVal t As String, ByVal i As Long) As String
 End Function
 
 ' The start (from 0) of the number a mark at i measures, or -1: 12" pipe, 6'2", 5 1/2". A year is none, nor is an angle.
-Private Function AmountAt(ByVal t As String, ByVal i As Long) As Long
+Public Function SKW_TeAmountAt(ByVal t As String, ByVal i As Long) As Long
     Dim a As Long, ms As Object, n As String, b As String
-    AmountAt = -1
+    SKW_TeAmountAt = -1
     If i < 1 Then Exit Function
     If Not IsNum(At1(t, i - 1)) Then Exit Function
     If i > 24 Then a = i - 24
@@ -273,10 +273,10 @@ Private Function AmountAt(ByVal t As String, ByVal i As Long) As Long
     If b = ChrW(176) Then Exit Function
     If a > 1 And IsFoot(At1(t, a - 1)) Then
         If IsNum(At1(t, a - 2)) Then
-            If AmountAt(t, a - 1) < 0 Then Exit Function
+            If SKW_TeAmountAt(t, a - 1) < 0 Then Exit Function
         End If
     End If
-    AmountAt = a
+    SKW_TeAmountAt = a
 End Function
 
 Private Function IsFoot(ByVal c As String) As Boolean
@@ -295,7 +295,7 @@ Public Function SKW_TeSizes(ByVal t As String, ByVal way As String) As String
     k = 0
     Do While k <= UBound(v)
         i = CLng(v(k)): k = k + 1
-        a = AmountAt(t, i)
+        a = SKW_TeAmountAt(t, i)
         If a >= 0 Then
             b = i + 1
             feet = IsFoot(At1(t, i))
@@ -325,7 +325,7 @@ Public Function SKW_TeSizes(ByVal t As String, ByVal way As String) As String
     SKW_TeSizes = Mid$(out, 2)
 End Function
 
-Private Function SKW_TeSizeMarks(ByVal t As String) As String
+Public Function SKW_TeSizeMarks(ByVal t As String) As String
     Dim s As String
     WalkMarks t, s
     SKW_TeSizeMarks = Mid$(s, 2)
@@ -362,21 +362,21 @@ Private Function WalkMarks(ByVal t As String, ByRef sizes As String) As String
             openD = True
         ElseIf c = rd Then
             size1 = False
-            If AmountAt(t, i) >= 0 Then
+            If SKW_TeAmountAt(t, i) >= 0 Then
                 size1 = Not openD
                 If openD Then size1 = ClosesLater(t, i, """", rd)
             End If
             If size1 Then sizes = sizes & "|" & i Else openD = False
         ElseIf c = rs Then
             size1 = False
-            If Not openS And Not IsLetter(nxt) Then size1 = AmountAt(t, i) >= 0
+            If Not openS And Not IsLetter(nxt) Then size1 = SKW_TeAmountAt(t, i) >= 0
             If size1 Then
                 sizes = sizes & "|" & i
             ElseIf Not IsWordChar(nxt) Then
                 openS = False
             End If
         ElseIf c = ChrW(8242) Or c = ChrW(8243) Then       ' a prime
-            If AmountAt(t, i) >= 0 Then sizes = sizes & "|" & i
+            If SKW_TeAmountAt(t, i) >= 0 Then sizes = sizes & "|" & i
         ElseIf c = ls Then
             If SKW_TeRx("^\d\ds?(?!\w)").Test(Mid$(t, i + 2, 8)) Then
                 s = s & vbLf & i & "|" & rs                ' Word curls the '90s the wrong way
@@ -399,13 +399,13 @@ Private Function WalkMarks(ByVal t As String, ByRef sizes As String) As String
                 End If
                 If take Then
                     s = s & vbLf & i & "|" & rd: openD = False
-                ElseIf AmountAt(t, i) >= 0 Then
+                ElseIf SKW_TeAmountAt(t, i) >= 0 Then
                     sizes = sizes & "|" & i
                 End If
             End If
         ElseIf c = "'" Then
             If IsNum(prev) And Not IsLetter(nxt) And Not openS Then
-                If AmountAt(t, i) >= 0 Then sizes = sizes & "|" & i   ' feet; else minutes
+                If SKW_TeAmountAt(t, i) >= 0 Then sizes = sizes & "|" & i   ' feet; else minutes
             ElseIf MarkOpens(t, i) Then
                 closes = ClosesLater(t, i, "'", rs)
                 w = Elided(t, i)

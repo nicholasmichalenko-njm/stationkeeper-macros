@@ -1,4 +1,4 @@
-STATIONKEEPER MACROS 1.59.0
+STATIONKEEPER MACROS 1.65.0
 A menu and a bookshelf for the macros in a Word template. It never edits your code.
 
 1. TRY IT ON A COPY OF YOUR TEMPLATE FIRST.
@@ -92,6 +92,25 @@ CAPTURES GO TO THE EFFORT ONLY (1.52.0)
    Technical Edit; the Lists category is gone. When you update a template,
    a Stationkeeper Tools row that still holds an older release's title or
    category takes the new one; rows an admin changed by hand stay.
+
+TEN TOOLS FROM YOUR OWN MACROS (1.65.0)
+   Each says how many it will change first, and one Ctrl+Z puts it back.
+   Change Fonts and Spacing (Styles) and Page Setup (Layout): each box is
+      filled with the effort's or the Global value; pick another for this
+      document only.
+   Find and Highlight (Technical Edit): list, highlight, select or clear.
+      A search can be saved by name.
+   Clean Up Document (Before delivery): breaks, empty paragraphs, spaces,
+      hidden text, comments, bookmarks. Works in a copy unless you untick it.
+   Export Comments and Changes (Before delivery): to Excel or a Word table.
+   Save Part as a New Document (Layout): a page, the selection or each
+      Heading 1 section.
+   Content Past the Margins (Layout): a report.
+   Restart List Numbering (Styles): here, or after every heading.
+   Cross-reference: Number Only (Fields): Figure 3 reads 3.
+   Deck Layouts (PowerPoint): count, apply and take out, in a copy.
+   Pagination Check also lists widows and orphans. Table Standards Audit
+   asks for the most characters a cell may hold.
 
 TECHNICAL EDIT WINDOW (1.59.0)
    Goes with Stationkeeper 4.341.0. Under Technical Edit. One window for

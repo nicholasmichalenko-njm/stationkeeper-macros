@@ -225,6 +225,11 @@ Fail:
     Fill = "could not be filled (" & Err.Description & ")"
 End Function
 
+' The same for another tool (1.64.0, Save Part as a New Document).
+Public Function SKW_HfFill(ByVal hf As Object, ByVal srcHf As Object) As String
+    SKW_HfFill = Fill(hf, srcHf, Nothing)
+End Function
+
 Private Function SourceWords(ByVal src As String, ByVal srcIndex As Long) As String
     Dim a As Variant
     If LCase$(Left$(src, 3)) = "qp:" Then

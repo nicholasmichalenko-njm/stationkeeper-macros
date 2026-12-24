@@ -21,6 +21,11 @@ Private mItems As Collection        ' each a Dictionary: key, grp, kind, text, w
 Private mStories As Collection      ' the story ranges read, by number
 Private mDoc As Object
 Private mClaimed As Object          ' "story|position" of each space already in an item
+Private mAsked As Object            ' set only while SKW_KtAsked reads
+Private mDocs As Collection         ' the effort's words by kind, and the units, for one scan
+Private mAcrs As Collection
+Private mTerms As Collection
+Private mUnits As String
 
 Public Function SKW_KtGroupName(ByVal grp As String) As String
     Select Case grp
@@ -74,6 +79,12 @@ Private Sub AddPlace(ByVal grp As String, ByVal kind As String, ByVal sIdx As Lo
                      ByVal at As Long, ByVal n As Long)
     Dim i As Long, c As String, sp As String, sl As String, x As Object, r As Object, span As String, v As Variant
     span = Mid$(t, at + 1, n)
+    If Not mAsked Is Nothing Then                   ' only asked where the spaces are (SKW_KtAsked)
+        For i = 1 To Len(span)
+            If Mid$(span, i, 1) = " " Then mAsked(CLng(at + i - 1)) = 1
+        Next
+        Exit Sub
+    End If
     For i = 1 To Len(span)
         c = Mid$(span, i, 1)
         If c = " " Then
@@ -142,23 +153,52 @@ Private Function IsToc(ByVal p As Object) As Boolean
     IsToc = LCase$(p.Style.NameLocal) Like "toc*"
 End Function
 
+' The effort's words and the units, read once for a scan.
+Private Sub Lists()
+    Dim v As Variant, uu As String
+    Set mDocs = ListOf("Document name")
+    Set mAcrs = ListOf("Acronym")
+    Set mTerms = ListOf("Term")
+    mUnits = ""
+    For Each v In Split(UNITS, "|")
+        ' Kept as plain letters in this file: the degree sign and micro sign go in here.
+        uu = Replace(Replace(Replace(CStr(v), "degC", ChrW(176) & "C"), "degF", ChrW(176) & "F"), "mus", ChrW(181) & "s")
+        mUnits = mUnits & IIf(Len(mUnits) > 0, "|", "") & Esc(uu)
+    Next
+End Sub
+
+' One paragraph's places. The effort's own words first, so a document name keeps its numbers in one place.
+Private Sub ReadText(ByVal sIdx As Long, ByVal base As Long, ByVal t As String)
+    ByList "doc", "Document name", mDocs, sIdx, base, t
+    ByList "acr", "Acronym", mAcrs, sIdx, base, t
+    ByList "list", "Keep together", mTerms, sIdx, base, t
+    ByPattern "part", "Numbered part", "\b(Section|Volume|Vol\.|Figure|Table|Attachment|Appendix|Exhibit|Chapter) (?:[0-9](?:[\w.\-]*\w)?|[A-Z](?:[.\-][\w.\-]*\w)?\b|[IVX]+\b)", sIdx, base, t
+    ByPattern "unit", "Number and unit", "\d(?:[\d,.]*\d)? (?:" & mUnits & ")(?=$|[^A-Za-z0-9])", sIdx, base, t
+    ByPattern "init", "Initials", "\b[A-Z]\.(?: [A-Z]\.)+", sIdx, base, t
+    ByPattern "enum", "Enumerator", "\((?:[a-z]|[0-9]{1,2}|[ivx]{1,4})\) [^\s.,;:]+", sIdx, base, t
+    ByPattern "ell", "Ellipsis", "\. \. \.", sIdx, base, t
+End Sub
+
+' Where in a paragraph's text (from 0) a space is asked to hold its words together, whether it does now or not (1.63.0, for
+' Clean Up Document, which leaves those non-breaking spaces alone). fresh: reads the effort's words again first.
+Public Function SKW_KtAsked(ByVal t As String, ByVal fresh As Boolean) As Object
+    If fresh Or mDocs Is Nothing Then Lists
+    Set mAsked = CreateObject("Scripting.Dictionary")
+    ReadText 0, 0, Replace(t, ChrW(160), " ")
+    Set SKW_KtAsked = mAsked
+    Set mAsked = Nothing
+End Function
+
 ' Reads the body, footnotes and endnotes. Returns a line for the window.
 Public Function SKW_KtScan() As String
-    Dim st As Object, p As Object, t As String, sIdx As Long, docs As Collection, acrs As Collection, terms As Collection, u As String
-    Dim v As Variant, uu As String, base As Long
+    Dim st As Object, p As Object, t As String, sIdx As Long, base As Long
     If Documents.Count = 0 Then SKW_KtScan = "Open a document first.": Exit Function
     Set mDoc = ActiveDocument
     Set mItems = New Collection
     Set mStories = New Collection
     Set mClaimed = CreateObject("Scripting.Dictionary")
-    Set docs = ListOf("Document name")
-    Set acrs = ListOf("Acronym")
-    Set terms = ListOf("Term")
-    For Each v In Split(UNITS, "|")
-        ' Kept as plain letters in this file: the degree sign and micro sign go in here.
-        uu = Replace(Replace(Replace(CStr(v), "degC", ChrW(176) & "C"), "degF", ChrW(176) & "F"), "mus", ChrW(181) & "s")
-        u = u & IIf(Len(u) > 0, "|", "") & Esc(uu)
-    Next
+    Set mAsked = Nothing
+    Lists
     Application.ScreenUpdating = False
     SKW_TeStart mDoc
     For Each st In SKW_Stories(mDoc)
@@ -170,15 +210,7 @@ Public Function SKW_KtScan() As String
                 If InStr(t, " ") > 0 Or InStr(t, "/") > 0 Then
                     If Not IsToc(p) Then
                         base = p.Range.Start
-                        ' The effort's own words first, so a document name keeps its numbers in one place.
-                        ByList "doc", "Document name", docs, sIdx, base, t
-                        ByList "acr", "Acronym", acrs, sIdx, base, t
-                        ByList "list", "Keep together", terms, sIdx, base, t
-                        ByPattern "part", "Numbered part", "\b(Section|Volume|Vol\.|Figure|Table|Attachment|Appendix|Exhibit|Chapter) (?:[0-9](?:[\w.\-]*\w)?|[A-Z](?:[.\-][\w.\-]*\w)?\b|[IVX]+\b)", sIdx, base, t
-                        ByPattern "unit", "Number and unit", "\d(?:[\d,.]*\d)? (?:" & u & ")(?=$|[^A-Za-z0-9])", sIdx, base, t
-                        ByPattern "init", "Initials", "\b[A-Z]\.(?: [A-Z]\.)+", sIdx, base, t
-                        ByPattern "enum", "Enumerator", "\((?:[a-z]|[0-9]{1,2}|[ivx]{1,4})\) [^\s.,;:]+", sIdx, base, t
-                        ByPattern "ell", "Ellipsis", "\. \. \.", sIdx, base, t
+                        ReadText sIdx, base, t
                     End If
                 End If
             Next

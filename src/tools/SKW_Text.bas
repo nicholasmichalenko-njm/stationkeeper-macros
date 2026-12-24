@@ -19,8 +19,9 @@ End Sub
 ' ---------------------------------------------------------------------
 Public Function SKW_TypographySweep() As String
     Dim d As Object, msg As String, rows As New Collection, rules As Variant, ru As Variant, r As Object, n As Long, x As Object
-    Dim summary As String, story As Object, it As Object, per As Object, nm As String, fnd As String, k As Variant
+    Dim summary As String, story As Object, it As Object, per As Object, more As Object, nm As String, fnd As String, k As Variant
     Set per = CreateObject("Scripting.Dictionary")
+    Set more = CreateObject("Scripting.Dictionary")
     Set SKW_LastReport = Nothing
     msg = SKW_Begin("Typography sweep", False)
     If Len(msg) > 0 Then SKW_TypographySweep = msg: Exit Function
@@ -66,13 +67,14 @@ Public Function SKW_TypographySweep() As String
                     rows.Add SKW_Row(ru(2), ru(3), SKW_StoryName(story.StoryType), SKW_Page(r), Replace(x.Text, " ", ChrW(183)))
                 Next
                 If n > 0 Then per(ru(2)) = per(ru(2)) + n
+                If n >= 500 Then more(ru(2)) = "+"             ' the search stops at 500 in one part of the document
 NextRule:
             Next
         End If
     Next
     SKW_Finish
     For Each k In per.Keys
-        summary = summary & k & " " & per(k) & ", "
+        summary = summary & k & " " & per(k) & more(k) & ", "
     Next
     If Len(summary) = 0 Then summary = "Nothing found." Else summary = Left$(summary, Len(summary) - 2) & "."
     SKW_Report "Typography Sweep", summary & " In the Text column a middle dot stands for each space. Changes nothing.", _

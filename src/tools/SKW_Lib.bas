@@ -9,7 +9,7 @@ Option Explicit
 Option Private Module
 
 Public Const SKW_APP As String = "Stationkeeper Tools"
-Public Const SKW_VERSION As String = "1.25.0"
+Public Const SKW_VERSION As String = "1.65.0"
 
 Public SKW_StdError As String            ' why the standards workbook could not be read, last time
 Public SKW_TestRoots As String           ' tests: sync folders to look in, in place of this PC's
@@ -32,6 +32,7 @@ Public Const SKW_ADMIN_TOOLS As String = "|SKW_Capture.CaptureStyles|SKW_Capture
 Public SKW_ProgressForce As Boolean       ' tests: show the window at once and even when quiet
 
 Private mUndo As Boolean
+Private mMarked As Boolean               ' the open Undo step holds something (SKW_UndoMark)
 Private mScreen As Boolean
 Private mStd As Object
 Private mStdPath As String
@@ -101,6 +102,24 @@ Public Function SKW_Begin(ByVal title As String, ByVal changes As Boolean) As St
         Err.Clear
     End If
 End Function
+
+' 1.65.0: for a tool that puts a stopped change back with Undo. A bookmark put in and taken out again makes sure the tool's
+' Undo step holds something, so SKW_PutBack never undoes the person's own last edit. Call SKW_UndoMark after SKW_Begin,
+' before the first change and before the tool's own On Error; call SKW_PutBack after SKW_Finish.
+Public Sub SKW_UndoMark(ByVal d As Object)
+    mMarked = False
+    If Not mUndo Then Exit Sub
+    On Error Resume Next
+    d.Bookmarks.Add "SKW_UndoMark", d.Range(0, 0)
+    mMarked = (Err.Number = 0)
+    d.Bookmarks("SKW_UndoMark").Delete
+End Sub
+
+Public Sub SKW_PutBack(ByVal d As Object)
+    On Error Resume Next
+    If mMarked Then d.Undo 1
+    mMarked = False
+End Sub
 
 Public Sub SKW_Finish()
     On Error Resume Next
@@ -827,7 +846,7 @@ End Function
 ' cacheOnly: never open Excel; unknown comes back True when a workbook's answer was not on hand.
 Private Function SKW_FolderEffortBooks(ByVal folder As String, ByVal cacheOnly As Boolean, ByRef unknown As Boolean) As Collection
     Dim f As String, names As Collection, p As Variant, sig As String, kept As String, kinds As Object, toOpen As Collection, got As Object
-    Dim kind As String, hits As Collection, glob As String, n As Long
+    Dim kind As String, hits As Collection, glob As String, n As Long, was As Boolean
     Set hits = New Collection
     Set SKW_FolderEffortBooks = hits
     Set names = New Collection
@@ -855,6 +874,7 @@ Private Function SKW_FolderEffortBooks(ByVal folder As String, ByVal cacheOnly A
         End If
     Next
     If toOpen.Count > 0 Then
+        was = mProgOn
         SKW_Status "Looking for the effort's standards beside the document..."
         Set got = SKW_ReadKinds(toOpen)
         For Each p In toOpen
@@ -864,6 +884,7 @@ Private Function SKW_FolderEffortBooks(ByVal folder As String, ByVal cacheOnly A
                 SaveSetting SKW_APP, "BookKind", LCase$(CStr(p)), sig & "|" & got(CStr(p))
             End If
         Next
+        If Not was Then SKW_Status ""
         Application.StatusBar = False
     End If
     For Each p In names
@@ -1193,10 +1214,12 @@ Private Function SKW_Overlay(ByVal glob As Object, ByVal eff As Object) As Strin
                             If f <> "id" And f <> "changed" And f <> "volume" Then
                                 If Len(Trim$(e(f))) > 0 Then
                                     If Not d.Exists(f) Then
+                                        d("*own") = d("*own") & "|" & LCase$(CStr(f)) & "|"      ' 1.60.0: which cells are the effort's own
                                         d(f) = e(f): nCells = nCells + 1
                                     ElseIf CStr(d(f)) <> CStr(e(f)) Then
                                         ' 1.29.0 (G15): an effort's type that names another look for a kind keeps the
                                         ' Global type's look under it, as the app's deep merge does.
+                                        d("*own") = d("*own") & "|" & LCase$(CStr(f)) & "|"
                                         If LCase$(CStr(k)) = "table types" And Right$(LCase$(CStr(f)), 5) = " look" And Len(Trim$(CStr(d(f)))) > 0 Then d("under " & f) = d(f)
                                         d(f) = e(f): nCells = nCells + 1
                                     End If
@@ -1687,8 +1710,9 @@ End Function
 ' Every sheet: lower-case sheet name -> Collection of rows (lower-case header -> text).
 Private Function SKW_ReadWorkbook(ByVal path As String) As Object
     Dim xl As Object, wb As Object, ws As Object, v As Variant, r As Long, c As Long, res As Object
-    Dim rows As Collection, d As Object, h As String, hasAny As Boolean, ed As String
+    Dim rows As Collection, d As Object, h As String, hasAny As Boolean, ed As String, was As Boolean
     Set res = CreateObject("Scripting.Dictionary")
+    was = mProgOn                       ' a tool's own progress box stays; one opened only for this read closes after it
     SKW_StdError = ""
     mReadKind = ""
     mReadOwner = ""
@@ -1724,6 +1748,7 @@ Private Function SKW_ReadWorkbook(ByVal path As String) As Object
     Next
     wb.Close False
     xl.Quit
+    If Not was Then SKW_Status ""
     Set SKW_ReadWorkbook = res
     Exit Function
 Fail:
