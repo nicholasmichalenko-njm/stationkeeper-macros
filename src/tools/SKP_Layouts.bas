@@ -17,7 +17,7 @@ Public Function SKP_LyOpen() As String
     Dim i As Long, j As Long, sld As Object, use As Object, k As String, d As Object, n As Long
     Set mLay = New Collection
     Set mTick = CreateObject("Scripting.Dictionary")
-    Set mP = SKP_Deck()
+    Set mP = SKP_Deck.SKP_Deck()
     If mP Is Nothing Then SKP_LyOpen = SKP_Why(): Exit Function
     Set use = CreateObject("Scripting.Dictionary")
     For Each sld In mP.Slides

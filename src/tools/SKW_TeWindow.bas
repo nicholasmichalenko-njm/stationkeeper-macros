@@ -38,7 +38,7 @@ Private mOrder As Collection        ' the kinds, in the order the window lists t
 Private mLeft As Object             ' kind -> places left
 Private mText As Object             ' story type -> the text the list was made from
 Private mEntry As Object            ' the app's entry for this draft, or Nothing
-Private mId As String               ' the draft's id the counts are for
+Private mDraftId As String          ' the draft's id the counts are for
 Private mReported As Boolean        ' this document has an entry in Word's report
 Private mData As String             ' the effort's data folder, "" with none
 Private mMissedN As Long
@@ -119,7 +119,7 @@ Public Function SKW_TwOpen() As String
     mData = SKW_XsDataDir(mDoc)
     Set mEntry = Nothing
     ReadEntries
-    mId = DraftId()
+    mDraftId = DraftId()
     SKW_TwOpen = Scan()
     If mReported Then WriteReport
 End Function
@@ -521,7 +521,7 @@ Public Function SKW_TwHead(ByVal kind As String) As String
     If mNames Is Nothing Then Exit Function
     If Not mNames.Exists(kind) Then Exit Function
     For Each x In mItems
-        If x("kind") = kind Then n = n + 1
+        If x("kind") = kind And Not x("gone") Then n = n + 1
     Next
     SKW_TwHead = mNames(kind) & ": " & IIf(n = 0, "none left", n & IIf(n = 1, " place", " places"))
     If n > SHOWN Then SKW_TwHead = SKW_TwHead & ", the first " & SHOWN & " shown" & IIf(Right$(kind, 1) = "#", "", "; Tick All ticks every one")
@@ -625,15 +625,19 @@ End Function
 Private Sub ReadEntriesKeep()
     Dim seen As Object, id As String, k As Variant
     Set seen = mSeen
-    id = mId
+    id = mDraftId
     Set mSeen = CreateObject("Scripting.Dictionary")
     ReadEntries
     If DraftId() = id Then
         For Each k In seen.Keys
-            If seen(k) > mSeen(k) Then mSeen(k) = seen(k)
+            If Not mSeen.Exists(k) Then
+                mSeen(k) = seen(k)                         ' reading a key that is not there would add it, with no number
+            ElseIf seen(k) > mSeen(k) Then
+                mSeen(k) = seen(k)
+            End If
         Next
     End If
-    mId = DraftId()
+    mDraftId = DraftId()
 End Sub
 
 Private Function FixOne(ByVal x As Object) As Boolean
@@ -677,7 +681,7 @@ Private Function Holds(ByVal x As Object, ByVal which As String, ByVal kind As S
 End Function
 
 Public Function SKW_TwFix() As String
-    Dim x As Object, arr() As String, n As Long, i As Long, msg As String, track As Boolean, hidden As Boolean, done As Long, was As Long
+    Dim x As Object, arr() As String, n As Long, i As Long, msg As String, track As Boolean, hidden As Boolean, showing As Boolean, done As Long, was As Long
     Dim marks As Long, words As Long, line1 As String, later As Collection
     If mItems Is Nothing Or mDoc Is Nothing Then SKW_TwFix = "Nothing is listed yet.": Exit Function
     was = SKW_TwTicked()
@@ -722,6 +726,7 @@ Public Function SKW_TwFix() As String
     End If
     If later.Count > 0 Then
         hidden = mDoc.Bookmarks.ShowHidden
+        showing = True
         mDoc.Bookmarks.ShowHidden = True
         For Each x In later
             SKW_Step
@@ -740,6 +745,7 @@ Fail:
     msg = Err.Description
     On Error Resume Next
     mDoc.TrackRevisions = track
+    If showing Then mDoc.Bookmarks.ShowHidden = hidden
     SKW_Finish
     SKW_TwAgain
     SKW_TwFix = "Word stopped the fix (" & msg & "). One Ctrl+Z puts back what was done."

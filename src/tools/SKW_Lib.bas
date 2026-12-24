@@ -9,7 +9,7 @@ Option Explicit
 Option Private Module
 
 Public Const SKW_APP As String = "Stationkeeper Tools"
-Public Const SKW_VERSION As String = "1.25.0"
+Public Const SKW_VERSION As String = "1.65.0"
 
 Public SKW_StdError As String            ' why the standards workbook could not be read, last time
 Public SKW_TestRoots As String           ' tests: sync folders to look in, in place of this PC's
@@ -847,7 +847,7 @@ End Function
 ' cacheOnly: never open Excel; unknown comes back True when a workbook's answer was not on hand.
 Private Function SKW_FolderEffortBooks(ByVal folder As String, ByVal cacheOnly As Boolean, ByRef unknown As Boolean) As Collection
     Dim f As String, names As Collection, p As Variant, sig As String, kept As String, kinds As Object, toOpen As Collection, got As Object
-    Dim kind As String, hits As Collection, glob As String, n As Long
+    Dim kind As String, hits As Collection, glob As String, n As Long, was As Boolean
     Set hits = New Collection
     Set SKW_FolderEffortBooks = hits
     Set names = New Collection
@@ -875,6 +875,7 @@ Private Function SKW_FolderEffortBooks(ByVal folder As String, ByVal cacheOnly A
         End If
     Next
     If toOpen.Count > 0 Then
+        was = mProgOn
         SKW_Status "Looking for the effort's standards beside the document..."
         Set got = SKW_ReadKinds(toOpen)
         For Each p In toOpen
@@ -884,6 +885,7 @@ Private Function SKW_FolderEffortBooks(ByVal folder As String, ByVal cacheOnly A
                 SaveSetting SKW_APP, "BookKind", LCase$(CStr(p)), sig & "|" & got(CStr(p))
             End If
         Next
+        If Not was Then SKW_Status ""
         Application.StatusBar = False
     End If
     For Each p In names
@@ -1717,8 +1719,9 @@ End Function
 ' Every sheet: lower-case sheet name -> Collection of rows (lower-case header -> text).
 Private Function SKW_ReadWorkbook(ByVal path As String) As Object
     Dim xl As Object, wb As Object, ws As Object, v As Variant, r As Long, c As Long, res As Object
-    Dim rows As Collection, d As Object, h As String, hasAny As Boolean, ed As String
+    Dim rows As Collection, d As Object, h As String, hasAny As Boolean, ed As String, was As Boolean
     Set res = CreateObject("Scripting.Dictionary")
+    was = mProgOn                       ' a tool's own progress box stays; one opened only for this read closes after it
     SKW_StdError = ""
     mReadKind = ""
     mReadOwner = ""
@@ -1754,6 +1757,7 @@ Private Function SKW_ReadWorkbook(ByVal path As String) As Object
     Next
     wb.Close False
     xl.Quit
+    If Not was Then SKW_Status ""
     Set SKW_ReadWorkbook = res
     Exit Function
 Fail:
