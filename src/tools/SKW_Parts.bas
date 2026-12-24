@@ -147,7 +147,9 @@ Public Function SKW_PartInsert(ByVal part As String) As String
     End If
     SKW_UndoMark d
     FreeMarks d, z
-    Set r = b.Insert(Selection.Range, True)
+    Set r = Selection.Range.Duplicate
+    r.Collapse wdCollapseStart                      ' selected words are never typed over
+    Set r = b.Insert(r, True)
     SaysWhich d, r, z
     LetGo
     SKW_Finish
