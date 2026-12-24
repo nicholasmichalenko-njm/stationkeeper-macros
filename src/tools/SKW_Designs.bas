@@ -9,10 +9,13 @@ Attribute VB_Name = "SKW_Designs"
 ' =====================================================================
 Option Explicit
 
+Public SKW_TestDesigns As Object         ' tests: what the app would hand over
+
 Private Const TPL_NAME As String = "SK Template"
 
 Public Function SKW_Designs() As Object
     Dim e As Object
+    If Not SKW_TestDesigns Is Nothing Then Set SKW_Designs = SKW_TestDesigns: Exit Function
     Set e = SKW_Effort()
     If Not e("ok") Then Exit Function
     If e.Exists("designs") Then Set SKW_Designs = e("designs")

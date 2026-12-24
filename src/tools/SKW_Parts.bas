@@ -13,7 +13,7 @@ Attribute VB_Name = "SKW_Parts"
 ' =====================================================================
 Option Explicit
 
-Public SKW_TestParts As Object           ' tests: the template that holds the Quick Parts
+Public SKW_TestParts As String           ' tests: the template file that holds the Quick Parts
 
 Private Const PARTS_DIR As String = "Quick Parts from Word"
 
@@ -63,8 +63,8 @@ End Function
 ' A copy is loaded, so the app can still write its own file while Word is open.
 Private Function PartsTemplate(ByRef why As String) As Object
     Dim fso As Object, src As String, dst As String, t As Object
-    If Not SKW_TestParts Is Nothing Then Set PartsTemplate = SKW_TestParts: Exit Function
-    src = SKW_Effort()("template")
+    src = SKW_TestParts
+    If Len(src) = 0 Then src = SKW_Effort()("template")
     If Len(src) = 0 Then why = "The linked effort has no Word template yet. Make one in Stationkeeper first.": Exit Function
     On Error GoTo Fail
     Set fso = CreateObject("Scripting.FileSystemObject")

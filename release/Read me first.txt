@@ -1,4 +1,4 @@
-STATIONKEEPER MACROS 1.65.0
+STATIONKEEPER MACROS 1.66.0
 A menu and a bookshelf for the macros in a Word template. It never edits your code.
 
 1. TRY IT ON A COPY OF YOUR TEMPLATE FIRST.
@@ -92,6 +92,22 @@ CAPTURES GO TO THE EFFORT ONLY (1.52.0)
    Technical Edit; the Lists category is gone. When you update a template,
    a Stationkeeper Tools row that still holds an older release's title or
    category takes the new one; rows an admin changed by hand stay.
+
+QUICK PARTS, FIX THIS TABLE AND FIX NUMBERS (1.66.0)
+   Go with Stationkeeper 4.344.0. Open the effort there once first.
+   Quick Parts (Layout): the effort's Quick Parts in a window. Search,
+      insert, save the selection as one or in place of one (for this effort
+      only), and update the ones in the document that have changed since.
+   Fix This Table (Tables): gives the table at the cursor the look of a
+      table Quick Part. Words and merged cells stay. If it cannot tell a
+      caption row from a header row, it asks.
+   Fix Numbers (Fields): typed captions become real ones, and caption and
+      page numbers follow Formatting. It also runs before a PDF is made.
+   All three change a document only when it is on the effort's template:
+      the one attached and the one named in the file must both match. On
+      another template Fix Numbers only refreshes what is there, and Fix
+      This Table leaves the caption's number.
+   Word's own table styles are not put on, or asked for, by any tool now.
 
 TEN TOOLS FROM YOUR OWN MACROS (1.65.0)
    Each says how many it will change first, and one Ctrl+Z puts it back.
