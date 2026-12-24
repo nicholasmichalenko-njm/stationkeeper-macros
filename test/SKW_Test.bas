@@ -5531,3 +5531,167 @@ Bad:
     On Error Resume Next
     Unload frmSKPLayouts
 End Function
+
+' 1.66.0 (QP-4 to QP-6, item 269): Quick Parts, Fix This Table and Fix Numbers, on a template this test makes. Fictional Kestrel text.
+Public Function TW_Parts166(ByVal part As String) As String
+    Dim d As Object, n As Object, t As Object, s As String, p As String, was As String, i As Long, r As Object, c As Object
+    SKW_Quiet = True
+    On Error GoTo Bad
+    p = Environ$("TEMP") & "\Kestrel QP " & part & Format$(Now, "hhnnss")
+    MkDir p
+    SKW_TestParts = Template166(p)
+    Set SKW_TestDesigns = SKW_Json(Designs166())
+    SKW_CapTestDir = p
+    Set d = Documents.Add(Template:=SKW_TestParts)
+    d.TrackRevisions = False
+    s = "on=" & SKW_OnTemplate(d, was) & was
+    d.Content.Text = "Approach" & vbCr & "Some words here." & vbCr & "Second words here." & vbCr & "Staff" & vbCr & "Last words."
+    d.Paragraphs(1).Style = d.Styles(wdStyleHeading1)
+    d.Paragraphs(4).Style = d.Styles(wdStyleHeading1)
+    Select Case part
+    Case "insert"
+        was = d.Content.Text
+        d.Range(d.Paragraphs(5).Range.Start, d.Paragraphs(5).Range.Start).Select
+        Load frmSKWParts
+        s = s & " ## brand: " & frmSKWParts.TestBrand() & " ## list: " & frmSKWParts.TestPress("find:callout")
+        frmSKWParts.TestPress "pick:0"
+        s = s & " ## did: " & frmSKWParts.TestPress("insert") & " ## now=" & Replace(d.Content.Text, vbCr, "/") & " ## mark=" & Marks166(d)
+        d.Undo 1
+        s = s & " ## undone=" & (d.Content.Text = was)
+    Case "save"
+        d.Range(d.Paragraphs(2).Range.Start + 2, d.Paragraphs(3).Range.Start + 3).Select
+        Load frmSKWParts
+        frmSKWParts.TestPress "name:Key words"
+        frmSKWParts.TestPress "cat:Callouts"
+        s = s & " ## did: " & frmSKWParts.TestPress("save")
+        Set n = Documents.Open(p & "\Quick Parts from Word\" & Dir$(p & "\Quick Parts from Word\*.docx"), False, True, False)
+        s = s & " ## file=" & Replace(n.Content.Text, vbCr, "/")
+        n.Close SaveChanges:=0
+        s = s & " ## json=" & SKW_ReadUtf8(p & "\parts_word.json")
+    Case "old"
+        d.Bookmarks.Add "_SKP_55555555_00000000", d.Paragraphs(2).Range
+        Set r = d.Sections(1).Headers(1).Range
+        r.Text = "Old header"
+        d.Bookmarks.Add "_SKP_11111111_00000000", d.Sections(1).Headers(1).Range
+        was = d.Content.Text & d.Sections(1).Headers(1).Range.Text
+        Load frmSKWParts
+        s = s & " ## list: " & frmSKWParts.TestState()
+        s = s & " ## did: " & frmSKWParts.TestPress("all") & " ## now=" & Replace(d.Content.Text, vbCr, "/") & " ## header=" & Replace(d.Sections(1).Headers(1).Range.Text, vbCr, "/")
+        s = s & " ## left=" & SKW_PartsOld(d, p, i).Count
+        d.Undo 1
+        s = s & " ## undone=" & (d.Content.Text & d.Sections(1).Headers(1).Range.Text = was)
+        d.AttachedTemplate = ThisDocument.FullName
+        s = s & " ## other: " & SKW_PartsUpdate(d, "_SKP_55555555_00000000") & " ## same=" & (d.Content.Text & d.Sections(1).Headers(1).Range.Text = was)
+    Case "table"
+        Set t = d.Tables.Add(d.Paragraphs(5).Range, 3, 2)
+        t.Cell(1, 1).Merge t.Cell(1, 2)
+        t.Cell(1, 1).Range.Text = "Table 4. Crew hours by site and week"
+        t.Cell(2, 1).Range.Text = "Task": t.Cell(2, 2).Range.Text = "Hours"
+        t.Cell(3, 1).Range.Text = "Run" & vbCr & "Stand by": t.Cell(3, 2).Range.Text = "4"
+        t.Range.Font.Name = "Courier New"
+        t.Range.Font.Size = 14
+        was = d.Content.Text
+        t.Cell(3, 1).Range.Select
+        Load frmSKWFixTable
+        s = s & " ## brand: " & frmSKWFixTable.TestBrand() & " ## first: " & frmSKWFixTable.TestState()
+        s = s & " ## did: " & frmSKWFixTable.TestPress("fix") & " ## styles="
+        For Each r In t.Range.Paragraphs
+            If Len(r.Range.Text) > 0 And i < 6 Then s = s & IIf(i > 0, ",", "") & r.Style: i = i + 1
+        Next
+        s = s & " ## font=" & (t.Cell(3, 1).Range.Font.Name = d.Styles("Table Text").Font.Name) & " bold=" & t.Cell(2, 1).Range.Font.Bold
+        s = s & " ## words=" & (InStr(t.Range.Text, "Crew hours by site and week") > 0 And InStr(t.Range.Text, "Stand by") > 0 And t.Range.Cells.Count = 5)
+        s = s & " ## fields=" & t.Range.Fields.Count & " ## mark=" & UBound(Split(Marks166(d), "_SKP_"))
+        d.Undo 1
+        s = s & " ## undone=" & (d.Content.Text = was)
+        Unload frmSKWFixTable
+    Case "numbers"
+        d.Paragraphs(2).Range.Text = "Table 9. Crew hours by site and week" & vbCr
+        d.Paragraphs(2).Style = d.Styles(wdStyleCaption)
+        d.Paragraphs(5).Range.Text = "Table 9. Staff on hand by site and week"
+        d.Paragraphs(5).Style = d.Styles(wdStyleCaption)
+        was = d.Content.Text
+        s = s & " ## did: " & SKW_FixNumbers() & " ## caps=" & Caps166(d)
+        d.Activate
+        d.Undo 1
+        s = s & " ## undone=" & (d.Content.Text = was)
+        SKW_FixNumbers
+        d.Activate
+        d.Range(0, 0).InsertBefore "Summary" & vbCr
+        s = s & " ## again: " & SKW_FixNumbers() & " ## moved=" & Caps166(d) & " ##"
+    End Select
+    Tidy166 d
+    TW_Parts166 = part & ": " & s
+    Exit Function
+Bad:
+    s = s & " ## ERROR " & Err.Number & " " & Err.Description
+    Tidy166 d
+    TW_Parts166 = part & ": " & s
+End Function
+
+Private Sub Tidy166(ByVal d As Object)
+    On Error Resume Next
+    Unload frmSKWParts
+    Unload frmSKWFixTable
+    Set SKW_TestDesigns = Nothing
+    SKW_TestParts = ""
+    SKW_CapTestDir = ""
+    d.Close SaveChanges:=0
+End Sub
+
+Private Function Caps166(ByVal d As Object) As String
+    Dim p As Object
+    For Each p In d.Paragraphs
+        If p.Style = d.Styles(wdStyleCaption).NameLocal Then Caps166 = Caps166 & "[" & Replace(Replace(p.Range.Text, vbCr, ""), vbTab, " ") & "]"
+    Next
+End Function
+
+Private Function Marks166(ByVal d As Object) As String
+    Dim b As Object
+    d.Bookmarks.ShowHidden = True
+    For Each b In d.Bookmarks
+        If Left$(b.Name, 5) = "_SKP_" Then Marks166 = Marks166 & b.Name
+    Next
+    d.Bookmarks.ShowHidden = False
+End Function
+
+' The effort's template as the app makes it: its name kept in the file, its styles, and two Quick Parts that say which they are.
+Private Function Template166(ByVal folder As String) As String
+    Dim x As Object, t As Object, tt As Object, v As Variant
+    Set x = Documents.Add(NewTemplate:=True)
+    x.CustomDocumentProperties.Add "SK Template", False, 4, "Kestrel Volume I"
+    For Each v In Array("Table Header", "Table Text")
+        x.Styles.Add(CStr(v), 1).BaseStyle = x.Styles(wdStyleNormal).NameLocal
+    Next
+    With x.ListTemplates.Add(True).ListLevels(1)
+        .NumberFormat = "%1"
+        .NumberStyle = 0
+        .LinkedStyle = x.Styles(wdStyleHeading1).NameLocal
+    End With
+    x.SaveAs2 folder & "\Kestrel Volume I.dotx", 14
+    x.Content.Text = "New callout" & vbCr & "New header" & vbCr
+    x.Bookmarks.Add "_SKP_55555555_66666666", x.Paragraphs(1).Range
+    For Each t In Templates
+        If LCase$(t.FullName) = LCase$(x.FullName) Then Set tt = t
+    Next
+    If tt Is Nothing Then Set tt = x.AttachedTemplate
+    tt.BuildingBlockEntries.Add "Kestrel Callout", 1, "Callouts", x.Paragraphs(1).Range
+    tt.BuildingBlockEntries.Add "Kestrel Header", 1, "Headers", x.Paragraphs(2).Range
+    x.Content.Delete
+    x.Save
+    Template166 = x.FullName
+    x.Close SaveChanges:=0
+End Function
+
+Private Function Designs166() As String
+    Dim s As String, cell As String
+    cell = "'align':0,'valign':1,'top':'0','bottom':'0','left':'0','right':'0','span':"
+    s = "{'schema_version':'1.0','templates':['Kestrel Volume I'],'quick_parts':[" & _
+        "{'name':'Kestrel Callout','was':'','category':'Callouts','gallery':'','kind':'Text','part':'55555555','look':'66666666','words':'New callout'}," & _
+        "{'name':'Kestrel Header','was':'','category':'Headers','gallery':'','kind':'Header','part':'11111111','look':'22222222','words':'New header'}]," & _
+        "'table_designs':[{'name':'Hours table','was':'','part':'a1a1a1a1','look':'b2b2b2b2','columns':2,'widths':[60,40],'width':'100%','align':0,'indent':0,'foot':['1|8|1F3864','1|8|1F3864'],'margins':{'top':0,'left':4,'bottom':0,'right':4},'rows':["
+    s = s & "{'role':'caption','height':0,'exact':false,'keep':true,'repeat':true,'cells':[{" & cell & "2,'style':'Caption','fill':'1F3864','color':'FFFFFF'}]}," & _
+        "{'role':'header','height':0,'exact':false,'keep':true,'repeat':true,'cells':[{" & cell & "1,'style':'Table Header','fill':'D9E2F3','bold':true},{" & cell & "1,'style':'Table Header','fill':'D9E2F3','bold':true}]}," & _
+        "{'role':'body','height':0,'exact':false,'keep':true,'repeat':false,'cells':[{" & cell & "1,'style':'Table Text','fill':''},{" & cell & "1,'style':'Table Text','fill':''}]}]}],"
+    s = s & "'captions':[{'label':'Table','count':'Table','part':'body','chapter_level':1,'chapter_field':'STYLEREF 1 ~~s','number_field':'SEQ Table ~~* ARABIC ~~s 1','separator':'-','after':'.~t','style':'Caption','position':'above'}],'page_numbers':[]}"
+    Designs166 = Replace(Replace(s, "'", Chr$(34)), "~", "\")
+End Function

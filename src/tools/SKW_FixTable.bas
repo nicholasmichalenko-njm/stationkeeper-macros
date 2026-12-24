@@ -627,7 +627,7 @@ Public Function SKW_FtFix(ByVal st As Object, ByVal k As Long, ByVal first As St
     On Error GoTo 0
     SKW_Finish
     ok = True
-    SKW_FtFix = "Done: this table is a " & z("name") & " now." & IIf(did, " Its caption number was fixed.", "") & IIf(Len(note) > 0, " " & note, "") & _
+    SKW_FtFix = "Done: this table is " & z("name") & " now." & IIf(did, " Its caption number was fixed.", "") & IIf(Len(note) > 0, " " & note, "") & _
         IIf(onIt, "", " " & why) & StyleWords(missing) & " One Ctrl+Z undoes it."
     Exit Function
 Fail:
