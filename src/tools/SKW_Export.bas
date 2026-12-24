@@ -107,7 +107,7 @@ Public Function SKW_ExRead(ByVal kind As String, ByVal who As String, ByVal plac
         If Len(bad) > 0 Then Exit Function
         On Error GoTo Fail
     Else
-        Set p = SKP_Deck()
+        Set p = SKP_Deck.SKP_Deck()
         If p Is Nothing Then bad = SKP_Why(): Exit Function
         mSrc = p.Name
     End If

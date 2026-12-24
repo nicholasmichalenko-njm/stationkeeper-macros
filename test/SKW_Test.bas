@@ -5238,7 +5238,8 @@ Public Function TW_Wm165(ByVal part As String) As String
         was = CStr(d.PageSetup.LeftMargin)
         frmSKWPageSet.TestPress "on:3"
         s = s & " ## will: " & frmSKWPageSet.TestPress("box:3=0.8")
-        s = s & " ## did: " & frmSKWPageSet.TestPress("change") & " ## now=" & Format$(d.PageSetup.LeftMargin, "0.0")
+        s = s & " ## did: " & frmSKWPageSet.TestPress("change")
+        s = s & " ## now=" & Format$(d.PageSetup.LeftMargin, "0.0")
         d.Undo 1
         s = s & " ## undone=" & (CStr(d.PageSetup.LeftMargin) = was)
         d.Paragraphs(5).Range.Select
@@ -5255,10 +5256,13 @@ Public Function TW_Wm165(ByVal part As String) As String
         s = s & " ## brand: " & frmSKWFindMark.TestBrand()
         frmSKWFindMark.TestPress "text:kestrel"
         s = s & " ## found: " & frmSKWFindMark.TestPress("find")
-        s = s & " ## mark: " & frmSKWFindMark.TestPress("mark") & " ## lit=" & Lit165(d)
-        s = s & " ## select: " & frmSKWFindMark.TestPress("select")
+        s = s & " ## mark: " & frmSKWFindMark.TestPress("mark")
+        s = s & " ## lit=" & Lit165(d)
         d.Undo 1
         s = s & " ## undone=" & Lit165(d)
+        was = d.Content.Text
+        s = s & " ## select: " & frmSKWFindMark.TestPress("select")
+        s = s & " ## text same=" & (d.Content.Text = was)
         Unload frmSKWFindMark
     Case "clean"
         was = d.Content.Text
@@ -5268,7 +5272,8 @@ Public Function TW_Wm165(ByVal part As String) As String
         frmSKWCleanUp.TestPress "copy"
         frmSKWCleanUp.TestPress "kind:3"
         s = s & " ## will: " & frmSKWCleanUp.TestPress("kind:5")
-        s = s & " ## did: " & frmSKWCleanUp.TestPress("clean") & " ## now=" & Replace(d.Content.Text, vbCr, "/")
+        s = s & " ## did: " & frmSKWCleanUp.TestPress("clean")
+        s = s & " ## now=" & Replace(d.Content.Text, vbCr, "/")
         d.Undo 1
         s = s & " ## undone=" & (d.Content.Text = was)
         Unload frmSKWCleanUp
@@ -5313,7 +5318,8 @@ Public Function TW_Wm165(ByVal part As String) As String
         s = "open=" & SKW_LnOpen() & " ## was=" & Nums165(d)
         Load frmSKWListNum
         s = s & " ## brand: " & frmSKWListNum.TestBrand() & " ## will: " & frmSKWListNum.TestPress("heads")
-        s = s & " ## did: " & frmSKWListNum.TestPress("restart") & " ## now=" & Nums165(d)
+        s = s & " ## did: " & frmSKWListNum.TestPress("restart")
+        s = s & " ## now=" & Nums165(d)
         d.Undo 1
         s = s & " ## undone=" & Nums165(d)
         d.Range(d.Paragraphs(8).Range.Start + 5, d.Paragraphs(8).Range.Start + 5).Select

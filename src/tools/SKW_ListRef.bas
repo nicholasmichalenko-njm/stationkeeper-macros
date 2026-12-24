@@ -122,7 +122,7 @@ Public Function SKW_LnRestart(ByVal where As String) As String
         Set r = mDoc.Content.Duplicate
         r.SetRange v, v
         Set p = r.Paragraphs(1)
-        Set lf = p.Range.ListFormat
+        Set lf = r.ListFormat                     ' the point where the paragraph starts: given the whole paragraph, Word starts again one paragraph late
         If lf.ListValue <> StartOf(p) Then
             lf.ApplyListTemplate ListTemplate:=lf.ListTemplate, ContinuePreviousList:=False, ApplyTo:=wdListApplyToThisPointForward, DefaultListBehavior:=wdWord10ListBehavior
             Set p = r.Paragraphs(1)
