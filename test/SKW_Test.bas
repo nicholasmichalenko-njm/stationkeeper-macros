@@ -4759,6 +4759,11 @@ Public Function TW_TeWindow159() As String
     d.Content.InsertBefore "Kestrel. "
     s = s & " ## changed: " & SKW_TwFix()
     s = s & " ## file=" & SKW_ReadUtf8(dd & "\tech_edit_word.json")
+    stage = "units"
+    d.Content.InsertBefore "In the 1990s it held 5kg. "
+    SKW_TwAgain
+    SKW_TwTickKind "unit_space"
+    s = s & " ## units: " & SKW_TwFix() & " text=" & Left$(d.Content.Text, 26)
     Unload frmSKWTechEdit
     d.Close SaveChanges:=0
     stage = "long"
