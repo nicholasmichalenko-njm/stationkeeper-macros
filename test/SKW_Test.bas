@@ -3386,6 +3386,38 @@ Private Sub NsAppend(ByVal p As String, ByVal nm As String, ByVal setName As Str
     xl.Quit
 End Sub
 
+' 1.65.0: the box that says the folder is being looked through closes after the look, when no tool had one open.
+Public Function TW_FindBox(ByVal folder As String) As String
+    Dim d As Object, s As String, prevE As String
+    SKW_Quiet = True
+    On Error GoTo Bad
+    prevE = SKW_EffortStdPath()
+    SKW_SetEffortStdPath ""
+    If Len(Dir$(folder, vbDirectory)) = 0 Then MkDir folder
+    If Len(Dir$(folder & "\Kestrel box.xlsx")) > 0 Then Kill folder & "\Kestrel box.xlsx"
+    s = "new: " & Left$(SKW_NewWorkbook(folder & "\Kestrel box.xlsx", "Effort Standards", "Kestrel"), 20)
+    Set d = Documents.Add
+    d.SaveAs2 FileName:=folder & "\Kestrel box.docx", FileFormat:=12, AddToRecentFiles:=False
+    d.Activate
+    SKW_ProgressDone
+    SKW_ProgressLine = ""
+    SKW_ProgressForce = True
+    s = s & " ## found=" & (Len(SKW_FindEffortStd(False)) > 0)
+    s = s & " ## box said=[" & SKW_ProgressLine & "] now=" & SKW_ProgressProbe()
+Done:
+    On Error Resume Next
+    SKW_ProgressForce = False
+    SKW_ProgressDone
+    d.Close SaveChanges:=0
+    SKW_SetEffortStdPath prevE
+    SKW_ForgetEffort
+    TW_FindBox = s
+    Exit Function
+Bad:
+    s = s & " ## ERROR " & Err.Number & " " & Err.Description
+    Resume Done
+End Function
+
 Public Function TW_NameSet(ByVal arg As String) As String
     Dim s As String, prev As String, prevE As String, stage As String, book As String, eb As String, rows As Collection, r As Object
     Dim nA As Long, nC As Long, nS As Long, d As Object, st As Object, v As Variant, i As Long, w As Collection

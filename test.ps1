@@ -972,6 +972,8 @@ try {
         [string]$nsf = Join-Path $work 'Name and Set'
         Remove-Item $nsf -Recurse -Force -ErrorAction SilentlyContinue
         New-Item -ItemType Directory -Force $nsf | Out-Null
+        $fb = RunW $word 'SKW_Test.TW_FindBox' (Join-Path $work 'Find box')
+        Check '1.65.0: the box that says the folder is being looked through closes after the look' ($fb -match '## found=True ## box said=\[[^\]]*Looking for the effort[^\]]*\] now=\(no window\)$') $fb
         $ns = RunW $word 'SKW_Test.TW_NameSet' $nsf
         Write-Output "NAMESET: $ns"
         Check '1.32.0: the workbook writer keeps two rows of one name when their Sets differ, and adds nothing the second time' (($ns -match '## write: \[\] added=3 same=0 ## again: \[\] added=0 same=3 ## template: \[\] added=1') -and ($ns -notmatch 'ERROR')) $ns

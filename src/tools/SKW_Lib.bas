@@ -846,7 +846,7 @@ End Function
 ' cacheOnly: never open Excel; unknown comes back True when a workbook's answer was not on hand.
 Private Function SKW_FolderEffortBooks(ByVal folder As String, ByVal cacheOnly As Boolean, ByRef unknown As Boolean) As Collection
     Dim f As String, names As Collection, p As Variant, sig As String, kept As String, kinds As Object, toOpen As Collection, got As Object
-    Dim kind As String, hits As Collection, glob As String, n As Long
+    Dim kind As String, hits As Collection, glob As String, n As Long, was As Boolean
     Set hits = New Collection
     Set SKW_FolderEffortBooks = hits
     Set names = New Collection
@@ -874,6 +874,7 @@ Private Function SKW_FolderEffortBooks(ByVal folder As String, ByVal cacheOnly A
         End If
     Next
     If toOpen.Count > 0 Then
+        was = mProgOn
         SKW_Status "Looking for the effort's standards beside the document..."
         Set got = SKW_ReadKinds(toOpen)
         For Each p In toOpen
@@ -883,6 +884,7 @@ Private Function SKW_FolderEffortBooks(ByVal folder As String, ByVal cacheOnly A
                 SaveSetting SKW_APP, "BookKind", LCase$(CStr(p)), sig & "|" & got(CStr(p))
             End If
         Next
+        If Not was Then SKW_Status ""
         Application.StatusBar = False
     End If
     For Each p In names
