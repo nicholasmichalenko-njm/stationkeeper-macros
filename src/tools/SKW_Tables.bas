@@ -8,9 +8,25 @@ Attribute VB_Name = "SKW_Tables"
 ' =====================================================================
 Option Explicit
 
-' Checks every table against the Global table types: table style, header row repeating on each page, rows breaking across pages, width, floating tables, tables inside tables, header and body styles, and a caption above or below. Changes nothing.
+Private mMost As Long              ' 1.65.0: the most characters a cell may hold; 0 is not checked
+
+' Checks every table against the Global table types: table style, header row repeating on each page, rows breaking across pages, width, floating tables, tables inside tables, header and body styles, and a caption above or below. It asks for the most characters a cell may hold; leave it blank to skip that. Changes nothing.
 Public Sub TableStandardsAudit()
+    Dim s As String
+    mMost = 0
+    If Not SKW_IsQuiet() And Documents.Count > 0 Then
+        s = InputBox("What is the most characters a table cell may hold? Leave it blank to skip this check.", "Table Standards Audit", GetSetting(SKW_APP, "Tables", "most in a cell", ""))
+        If StrPtr(s) = 0 Then Exit Sub                       ' Cancel
+        mMost = Val(Replace(s, ",", ""))
+        SaveSetting SKW_APP, "Tables", "most in a cell", IIf(mMost > 0, CStr(mMost), "")
+    End If
     SKW_Show SKW_TableStandardsAudit()
+    mMost = 0
+End Sub
+
+' The most characters a cell may hold, for the next audit (0: not checked).
+Public Sub SKW_CellLimit(ByVal most As Long)
+    mMost = most
 End Sub
 
 ' ---------------------------------------------------------------------
@@ -266,6 +282,12 @@ Public Function SKW_TableStandardsAudit() As String
                 End If
             Next
             If bad > 0 Then rows.Add SKW_Row(i, pg, "Cell styles", bad & " cell(s) not in the type's header or body style", ft)
+        End If
+        If mMost > 0 Then
+            For Each c In t.Range.Cells
+                n = Len(c.Range.Text) - 2                    ' without the cell's end mark
+                If n > mMost Then rows.Add SKW_Row(i, pg, "Cell length", "Row " & c.RowIndex & ", column " & c.ColumnIndex & " holds " & n & " characters; the most is " & mMost, SKW_Excerpt(c.Range.Text, 60))
+            Next
         End If
         If Not HasCaption(t, capStyle, inFirst) Then rows.Add SKW_Row(i, pg, "Caption", "No caption above or below (style " & capStyle & " or a SEQ field)", ft)
         If rows.Count > before Then nBadTables = nBadTables + 1

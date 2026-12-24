@@ -61,7 +61,7 @@ Public Function SKW_ContentPastMargins() As String
             nBig = nBig + 1
             Set r = d.Sections(i).Range.Duplicate
             r.Collapse wdCollapseStart
-            rows.Add SKW_Row(SKW_Page(r), "Large page", "Section " & i & " is " & Format$(ps.PageWidth / 72, "0.##") & " x " & Format$(ps.PageHeight / 72, "0.##") & " in", SKW_Excerpt(r.Paragraphs(1).Range.Text, 80))
+            rows.Add SKW_Row(SKW_Page(r), "Large page", "Section " & i & " is " & SKW_ValNum(ps.PageWidth / 72) & " x " & SKW_ValNum(ps.PageHeight / 72) & " in", SKW_Excerpt(r.Paragraphs(1).Range.Text, 80))
         End If
     Next
     ' ---- tables

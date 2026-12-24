@@ -15,9 +15,9 @@ Public Sub SectionMap()
     SKW_Show SKW_SectionMap()
 End Sub
 
-' One report of what moves text between pages: headings that do not keep with the next paragraph, captions that do not keep with their table, long runs of kept paragraphs, manual page and column breaks, empty paragraphs used for spacing, line breaks ending paragraphs and body text set to start a new page. Changes nothing.
+' One report of what moves text between pages: headings that do not keep with the next paragraph, captions that do not keep with their table, long runs of kept paragraphs, manual page and column breaks, empty paragraphs used for spacing, line breaks ending paragraphs, body text set to start a new page, and paragraphs that leave one line alone on a page. Changes nothing.
 Public Sub KeepWithNextAudit()
-    SKW_Show SKW_RunSet("Pagination Check", "", Array("SKW_KeepWithNextAudit|Keep with next", "SKW_BreakHygiene|Breaks and spacing"), False)
+    SKW_Show SKW_RunSet("Pagination Check", "", Array("SKW_KeepWithNextAudit|Keep with next", "SKW_BreakHygiene|Breaks and spacing", "SKW_WidowCheck|Widows and orphans"), False)
 End Sub
 
 ' Compares each table of contents with the headings: headings missing from it, entries whose heading changed or went, and page numbers that are out of date. Changes nothing.
@@ -154,6 +154,71 @@ Public Function SKW_KeepWithNextAudit() As String
         " paragraphs; setting MaxKeepWithNextChain). Turn on Keep with next in the style (Paragraph > Line and Page Breaks), not paragraph by paragraph. Changes nothing.", _
         Array("Rule", "Finding", "Style", "Page", "Text"), rows
     SKW_KeepWithNextAudit = "Headings " & nH & ", captions " & nC & ", long chains " & nL & "."
+End Function
+
+' 1.65.0 (WM-6): a paragraph's first line alone at the foot of a page (orphan) or its last alone at the top of one (widow).
+' Word keeps two lines together only where Widow/Orphan control is on, so only paragraphs without it are looked at.
+Public Function SKW_WidowCheck() As String
+    Dim d As Object, msg As String, rows As New Collection, p As Object, a As Long, b As Long, x As Long, nOff As Long, nW As Long, nO As Long, r As Object, wasSaved As Boolean
+    Set SKW_LastReport = Nothing
+    msg = SKW_Begin("Widows and orphans", False)
+    If Len(msg) > 0 Then SKW_WidowCheck = msg: Exit Function
+    Set d = ActiveDocument
+    wasSaved = d.Saved
+    SKW_Steps d.Paragraphs.Count, "Paragraph"
+    For Each p In d.Paragraphs
+        SKW_Step
+        If Not CBool(p.WidowControl) And p.Range.End - p.Range.Start > 20 Then
+            nOff = nOff + 1
+            a = p.Range.Start: b = p.Range.End - 1
+            If PageAt(d, a) <> PageAt(d, b) And Not p.Range.Information(wdWithInTable) Then
+                x = Turn(d, a, b)                      ' the first letter on the second page
+                Set r = d.Content.Duplicate
+                If HeightAt(d, a) = HeightAt(d, x - 1) Then
+                    nO = nO + 1
+                    r.SetRange a, x
+                    If rows.Count < 300 Then rows.Add SKW_Row("Orphan", "The first line stands alone at the foot of the page. Turn on Widow/Orphan control in its style", "Body", SKW_Page(r), r.Text)
+                End If
+                x = Turn(d, a, b, True)                ' the first letter on the last page
+                If HeightAt(d, x) = HeightAt(d, b) Then
+                    nW = nW + 1
+                    r.SetRange x, b
+                    If rows.Count < 300 Then rows.Add SKW_Row("Widow", "The last line stands alone at the top of the page. Turn on Widow/Orphan control in its style", "Body", SKW_Page(r), r.Text)
+                End If
+            End If
+        End If
+    Next
+    If wasSaved And Not d.Saved Then d.Saved = True
+    SKW_Finish
+    msg = nW & " widow(s) and " & nO & " orphan(s); " & nOff & " paragraph(s) have Widow/Orphan control off."
+    SKW_Report "Widows and Orphans", msg & " A paragraph with the control on keeps two lines together by itself. Changes nothing.", Array("Rule", "Finding", "Where", "Page", "Text"), rows
+    SKW_WidowCheck = msg
+End Function
+
+Private Function PageAt(ByVal d As Object, ByVal at As Long) As Long
+    Dim r As Object
+    Set r = d.Content.Duplicate
+    r.SetRange at, at
+    PageAt = r.Information(wdActiveEndPageNumber)
+End Function
+
+Private Function HeightAt(ByVal d As Object, ByVal at As Long) As Single
+    Dim r As Object
+    Set r = d.Content.Duplicate
+    r.SetRange at, at
+    HeightAt = r.Information(wdVerticalPositionRelativeToPage)
+End Function
+
+' The first place between a and b that is not on a's page; last: the first that is on b's page.
+Private Function Turn(ByVal d As Object, ByVal a As Long, ByVal b As Long, Optional ByVal last As Boolean = False) As Long
+    Dim m As Long, pa As Long, pb As Long, after As Boolean
+    pa = PageAt(d, a): pb = PageAt(d, b)
+    Do While b - a > 1
+        m = (a + b) \ 2
+        If last Then after = (PageAt(d, m) = pb) Else after = (PageAt(d, m) <> pa)
+        If after Then b = m Else a = m
+    Loop
+    Turn = b
 End Function
 
 Public Function SKW_BreakHygiene() As String

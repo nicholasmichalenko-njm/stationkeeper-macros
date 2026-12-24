@@ -1144,6 +1144,10 @@ Public Function SKP_FixCopy(ByVal p As Object, ByVal what As String, ByVal targe
     SKP_FixCopy = FixCopy(p, what, target, c)
 End Function
 
+Public Sub SKP_SetLayout(ByVal sld As Object, ByVal lay As Object)
+    SetLayout sld, lay
+End Sub
+
 Public Sub SKP_FinishCopy(ByVal c As Object)
     FinishCopy c
 End Sub
