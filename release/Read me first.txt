@@ -1,4 +1,4 @@
-STATIONKEEPER MACROS 1.57.0
+STATIONKEEPER MACROS 1.58.0
 A menu and a bookshelf for the macros in a Word template. It never edits your code.
 
 1. TRY IT ON A COPY OF YOUR TEMPLATE FIRST.
@@ -92,6 +92,15 @@ CAPTURES GO TO THE EFFORT ONLY (1.52.0)
    Technical Edit; the Lists category is gone. When you update a template,
    a Stationkeeper Tools row that still holds an older release's title or
    category takes the new one; rows an admin changed by hand stay.
+
+TEMPLATE SETS (1.58.0)
+   Goes with Stationkeeper 4.335.0. There can be several Global template
+   sets. The first is Global Standards.xlsx, as before. Another set has its
+   own workbook beside it, such as Programs Template Set.xlsx. An effort's
+   workbook says which set it starts from on its Read me tab, and the tools
+   read that set under the effort's own values. Lists stay in Global
+   Standards.xlsx. There is nothing to choose. Reports name the set, and
+   say so when its workbook is not there.
 
 CHOICES MADE ON PURPOSE (1.57.0)
    Goes with Stationkeeper 4.315.0. Under Acronyms. Show Choices on

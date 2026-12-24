@@ -993,6 +993,18 @@ try {
         Check '1.33.0: the report lists what was skipped and why' (($fu -match '\| OLM \| Spelled out again \| Osprey Link Module \(OLM\) \| OLM \| Skipped: the text changed since the app''s check') -and ($fu -match '\| ZRT \| Used before it is spelled out \| ZRT \| Zone Relay Tower \(ZRT\) \| Skipped: the text changed') -and ($fu -match '\| ZRT \| Used before it is spelled out \| SPB \| ZRT \| Skipped: its first use was skipped')) $fu
         Check '1.33.0: run again, the changes already made count as done and nothing more changes' ($fu -match '## again: Applied 0 change\(s\) [^#]*/ 5 were already done\. / 3 skipped') $fu
         # 1.48.0 (M-XR, app 4.253.0 XR3): Apply Cross-reference Fixes from the app's Copy Review.
+        # 1.58.0 (M-TS, app 4.332.0): the template set an effort starts from.
+        [string]$tsf = Join-Path $work 'Template sets'
+        Remove-Item $tsf -Recurse -Force -ErrorAction SilentlyContinue
+        New-Item -ItemType Directory -Force $tsf | Out-Null
+        $ts = RunW $word 'SKW_Test.TW_TemplateSet158' $tsf
+        Write-Output "TEMPLATESET158: $ts"
+        Check '1.58.0 (M-TS): with no effort the Global Standards stand alone' (($ts -match '^global: body_size=11,table_size=9,only_global=yes, captions=1 phrases=1 field=docnum ##') -and ($ts -notmatch 'ERROR at')) $ts
+        Check '1.58.0 (M-TS): each tab the set''s workbook fills takes the Global tab''s place, the effort''s values go over it, and the lists, the fields and a tab with no rows stay Global' ($ts -match '## set: body_size=13,table_size=10, captions=1 phrases=1 field=docnum key=True ') $ts
+        Check '1.58.0 (M-TS): the choice and every report name the set' (($ts -match '## choose: [^#]*from the template set Programs; 1 value\(s\) changed') -and ($ts -match ' std=Standards: Global Standards\.xlsx, with the effort''s Kestrel_Effort_Standards\.xlsx over it \(from the template set Programs; 1 value')) $ts
+        Check '1.58.0 (M-TS): Global Standards or Efforts on the line is the first set, the Global workbook itself' (($ts -match '## first: body_size=13,table_size=9,only_global=yes, [^#]*note=\[1 value\(s\) changed') -and ($ts -match '## efforts: body_size=13,table_size=9,only_global=yes, ')) $ts
+        Check '1.58.0 (M-TS): a set with no workbook there is said, and the Global Standards are used; once its workbook arrives it is read' (($ts -match '## gone: body_size=13,table_size=9,only_global=yes, [^#]*note=\[its template set Harbor Plans has no workbook beside the Global Standards') -and ($ts -match '## arrives: body_size=13,table_size=10, ')) $ts
+        Check '1.58.0 (M-TS): the three Read me lines are read, beside the label or after a colon' ($ts -match '## lines: Program Standards/Osprey/Programs two: Program Standards/Osprey$') $ts
         # 1.57.0 (M-OP, app 4.315.0 BD-E): choices made on purpose, as comments in the open document.
         [string]$opf = Join-Path $work 'On purpose'
         Remove-Item $opf -Recurse -Force -ErrorAction SilentlyContinue

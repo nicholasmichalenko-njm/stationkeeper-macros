@@ -54,7 +54,7 @@ End Function
 ' keep list from Table looks, through the first table type, and that type's cell margins in points.
 Private Sub LoadTable()
     Dim types As Collection, roles As Object, m As Variant, i As Long, k As String
-    k = SKW_StandardsPath() & "|" & SKW_StdChanged()
+    k = SKW_StdKey()          ' 1.58.0: the effort's own workbook and its template set's count too
     If k = mKey Then Exit Sub
     mKey = k
     mHead = "": mBody = "": mKeep = ""

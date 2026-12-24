@@ -42,6 +42,10 @@ Private mEffStamp As Date
 Private mEffNote As String             ' what the overlay did, for reports
 Private mReadKind As String            ' what the workbook last read says it is on its Read me tab, or ""
 Private mReadOwner As String           ' and whose it says it is
+Private mReadStarts As String          ' and, for an effort's or a program's, the template set it says it starts from (1.58.0)
+Private mSetPath As String             ' that set's own workbook beside the Global Standards, or "" for the first set
+Private mSetStamp As Date              ' 0 while it is not there
+Private mSetNote As String             ' what came of it, for reports
 Private mStdKind As String
 Private mStdOwner As String
 Private mEffKind As String
@@ -940,23 +944,35 @@ End Function
 ' ---------------------------------------------------------------------
 ' v: the top left cells of the Read me tab. kind comes back as Global Standards, Effort Standards,
 ' Program Standards, or "" when the line is not there or says something else.
-Public Sub SKW_ReadMeLines(ByVal v As Variant, ByRef kind As String, ByRef owner As String)
-    Dim r As Long, c As Long, c2 As Long, t As String, rest As String, k As Variant
+' starts (1.58.0): the template set an effort's or a program's workbook says it starts from, or "".
+Public Sub SKW_ReadMeLines(ByVal v As Variant, ByRef kind As String, ByRef owner As String, Optional ByRef starts As String)
+    Dim r As Long, c As Long, c2 As Long, t As String, rest As String, k As Variant, n As Long
     kind = ""
     owner = ""
+    starts = ""
     If Not IsArray(v) Then Exit Sub
     For r = LBound(v, 1) To UBound(v, 1)
         For c = LBound(v, 2) To UBound(v, 2)
             t = Trim$(SKW_Cell(v(r, c)))
-            If LCase$(Left$(t, 16)) = "this workbook is" Or LCase$(Left$(t, 13)) = "it belongs to" Then
-                rest = Trim$(Mid$(t, IIf(LCase$(Left$(t, 1)) = "t", 17, 14)))
+            n = 0
+            If LCase$(Left$(t, 16)) = "this workbook is" Then
+                n = 16
+            ElseIf LCase$(Left$(t, 13)) = "it belongs to" Then
+                n = 13
+            ElseIf LCase$(Left$(t, 14)) = "it starts from" Then
+                n = 14
+            End If
+            If n > 0 Then
+                rest = Trim$(Mid$(t, n + 1))
                 If Left$(rest, 1) = ":" Then rest = Trim$(Mid$(rest, 2))
                 If Len(rest) = 0 Then
                     For c2 = c + 1 To UBound(v, 2)
                         If Len(rest) = 0 Then rest = Trim$(SKW_Cell(v(r, c2)))
                     Next
                 End If
-                If LCase$(Left$(t, 1)) = "t" Then
+                If n = 14 Then
+                    If Len(starts) = 0 Then starts = rest
+                ElseIf n = 16 Then
                     If Len(kind) = 0 Then
                         For Each k In Array("Global Standards", "Effort Standards", "Program Standards")
                             If InStr(1, rest, CStr(k), vbTextCompare) > 0 Then kind = CStr(k)
@@ -1028,7 +1044,7 @@ Public Function SKW_Std() As Object
     Set wbk = SKW_Workbook()
     Set e = SKW_Effort()
     If Not e("ok") Then Set SKW_Std = wbk: Exit Function
-    key = mStdPath & "|" & mStdStamp & "|" & IIf(wbk Is Nothing, "none", "wb") & "|" & e("key")
+    key = StdStamps() & "|" & IIf(wbk Is Nothing, "none", "wb") & "|" & e("key")
     If key = mMergedKey And Not mMerged Is Nothing Then Set SKW_Std = mMerged: Exit Function
     Set mMerged = SKW_Merge(wbk, e)
     mMergedKey = key
@@ -1038,7 +1054,7 @@ End Function
 ' The standards workbook (read again whenever the file changes), or Nothing. When an effort's standards
 ' workbook is chosen too, its values are laid over the Global Standards' rows.
 Public Function SKW_Workbook() As Object
-    Dim p As String, stamp As Date, ep As String, estamp As Date, eff As Object, keepErr As String
+    Dim p As String, stamp As Date, ep As String, estamp As Date, eff As Object, keepErr As String, starts As String
     p = SKW_StandardsPath()
     If Len(p) = 0 Then Set SKW_Workbook = Nothing: Exit Function
     On Error Resume Next
@@ -1052,7 +1068,9 @@ Public Function SKW_Workbook() As Object
         Err.Clear
     End If
     On Error GoTo 0
-    If mStdRead And p = mStdPath And stamp = mStdStamp And ep = mEffPath And estamp = mEffStamp Then Set SKW_Workbook = mStd: Exit Function
+    If mStdRead And p = mStdPath And stamp = mStdStamp And ep = mEffPath And estamp = mEffStamp Then
+        If mSetStamp = SKW_FileStamp(mSetPath) Then Set SKW_Workbook = mStd: Exit Function
+    End If
     Set mStd = SKW_ReadWorkbook(p)
     mStdKind = mReadKind
     mStdOwner = mReadOwner
@@ -1063,6 +1081,9 @@ Public Function SKW_Workbook() As Object
     mEffPath = ep
     mEffStamp = estamp
     mEffNote = ""
+    mSetPath = ""
+    mSetStamp = 0
+    mSetNote = ""
     mStdRead = True
     If Not mStd Is Nothing And Len(ep) > 0 Then
         If estamp = 0 Then
@@ -1072,17 +1093,66 @@ Public Function SKW_Workbook() As Object
             Set eff = SKW_ReadWorkbook(ep)
             mEffKind = mReadKind
             mEffOwner = mReadOwner
+            starts = mReadStarts
+            If Not eff Is Nothing Then SKW_LaySet mStd, p, starts
             If eff Is Nothing Then
                 mEffNote = "the effort's workbook could not be read, so the Global Standards stand alone"
             Else
                 mEffNote = SKW_Overlay(mStd, eff)
                 If mEffKind = "Program Standards" Then mEffNote = Replace(mEffNote, "by the effort", "by the program")
+                If Len(mSetNote) > 0 Then mEffNote = mSetNote & "; " & mEffNote
             End If
             SKW_StdError = keepErr
         End If
     End If
     Set SKW_Workbook = mStd
 End Function
+
+' A file's date, or 0 when there is no such file (or no name).
+Private Function SKW_FileStamp(ByVal p As String) As Date
+    If Len(p) = 0 Then Exit Function
+    On Error Resume Next
+    SKW_FileStamp = FileDateTime(p)
+    If Err.Number <> 0 Then SKW_FileStamp = 0
+    Err.Clear
+End Function
+
+' Everything the rules in use were read from, by name and date: a new value means a tool reads its own copy again (1.58.0).
+Public Function SKW_StdKey() As String
+    If SKW_Workbook() Is Nothing Then SKW_StdKey = "none": Exit Function
+    SKW_StdKey = StdStamps()
+End Function
+
+Private Function StdStamps() As String
+    StdStamps = mStdPath & "|" & CDbl(mStdStamp) & "|" & mSetPath & "|" & CDbl(mSetStamp) & "|" & mEffPath & "|" & CDbl(mEffStamp)
+End Function
+
+' 1.58.0 (M-TS, app 4.332.0): there are several Global template sets. The first is the Global Standards workbook itself;
+' another has a workbook of its own beside it, "<set's name> Template Set.xlsx", with the standards tabs only. An effort's
+' workbook names its set on its Read me tab ("It starts from"). Each tab of that set's workbook that has rows takes the
+' place of the Global one; a list, or any tab it does not have, stays Global. The effort's own rows go over it after.
+Private Sub SKW_LaySet(ByVal glob As Object, ByVal globPath As String, ByVal setName As String)
+    Dim book As Object, k As Variant, nm As String
+    nm = Trim$(setName)
+    If Len(nm) = 0 Or LCase$(nm) = "global standards" Or LCase$(nm) = "efforts" Then Exit Sub
+    mSetPath = Left$(globPath, InStrRev(globPath, "\")) & nm & " Template Set.xlsx"
+    mSetStamp = SKW_FileStamp(mSetPath)
+    If mSetStamp = 0 Then
+        mSetNote = "its template set " & nm & " has no workbook beside the Global Standards, so the Global Standards are used in its place"
+        Exit Sub
+    End If
+    Set book = SKW_ReadWorkbook(mSetPath)
+    If book Is Nothing Then
+        mSetNote = "the workbook of its template set " & nm & " could not be read, so the Global Standards are used in its place"
+        Exit Sub
+    End If
+    For Each k In book.Keys
+        If k <> "read me" And k <> "about" And k <> "columns" And k <> "fields" Then
+            If book(k).Count > 0 Then Set glob(k) = book(k)
+        End If
+    Next
+    mSetNote = "from the template set " & nm
+End Sub
 
 ' Lays an effort's workbook over the Global Standards, sheet by sheet. A row is matched by its Name (Setting on
 ' the Settings sheet, Label and Part on Captions; since 1.24.0 Phrase, Word, Heading, Text or From on the lists
@@ -1621,6 +1691,7 @@ Private Function SKW_ReadWorkbook(ByVal path As String) As Object
     SKW_StdError = ""
     mReadKind = ""
     mReadOwner = ""
+    mReadStarts = ""
     On Error GoTo Fail
     SKW_Status "Reading the standards workbook..."
     Set xl = CreateObject("Excel.Application")
@@ -1628,7 +1699,7 @@ Private Function SKW_ReadWorkbook(ByVal path As String) As Object
     xl.DisplayAlerts = False
     Set wb = xl.Workbooks.Open(FileName:=path, UpdateLinks:=0, ReadOnly:=True, AddToMru:=False)
     For Each ws In wb.Worksheets
-        If LCase$(Trim$(ws.Name)) = "read me" Then SKW_ReadMeLines ws.Range("A1:C40").Value, mReadKind, mReadOwner
+        If LCase$(Trim$(ws.Name)) = "read me" Then SKW_ReadMeLines ws.Range("A1:C40").Value, mReadKind, mReadOwner, mReadStarts
         v = ws.UsedRange.Value
         Set rows = New Collection
         If IsArray(v) Then

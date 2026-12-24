@@ -4981,3 +4981,108 @@ Bad:
     Unload frmSKWPageFit
     d.Close SaveChanges:=0
 End Function
+
+' 1.58.0 (M-TS, app 4.332.0): an effort's workbook names the template set it starts from, and that set's own workbook
+' beside the Global Standards is read under it. arg: an empty folder. The workbooks are made here (fictional Kestrel).
+Public Function TW_TemplateSet158(ByVal folder As String) As String
+    Dim s As String, prev As String, prevE As String, stage As String, xl As Object, wb As Object, g As String, e As String, k1 As String
+    Dim kind As String, owner As String, starts As String, v As Variant
+    SKW_Quiet = True
+    On Error GoTo Bad
+    prev = SKW_StandardsPath(): prevE = SKW_EffortStdPath()
+    SKW_SetEffortStdPath ""
+    g = folder & "\Global Standards.xlsx"
+    e = folder & "\Kestrel_Effort_Standards.xlsx"
+    stage = "books"
+    Set xl = CreateObject("Excel.Application")
+    xl.DisplayAlerts = False
+    Set wb = xl.Workbooks.Add
+    TsTab wb, "Read me", "This workbook is|Global Standards"
+    TsTab wb, "Settings", "Setting|Value;body_size|11;table_size|9;only_global|yes"
+    TsTab wb, "Captions", "Label|Part|Separator;Figure|caption|. "
+    TsTab wb, "Phrases", "Phrase|Level;leverage|Avoid"
+    TsTab wb, "Fields", "Name|Label;docnum|Document"
+    wb.SaveAs g, 51: wb.Close False
+    Set wb = xl.Workbooks.Add
+    TsTab wb, "Read me", "This workbook is|Global Standards;It belongs to|Programs"
+    TsTab wb, "Settings", "Setting|Value;body_size|12;table_size|10"
+    TsTab wb, "Captions", "Label|Part|Separator"
+    TsTab wb, "Fields", "Name|Label;wrong|Wrong"
+    wb.SaveAs folder & "\Programs Template Set.xlsx", 51: wb.Close False
+    Set wb = xl.Workbooks.Add
+    TsTab wb, "Read me", "This workbook is|Effort Standards;It belongs to|Kestrel;It starts from|Programs"
+    TsTab wb, "Settings", "Setting|Value;body_size|13"
+    wb.SaveAs e, 51: wb.Close False
+    xl.Quit: Set xl = Nothing
+    stage = "global"
+    SKW_SetStandardsPath g
+    s = "global: " & TsVals()
+    k1 = SKW_StdKey()
+    stage = "set"
+    s = s & " ## choose: " & Replace(SKW_ChooseEffortStandards(e), vbCr, " / ") & " ## set: " & TsVals() & " key=" & (SKW_StdKey() <> k1) & " std=" & SKW_StdNote()
+    stage = "first"
+    TsStart e, "Global Standards"
+    s = s & " ## first: " & TsVals() & " note=[" & SKW_EffortStdNote() & "]"
+    TsStart e, "Efforts"
+    s = s & " ## efforts: " & TsVals()
+    stage = "gone"
+    TsStart e, "Harbor Plans"
+    s = s & " ## gone: " & TsVals() & " note=[" & SKW_EffortStdNote() & "]"
+    stage = "arrives"
+    FileCopy folder & "\Programs Template Set.xlsx", folder & "\Harbor Plans Template Set.xlsx"
+    s = s & " ## arrives: " & TsVals()
+    stage = "lines"
+    ReDim v(1 To 3, 1 To 2)
+    v(1, 1) = "This workbook is": v(1, 2) = "Program Standards"
+    v(2, 1) = "It belongs to: Osprey": v(3, 1) = "It starts from: Programs"
+    SKW_ReadMeLines v, kind, owner, starts
+    s = s & " ## lines: " & kind & "/" & owner & "/" & starts
+    SKW_ReadMeLines v, kind, owner
+    s = s & " two: " & kind & "/" & owner
+    SKW_SetStandardsPath prev
+    SKW_SetEffortStdPath prevE
+    TW_TemplateSet158 = s
+    Exit Function
+Bad:
+    TW_TemplateSet158 = s & " ## ERROR at " & stage & ": " & Err.Number & " " & Err.Description
+    On Error Resume Next
+    If Not xl Is Nothing Then xl.Quit
+    SKW_SetStandardsPath prev
+    SKW_SetEffortStdPath prevE
+End Function
+
+' A tab of a workbook from "cell|cell;cell|cell".
+Private Sub TsTab(ByVal wb As Object, ByVal nm As String, ByVal cells As String)
+    Dim ws As Object, r As Variant, c As Variant, i As Long, j As Long
+    Set ws = wb.Worksheets.Add(After:=wb.Worksheets(wb.Worksheets.Count))
+    ws.Name = nm
+    For Each r In Split(cells, ";")
+        i = i + 1
+        j = 0
+        For Each c In Split(r, "|")
+            j = j + 1
+            ws.Cells(i, j).Value = c
+        Next
+    Next
+End Sub
+
+' The effort's workbook now says it starts from another set.
+Private Sub TsStart(ByVal p As String, ByVal setName As String)
+    Dim xl As Object, wb As Object
+    Set xl = CreateObject("Excel.Application")
+    xl.DisplayAlerts = False
+    Set wb = xl.Workbooks.Open(FileName:=p, UpdateLinks:=0, ReadOnly:=False, AddToMru:=False)
+    wb.Worksheets("Read me").Range("B3").Value = setName
+    wb.Save
+    wb.Close False
+    xl.Quit
+    SKW_SetEffortStdPath p
+End Sub
+
+Private Function TsVals() As String
+    Dim r As Object, s As String
+    For Each r In SKW_WbRows("Settings")
+        s = s & r("setting") & "=" & r("value") & ","
+    Next
+    TsVals = s & " captions=" & SKW_WbRows("Captions").Count & " phrases=" & SKW_WbRows("Phrases").Count & " field=" & SKW_WbRows("Fields")(1)("name")
+End Function
