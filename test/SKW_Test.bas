@@ -5502,7 +5502,8 @@ Public Function TW_Parts166(ByVal part As String) As String
     SKW_CapTestDir = p
     Set d = Documents.Add(Template:=SKW_TestParts)
     d.TrackRevisions = False
-    s = "on=" & SKW_OnTemplate(d, was) & was
+    s = "on=" & SKW_OnTemplate(d, was)               ' one step a line: VBA may read the right side of & first
+    s = s & was
     d.Content.Text = "Approach" & vbCr & "Some words here." & vbCr & "Second words here." & vbCr & "Staff" & vbCr & "Last words."
     d.Paragraphs(1).Style = d.Styles(wdStyleHeading1)
     d.Paragraphs(4).Style = d.Styles(wdStyleHeading1)
@@ -5513,7 +5514,8 @@ Public Function TW_Parts166(ByVal part As String) As String
         Load frmSKWParts
         s = s & " ## brand: " & frmSKWParts.TestBrand() & " ## list: " & frmSKWParts.TestPress("find:callout")
         frmSKWParts.TestPress "pick:0"
-        s = s & " ## did: " & frmSKWParts.TestPress("insert") & " ## now=" & Replace(d.Content.Text, vbCr, "/") & " ## mark=" & Marks166(d)
+        s = s & " ## did: " & frmSKWParts.TestPress("insert")
+        s = s & " ## now=" & Replace(d.Content.Text, vbCr, "/") & " ## mark=" & Marks166(d)
         d.Undo 1
         s = s & " ## undone=" & (d.Content.Text = was)
     Case "save"
@@ -5534,12 +5536,14 @@ Public Function TW_Parts166(ByVal part As String) As String
         was = d.Content.Text & d.Sections(1).Headers(1).Range.Text
         Load frmSKWParts
         s = s & " ## list: " & frmSKWParts.TestState()
-        s = s & " ## did: " & frmSKWParts.TestPress("all") & " ## now=" & Replace(d.Content.Text, vbCr, "/") & " ## header=" & Replace(d.Sections(1).Headers(1).Range.Text, vbCr, "/")
+        s = s & " ## did: " & frmSKWParts.TestPress("all")
+        s = s & " ## now=" & Replace(d.Content.Text, vbCr, "/") & " ## header=" & Replace(d.Sections(1).Headers(1).Range.Text, vbCr, "/")
         s = s & " ## left=" & SKW_PartsOld(d, p, i).Count
         d.Undo 1
         s = s & " ## undone=" & (d.Content.Text & d.Sections(1).Headers(1).Range.Text = was)
         d.AttachedTemplate = ThisDocument.FullName
-        s = s & " ## other: " & SKW_PartsUpdate(d, "_SKP_55555555_00000000") & " ## same=" & (d.Content.Text & d.Sections(1).Headers(1).Range.Text = was)
+        s = s & " ## other: " & SKW_PartsUpdate(d, "_SKP_55555555_00000000")
+        s = s & " ## same=" & (d.Content.Text & d.Sections(1).Headers(1).Range.Text = was)
     Case "table"
         Set t = d.Tables.Add(d.Paragraphs(5).Range, 3, 2)
         t.Cell(1, 1).Merge t.Cell(1, 2)
@@ -5568,14 +5572,16 @@ Public Function TW_Parts166(ByVal part As String) As String
         d.Paragraphs(5).Range.Text = "Table 9. Staff on hand by site and week"
         d.Paragraphs(5).Style = d.Styles(wdStyleCaption)
         was = d.Content.Text
-        s = s & " ## did: " & SKW_FixNumbers() & " ## caps=" & Caps166(d)
+        s = s & " ## did: " & SKW_FixNumbers()
+        s = s & " ## caps=" & Caps166(d)
         d.Activate
         d.Undo 1
         s = s & " ## undone=" & (d.Content.Text = was)
         SKW_FixNumbers
         d.Activate
         d.Range(0, 0).InsertBefore "Summary" & vbCr
-        s = s & " ## again: " & SKW_FixNumbers() & " ## moved=" & Caps166(d) & " ##"
+        s = s & " ## again: " & SKW_FixNumbers()
+        s = s & " ## moved=" & Caps166(d) & " ##"
     End Select
     Tidy166 d
     TW_Parts166 = part & ": " & s
