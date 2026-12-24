@@ -63,14 +63,14 @@ Private Function Places(ByVal d As Object, Optional ByVal look As Boolean = Fals
     Set Places = out
 End Function
 
-' Every heading of the main text, in order.
-Private Function Headings(ByVal d As Object) As Collection
+' Every heading of the main text, in order. appendices: those on the Appendix Heading styles too.
+Private Function Headings(ByVal d As Object, Optional ByVal appendices As Boolean = False) As Collection
     Dim out As New Collection, i As Long, st As Object, r As Object, p As Object, c As Object, k As Long, put1 As Boolean, seen As Object
     Set seen = CreateObject("Scripting.Dictionary")
-    For i = 1 To 9
+    For i = 1 To IIf(appendices, 18, 9)
         Set st = Nothing
         On Error Resume Next
-        Set st = d.Styles(-1 - i)                  ' Word's own Heading i, whatever it is called here
+        If i > 9 Then Set st = d.Styles("Appendix Heading " & (i - 9)) Else Set st = d.Styles(-1 - i)   ' Word's own Heading i, whatever it is called here
         On Error GoTo 0
         If Not st Is Nothing Then
             For Each r In SKW_StyleRanges(d.Content, st, 5000)
@@ -78,7 +78,7 @@ Private Function Headings(ByVal d As Object) As Collection
                     If Not seen.Exists(p.Range.Start) Then
                         seen(p.Range.Start) = True
                         Set c = HeadingAt(p)
-                        c("level") = i
+                        c("level") = IIf(i > 9, i - 9, i)
                         If Len(c("words")) > 0 Then
                             put1 = False
                             For k = out.Count To 1 Step -1
@@ -109,7 +109,7 @@ Private Function HeadingAt(ByVal p As Object) As Object
     c("number") = Trim$(p.Range.ListFormat.ListString)
     If Len(c("number")) = 0 And p.Range.Fields.Count = 0 Then
         ' a number typed in the heading, such as "Appendix A: Resumes" or "3.1 Approach"
-        For Each m In SKW_TeRx("^((?:Appendix|Attachment|Annex|Section|Volume|Chapter|Part)\s+)([IVX]+|[A-Z]|\d+(?:[.\-]\d+)*)(?=[.:\s]|$)|^()(\d+(?:\.\d+)*)(?=[.:\s])").Execute(t)
+        For Each m In SKW_TeRx("^((?:Appendix|Attachment|Annex|Section|Volume|Chapter|Part)\s+)([IVX]+|[A-Z]|\d+(?:[.\-]\d+)*)(?=[.:]|\s|$)|^()(\d+(?:\.\d+)*)(?=[.:]|\s)").Execute(t)
             c("number") = CStr(m.Value)
             lead = m.Length
             Set w = p.Range.Duplicate
@@ -219,21 +219,21 @@ Private Function VarText(ByVal d As Object, ByVal nm As String) As String
     VarText = d.Variables(nm).Value
 End Function
 
-Private Function Kept(ByVal d As Object) As String
+Private Function Kept(ByVal d As Object, Optional ByVal base As String = VAR_NAME) As String
     Dim i As Long, s As String
     Do
         i = i + 1
-        s = VarText(d, VAR_NAME & IIf(i > 1, " " & i, ""))
+        s = VarText(d, base & IIf(i > 1, " " & i, ""))
         Kept = Kept & s
     Loop While Len(s) > 0
 End Function
 
-Private Sub Keep(ByVal d As Object, ByVal s As String)
+Private Sub Keep(ByVal d As Object, ByVal s As String, Optional ByVal base As String = VAR_NAME)
     Dim i As Long, nm As String, one As String
-    If s = Kept(d) Then Exit Sub
+    If s = Kept(d, base) Then Exit Sub
     Do
         i = i + 1
-        nm = VAR_NAME & IIf(i > 1, " " & i, "")
+        nm = base & IIf(i > 1, " " & i, "")
         one = Mid$(s, (i - 1) * VAR_MAX + 1, VAR_MAX)
         If Len(one) > 0 Then
             If Len(VarText(d, nm)) > 0 Then d.Variables(nm).Value = one Else d.Variables.Add nm, one
@@ -546,3 +546,35 @@ End Function
 Public Function SKW_RfCalled(ByVal c As Object) As String
     SKW_RfCalled = Called(c)
 End Function
+
+' ---------------------------------------------------------------------
+' For the sections' hidden tags (1.69.0, SKW_Sections)
+' ---------------------------------------------------------------------
+' Every heading, the appendices' too, in order, without those a tracked deletion or move takes away.
+Public Function SKW_RfHeadings(ByVal d As Object) As Collection
+    Dim c As Object, checked As Boolean
+    Set SKW_RfHeadings = New Collection
+    checked = (d.Revisions.Count > 0)
+    For Each c In Headings(d, True)
+        If Not Gone(c, checked) Then
+            c("key") = Same(c("words"))
+            SKW_RfHeadings.Add c
+        End If
+    Next
+End Function
+
+Public Function SKW_RfSame(ByVal s As String) As String
+    SKW_RfSame = Same(s)
+End Function
+
+Public Function SKW_RfBare(ByVal s As String) As String
+    SKW_RfBare = Bare(s)
+End Function
+
+Public Function SKW_RfKept(ByVal d As Object, ByVal base As String) As String
+    SKW_RfKept = Kept(d, base)
+End Function
+
+Public Sub SKW_RfKeep(ByVal d As Object, ByVal s As String, ByVal base As String)
+    Keep d, s, base
+End Sub
