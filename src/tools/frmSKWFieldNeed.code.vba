@@ -1,5 +1,5 @@
 ' =====================================================================
-' Stationkeeper Tools: Insert a Field (1.67.0, RF-4). It stays open beside the document. The list on the left is the app's;
+' Stationkeeper Tools: Insert Field Code (1.67.0, RF-4). It stays open beside the document. The list on the left is the app's;
 ' the right side says what the picked one does, asks one or two questions, and shows an example and the code before it goes in.
 ' The work is in SKW_FieldNeed; the controls are built in code, so this form needs no designer.
 ' =====================================================================
@@ -49,7 +49,7 @@ End Function
 Private Sub UserForm_Initialize()
     Dim v As Variant, c As MSForms.Label
     mBusy = True
-    Me.Caption = "Insert a Field"
+    Me.Caption = "Insert Field Code"
     Me.Width = 560
     Me.Height = 350
     Me.BackColor = &HFFFFFF
@@ -67,7 +67,7 @@ Private Sub UserForm_Initialize()
     Set btnInsert = AddBtn("btnInsert", "Insert", 392, 258, 70, "Puts it at the cursor; one Ctrl+Z takes it out")
     Set btnClose = AddBtn("btnClose", "Close", 470, 258, 64, "")
     btnClose.Cancel = True
-    frmSKWBrand.Dress Me, "Insert a Field", "Stationkeeper Tools   |   one Ctrl+Z takes it out   |   " & SKW_VERSION, "btnInsert"
+    frmSKWBrand.Dress Me, "Insert Field Code", "Stationkeeper Tools   |   one Ctrl+Z takes it out   |   " & SKW_VERSION, "btnInsert"
     For Each v In Split(SKW_FnNames(), vbCr)
         lstNeed.AddItem v
     Next
@@ -94,7 +94,7 @@ Private Sub FillAsk(ByVal k As Long, ByVal l As MSForms.Label, ByVal c As MSForm
     If Not there Then Exit Sub
     a = Split(SKW_FnAsk(Row(), k), vbTab)
     l.Caption = a(0)
-    c.Style = IIf(a(1) = "pick" Or a(1) = "level", fmStyleDropDownList, fmStyleDropDownCombo)
+    c.Style = IIf(a(1) = "level", fmStyleDropDownList, fmStyleDropDownCombo)
     For Each o In Split(a(3), vbLf)
         c.AddItem o
     Next
@@ -117,11 +117,10 @@ Private Sub lstNeed_Click()
 End Sub
 
 Private Sub ShowIt()
-    Dim bad As String, id As String, s As String
+    Dim bad As String, s As String
     If mBusy Then Exit Sub
-    id = SKW_FnSays(Row(), "id")
     bad = SKW_FnProblem(Row(), Given())
-    lblNote.Caption = IIf(id = "range", "Insert opens Reference a Range, where you pick the first and the last.", IIf(id = "ref_page", "The number and the page both follow the caption.", SKW_FnSays(Row(), "note")))
+    lblNote.Caption = SKW_FnSays(Row(), "note")
     s = ""
     If Len(bad) = 0 Then s = SKW_FnExample(Row(), Given())
     lblExample.Caption = IIf(Len(s) > 0, "Example: " & s, "")
@@ -132,17 +131,6 @@ Private Sub ShowIt()
 End Sub
 
 Private Sub cboOne_Change()
-    Dim v As Variant
-    If mBusy Then Exit Sub
-    If SKW_FnSays(Row(), "id") = "ref_page" Then
-        mBusy = True
-        cboTwo.Clear
-        For Each v In Split(SKW_FnCaptions(cboOne.Text), vbLf)
-            cboTwo.AddItem v
-        Next
-        If cboTwo.ListCount > 0 Then cboTwo.ListIndex = 0
-        mBusy = False
-    End If
     ShowIt
 End Sub
 
@@ -151,11 +139,6 @@ Private Sub cboTwo_Change()
 End Sub
 
 Private Sub btnInsert_Click()
-    If SKW_FnSays(Row(), "id") = "range" Then
-        Unload Me
-        ReferenceRange
-        Exit Sub
-    End If
     lblStatus.Caption = SKW_FnPut(Row(), Given())
 End Sub
 

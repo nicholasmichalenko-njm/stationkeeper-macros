@@ -1243,7 +1243,7 @@ Public Function SKW_CaptionNumberHere() As String
 End Function
 
 ' =====================================================================
-' 1.66.0 (QP-5): the caption numbers of a document on the effort's template, for Fix Numbers and Fix This Table
+' 1.66.0 (QP-5): the caption numbers of a document on the effort's template, for Update Field Codes and Fix This Table
 ' =====================================================================
 ' The effort's caption rules (Formatting in the Stationkeeper app) as Captions rows.
 Public Function SKW_CapRules() As Collection

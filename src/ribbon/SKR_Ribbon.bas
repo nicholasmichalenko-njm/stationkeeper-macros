@@ -48,6 +48,15 @@ Public Sub SKR_TeProper(ByVal control As Object)
     RunWith "SKW_TeMenu", "proper"
 End Sub
 
+' 1.67.0 (his words 2026-12-24): a cross-reference and a field code are two things, each with its own item on the right-click.
+Public Sub SKR_CrossRef(ByVal control As Object)
+    RunIt "AddCrossReference", "Insert Cross-reference"
+End Sub
+
+Public Sub SKR_FieldCode(ByVal control As Object)
+    RunIt "AddFieldCode", "Insert Field Code"
+End Sub
+
 Private Sub RunWith(ByVal macro As String, ByVal arg As String)
     On Error GoTo NotThere
     Application.Run macro, arg

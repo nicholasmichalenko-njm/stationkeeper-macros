@@ -2357,6 +2357,8 @@ Public Function TW_AsShipped152() As String
             Case "skw_layout.keepwithnextaudit": e("title") = "Keep-With-Next Audit"
             Case "skw_utils.fitalltables": e("title") = "Fit Tables (ours)"
             Case "skw_lists.typedlistsfinder": e("category") = "Our lists"
+            Case "skw_numbers.fixnumbers": e("title") = "Fix Numbers": e("category") = "Fields"
+            Case "skw_fields.findbrokenreferences", "skw_fields.fieldcodereport": e("category") = "Fields"
         End Select
     Next
     SK_AddUnique m("cats"), "Lists"
@@ -2366,7 +2368,7 @@ Public Function TW_AsShipped152() As String
     Set m = SK_LoadModel()
     For Each e In m("entries")
         Select Case LCase$(e("run"))
-            Case "skw_utils.converttoteamlist", "skw_text.typographysweep", "skw_layout.keepwithnextaudit", "skw_utils.fitalltables", "skw_lists.typedlistsfinder"
+            Case "skw_utils.converttoteamlist", "skw_text.typographysweep", "skw_layout.keepwithnextaudit", "skw_utils.fitalltables", "skw_lists.typedlistsfinder", "skw_numbers.fixnumbers", "skw_fields.findbrokenreferences", "skw_fields.fieldcodereport"
                 s = s & " ## " & e("run") & "=" & e("title") & "/" & e("category")
         End Select
     Next
@@ -5429,7 +5431,7 @@ Bad:
     d.Close SaveChanges:=0
 End Function
 
-' 1.67.0 (RF-2): Reference a Range, and the ranges Copy Review sends. Made-up Kestrel captions, Word's own numbering.
+' 1.67.0 (RF-2): Insert Cross-reference, and the ranges Copy Review sends. Made-up Kestrel captions, Word's own numbering.
 Public Function TW_Range167(ByVal part As String) As String
     Dim d As Object, s As String, r As Object, i As Long, was As String, fx As Object, pg As String, v As Variant, k As Long
     SKW_Quiet = True
@@ -5460,8 +5462,16 @@ Public Function TW_Range167(ByVal part As String) As String
         s = "open=" & SKW_RgOpen()
         Load frmSKWRefRange
         s = s & " ## brand: " & frmSKWRefRange.TestBrand() & " ## first: " & frmSKWRefRange.TestState()
-        frmSKWRefRange.TestPress "last:3"
-        s = s & " ## will: " & frmSKWRefRange.TestPress("first:0")
+        frmSKWRefRange.TestPress "insert"
+        s = s & " ## one=" & Line167(d, 6)
+        d.Undo 1
+        d.Range(d.Paragraphs(6).Range.Start + 5, d.Paragraphs(6).Range.Start + 5).Select
+        s = s & " ## paged: " & frmSKWRefRange.TestPress("page")
+        frmSKWRefRange.TestPress "insert"
+        s = s & " ## page=" & Line167(d, 6)
+        d.Undo 1
+        d.Range(d.Paragraphs(6).Range.Start + 5, d.Paragraphs(6).Range.Start + 5).Select
+        s = s & " ## will: " & frmSKWRefRange.TestPress("range")
         s = s & " ## did: " & frmSKWRefRange.TestPress("insert") & " ## now=" & Line167(d, 6)
         d.Undo 1
         s = s & " ## undone=" & Line167(d, 6) & " fields=" & (d.Fields.Count = k)
@@ -5525,7 +5535,7 @@ Bad:
     d.Close SaveChanges:=0
 End Function
 
-' 1.67.0 (RF-4): Insert a Field. The rows here: 1 page of volume, 2 heading, 3 caption by chapter, 4 count, 5 property, 6 reference with its page.
+' 1.67.0 (RF-4): Insert Field Code. The rows here: 1 page of volume, 2 heading, 3 caption by chapter, 4 count, 5 property.
 Public Function TW_Field167(ByVal part As String) As String
     Dim d As Object, s As String, k As Long, was As String, n As Long
     SKW_Quiet = True
@@ -5557,7 +5567,6 @@ Public Function TW_Field167(ByVal part As String) As String
         d.Undo 1
         s = s & " ## undone=" & Line167(d, n)
         s = s & " ## heading: " & frmSKWFieldNeed.TestPress("need:1")
-        s = s & " ## page: " & frmSKWFieldNeed.TestPress("need:5")
         Unload frmSKWFieldNeed
     Case "fields"
         s = s & " ## " & SKW_FnPut(4, "Requirement" & vbTab & "5") & " ## count=" & Line167(d, n)
@@ -5570,9 +5579,6 @@ Public Function TW_Field167(ByVal part As String) As String
         d.Paragraphs(n).Range.Text = "Read  first."
         At167 d, n
         s = s & " ## " & SKW_FnPut(3, "Exhibit" & vbTab & "Heading 1") & " ## chapter=" & Line167(d, n)
-        d.Paragraphs(n).Range.Text = "Read  first."
-        At167 d, n
-        s = s & " ## " & SKW_FnPut(6, "Table" & vbTab & "1 Crew hours") & " ## page=" & Line167(d, n)
     Case "header"
         d.ActiveWindow.View.Type = wdPrintView
         d.ActiveWindow.View.SeekView = wdSeekCurrentPageHeader
@@ -5607,24 +5613,22 @@ End Sub
 Private Function Fields167() As String
     Dim s As String
     s = s & "{""id"": ""page_of_volume"", ""name"": ""Page 3 of 12 for this volume"", ""where"": ""Page number"", ""text"": ""Page { PAGE } of { NUMPAGES }"", ""text_from"": """", ""no"
-    s = s & "te"": ""The total counts every page in the file."", ""asks"": [], ""word_only"": false, ""sample"": ""Page 3 of 12""}"
+    s = s & "te"": ""The total counts every page in the file."", ""asks"": [], ""sample"": ""Page 3 of 12""}"
     s = s & ",{""id"": ""heading"", ""name"": ""The heading this page is in"", ""where"": ""Header or footer"", ""text"": ""{ STYLEREF <style> }"", ""text_from"": """", ""note"": ""In a "
     s = s & "header or footer it shows the first one on the page, or the last one before it."", ""asks"": [{""key"": ""style"", ""words"": ""Which heading or style?"", ""kind"""
-    s = s & ": ""style"", ""value"": ""Heading 1"", ""options"": [""Heading 1"", ""Glossary Term""]}], ""word_only"": false, ""sample"": ""Technical Approach""}"
+    s = s & ": ""style"", ""value"": ""Heading 1"", ""options"": [""Heading 1"", ""Glossary Term""]}], ""sample"": ""Technical Approach""}"
     s = s & ",{""id"": ""caption_chapter"", ""name"": ""Table number by chapter"", ""where"": ""Caption"", ""text"": ""<label> { STYLEREF <level> \\s }-{ SEQ <label:id> \\* ARABI"
     s = s & "C \\s <level> }"", ""text_from"": """", ""note"": ""The count starts again after each heading of that level."", ""asks"": [{""key"": ""label"", ""words"": ""What is it "
     s = s & "a number for?"", ""kind"": ""label"", ""value"": ""Table"", ""options"": [""Table"", ""Figure"", ""Exhibit"", ""Equation""]}, {""key"": ""level"", ""words"": ""Which heading st"
-    s = s & "arts a chapter?"", ""kind"": ""level"", ""value"": ""Heading 1"", ""options"": [""Heading 1"", ""Heading 2""]}], ""word_only"": false, ""sample"": ""Table 2-2""}"
+    s = s & "arts a chapter?"", ""kind"": ""level"", ""value"": ""Heading 1"", ""options"": [""Heading 1"", ""Heading 2""]}], ""sample"": ""Table 2-2""}"
     s = s & ",{""id"": ""count"", ""name"": ""A number that counts up by itself"", ""where"": ""Other"", ""text"": ""<word> { SEQ <word:id> \\* ARABIC }"", ""text_from"": ""<word> { "
     s = s & "= <start-1> + { SEQ <word:id> } }"", ""note"": ""Each one you put in is one more than the one before it."", ""asks"": [{""key"": ""word"", ""words"": ""What word go"
     s = s & "es before it?"", ""kind"": ""word"", ""value"": ""Requirement"", ""options"": []}, {""key"": ""start"", ""words"": ""Which number does it start at?"", ""kind"": ""number"", "
-    s = s & """value"": ""1"", ""options"": []}], ""word_only"": false, ""sample"": ""Requirement 1""}"
+    s = s & """value"": ""1"", ""options"": []}], ""sample"": ""Requirement 1""}"
     s = s & ",{""id"": ""property"", ""name"": ""A fact kept once for the whole file, such as its title"", ""where"": ""Header or footer"", ""text"": ""{ DOCPROPERTY \""<property>"
     s = s & "\"" }"", ""text_from"": """", ""note"": ""Change it once in the file's properties and it changes everywhere."", ""asks"": [{""key"": ""property"", ""words"": ""Which one"
-    s = s & "?"", ""kind"": ""property"", ""value"": ""Title"", ""options"": [""Title"", ""Subject"", ""Company"", ""Author"", ""Manager"", ""Category"", ""Keywords""]}], ""word_only"": fals"
-    s = s & "e, ""sample"": ""Volume I Technical""}"
-    s = s & ",{""id"": ""ref_page"", ""name"": ""A reference with its page, such as Figure 3-2 on page 14"", ""where"": ""Cross-reference"", ""text"": """", ""text_from"": """", ""note"
-    s = s & """: ""Made in Word, where the figure is."", ""asks"": [], ""word_only"": true, ""sample"": """"}"
+    s = s & "?"", ""kind"": ""property"", ""value"": ""Title"", ""options"": [""Title"", ""Subject"", ""Company"", ""Author"", ""Manager"", ""Category"", ""Keywords""]}]"
+    s = s & ", ""sample"": ""Volume I Technical""}"
     Fields167 = "{""schema_version"": ""1.0"", ""templates"": [], ""quick_parts"": [], ""table_designs"": [], ""captions"": [], ""page_numbers"": [], ""fields"": [" & s & "]}"
 End Function
 
@@ -5693,7 +5697,7 @@ Bad:
     Unload frmSKPLayouts
 End Function
 
-' 1.66.0 (QP-4 to QP-6, item 269): Quick Parts, Fix This Table and Fix Numbers, on a template this test makes. Fictional Kestrel text.
+' 1.66.0 (QP-4 to QP-6, item 269): Quick Parts, Fix This Table and Update Field Codes, on a template this test makes. Fictional Kestrel text.
 Public Function TW_Parts166(ByVal part As String) As String
     Dim d As Object, n As Object, t As Object, s As String, p As String, was As String, i As Long, r As Object, c As Object
     SKW_Quiet = True
@@ -5834,7 +5838,7 @@ Bad:
     TW_Parts166 = part & ": " & s
 End Function
 
-' Fix Numbers with its report closed again.
+' Update Field Codes with its report closed again.
 Private Sub Fix167(ByVal d As Object)
     d.Activate
     SKW_FixNumbers

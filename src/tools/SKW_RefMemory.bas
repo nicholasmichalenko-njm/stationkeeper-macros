@@ -2,7 +2,7 @@ Attribute VB_Name = "SKW_RefMemory"
 ' =====================================================================
 ' Stationkeeper Tools: what cross-references point to, remembered and repaired (1.67.0, open item 270, RF-3;
 ' claude/stationkeeper-cross-references-direction.md, "References that hold, ranges, and fields by what they do").
-'   SKW_RefRepair     inside Fix Numbers, before the refresh: a lost bookmark goes back on its caption or heading under its own
+'   SKW_RefRepair     inside Update Field Codes, before the refresh: a lost bookmark goes back on its caption or heading under its own
 '                     name, so every reference to it works again; one that stretched is pulled back. Then the memory is refreshed.
 ' References stay Word's own: a REF field to a hidden bookmark (_Ref...). The memory only says what each bookmark stood on: a
 ' caption (its label) or a heading, which part of it, its words, and the section it was in. It is kept in document variables,

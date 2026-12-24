@@ -1,6 +1,7 @@
 Attribute VB_Name = "SKW_Numbers"
 ' =====================================================================
-' Stationkeeper Tools: Fix Numbers (1.66.0, open item 269, QP-5).
+' Stationkeeper Tools: Update Field Codes (1.66.0 as Fix Numbers, open item 269, QP-5; his name for it, 2026-12-24).
+' The macro keeps the name FixNumbers, because pins and shortcuts are kept by it.
 '   FixNumbers        one button: typed captions become fields, caption and page numbers follow Formatting, then every
 '                     field, cross-reference and list is refreshed. What could not be fixed is listed.
 ' It also runs before the tools make a PDF. A document on the effort's template (SKW_OnTemplate) is repaired; on any other
@@ -23,7 +24,7 @@ Public Function SKW_FixNumbers() As String
         For Each x In leftOver
             done.Add x
         Next
-        SKW_Report "Fix Numbers", Replace(msg, vbCr, " ") & IIf(leftOver.Count = 0, "", " What was left is for you to look at."), Array("What", "Page", "Words", "What was done, or why it was left"), done
+        SKW_Report "Update Field Codes", Replace(msg, vbCr, " ") & IIf(leftOver.Count = 0, "", " What was left is for you to look at."), Array("What", "Page", "Words", "What was done, or why it was left"), done
         msg = msg & vbCr & "The list is open."
     End If
     SKW_FixNumbers = msg
@@ -33,7 +34,7 @@ End Function
 ' (what, page, words, why) for each thing it could not fix; done the same for each lost reference it put right.
 Public Function SKW_NumbersNow(ByVal leftOver As Collection, Optional ByVal done As Collection) As String
     Dim nRefs As Long, d As Object, msg As String, track As Boolean, fixedCaps As Long, fixedPages As Long, nFields As Long, why As String, onIt As Boolean
-    msg = SKW_Begin("Fix numbers", True)
+    msg = SKW_Begin("Update field codes", True)
     If Len(msg) > 0 Then SKW_NumbersNow = msg: Exit Function
     Set d = ActiveDocument
     If d.ProtectionType <> wdNoProtection Then SKW_Finish: SKW_NumbersNow = "This document is protected. Nothing was changed.": Exit Function
@@ -48,7 +49,7 @@ Public Function SKW_NumbersNow(ByVal leftOver As Collection, Optional ByVal done
     SKW_Finish
     If Len(msg) > 0 Then
         SKW_PutBack d
-        SKW_NumbersNow = "Fix Numbers stopped: " & msg & ". The document was put back as it was."
+        SKW_NumbersNow = "Update Field Codes stopped: " & msg & ". The document was put back as it was."
         Exit Function
     End If
     If onIt Then

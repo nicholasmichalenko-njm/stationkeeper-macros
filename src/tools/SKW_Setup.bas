@@ -368,13 +368,13 @@ Public Function SKW_ToolList() As String
     s = s & "," & T("SKW_Setup.ChooseReportsFolder", "Choose Reports Folder", "Tools setup", _
         "Chooses the folder on this PC where every report is saved as it is made, named for the report, the file it checked and the time. With no folder chosen, reports open and are not saved.", _
         "reports, folder, save, where, setup", "Template", "Template", "No, it only reports")
-    s = s & "," & T("SKW_Fields.SafeUpdateAllFields", "Safe Update All Fields", "Fields", _
+    s = s & "," & T("SKW_Fields.SafeUpdateAllFields", "Safe Update All Fields", "Field Codes", _
         "Updates every field in every part of the document (body, headers, footers, notes, text boxes), then the tables of contents and figures. Fields that pull in outside files are kept as they are. One Ctrl+Z undoes it.", _
         "update, fields, f9, toc, cross-references, refresh", "Fields, Cross-references, Headers and footers", "Whole document", "Yes")
-    s = s & "," & T("SKW_Fields.FindBrokenReferences", "Find Broken References", "Fields", _
+    s = s & "," & T("SKW_Fields.FindBrokenReferences", "Find Broken References", "Cross-references", _
         "Report of cross-references to bookmarks that are gone, fields showing Error!, internal links that go nowhere and included files that are missing. Changes nothing.", _
         "broken, error, reference not found, bookmark, links, check", "Cross-references, Fields", "Whole document", "No, it only reports")
-    s = s & "," & T("SKW_Fields.FieldCodeReport", "Field Code Report", "Fields", _
+    s = s & "," & T("SKW_Fields.FieldCodeReport", "Field Code Report", "Field Codes", _
         "Report of every field with its type, code, result and page. Changes nothing.", _
         "fields, codes, inventory, list", "Fields", "Whole document", "No, it only reports")
     s = s & "," & T("SKW_Review.PreDeliveryLeftovers", "Pre-Delivery Leftovers", "Before delivery", _
@@ -416,7 +416,7 @@ Public Function SKW_ToolList() As String
     s = s & "," & T("SKW_Review.BannedPhrasesReview", "Banned Phrases Review", "Technical Edit", _
         "Finds the Global banned phrases in the selection or the whole body. Ones with a replacement are changed as tracked changes; every finding gets a comment naming the rule. One Ctrl+Z undoes it.", _
         "banned, phrases, plain language, words, wording, style guide, track", "Text, Comments and tracking", "Selection or whole document", "Yes")
-    s = s & "," & T("SKW_Fields.StyleCrossReferences", "Style Cross-References", "Fields", _
+    s = s & "," & T("SKW_Fields.StyleCrossReferences", "Style Cross-References", "Cross-references", _
         "Gives every cross-reference in the document the Global cross-reference character style, and sets each one to keep it when fields update. The style's name comes from the Global Standards (Settings: cross_reference_style). Reports first. Tables of contents and figures are left alone. One Ctrl+Z undoes it.", _
         "cross-references, style, character style, ref, fields, see section", "Cross-references, Fields, Styles", "Whole document", "Yes")
     s = s & "," & T("SKW_Tables.AddTableRows", "Add Rows to Table", "Tables", _
@@ -467,7 +467,7 @@ Public Function SKW_ToolList() As String
     s = s & "," & T("SKW_Lists.TypedListsFinder", "Typed Lists Finder", "Technical Edit", _
         "Report of paragraphs that start with a typed bullet or number instead of a real Word list. Changes nothing.", _
         "lists, bullets, numbering, typed, manual numbers", "Lists", "Whole document", "No, it only reports")
-    s = s & "," & T("SKW_Layout.TOCCheck", "TOC Check", "Fields", _
+    s = s & "," & T("SKW_Layout.TOCCheck", "TOC Check", "Field Codes", _
         "Report comparing the table of contents with the headings: headings missing, entries with no heading, page numbers out of date. Changes nothing.", _
         "toc, contents, headings, page numbers", "Fields, Pages and sections", "Whole document", "No, it only reports")
     s = s & "," & T("SKW_Acronyms.AcronymQuickCheck", "Acronym Quick Check (text only)", "Acronyms", _
@@ -525,7 +525,7 @@ Public Function SKW_ToolList() As String
     s = s & "," & T("SKW_TechEdit.RulesInUse", "Rules in Use", "Technical Edit", _
         "Report of the rules in use, writing and look, as the Stationkeeper app's Rules page keeps them: each rule's value, whether it is on, where its value came from, and which set this is (the linked effort, or the Global Standards workbook's Rules tab). Changes nothing.", _
         "rules, chicago, style, formatting, values, on, off, customer, stationkeeper, technical edit", "Text", "Whole document", "No, it only reports")
-    s = s & "," & T("SKW_Fields.ApplyCrossReferenceFixes", "Apply Cross-reference Fixes", "Technical Edit", _
+    s = s & "," & T("SKW_Fields.ApplyCrossReferenceFixes", "Apply Cross-reference Fixes", "Cross-references", _
         "Applies the cross-reference fixes accepted in the Stationkeeper app's Copy Review to this document (the draft or its edited copy): out-of-date ones updated, broken or wrong ones pointed at the target chosen in the app, and references typed by hand made into cross-references, with tracked changes on. Then a report lists each one with its page, and any it skipped with why. One Ctrl+Z undoes it.", _
         "cross-reference, broken reference, update, link, figure, table, section, copy review, stationkeeper, technical edit, track", "Fields", "Whole document", "Yes; one Undo puts it back")
     s = s & "," & T("SKW_Text.LoadTeamDictionaries", "Load Global Dictionaries", "Tools setup", _
@@ -552,10 +552,10 @@ Public Function SKW_ToolList() As String
     s = s & "," & T("SKW_Styles.RemoveUnusedCustomStyles", "Remove Unused Custom Styles", "Styles", _
         "Deletes custom styles nobody uses (not applied, not on the Global list, not the base or next style of another). Lists what it deleted. One Ctrl+Z undoes it.", _
         "styles, cleanup, unused, delete styles", "Styles", "Whole document", "Yes")
-    s = s & "," & T("SKW_Utils.UnlinkFieldsSelection", "Unlink Fields (Selection)", "Fields", _
+    s = s & "," & T("SKW_Utils.UnlinkFieldsSelection", "Unlink Fields (Selection)", "Field Codes", _
         "Turns the fields in the selected text into plain text, so they never update again. Tables of contents and indexes stay fields. One Ctrl+Z undoes it.", _
         "unlink, fields, plain text, freeze", "Fields", "Selection", "Yes")
-    s = s & "," & T("SKW_Utils.LockFieldsSelection", "Lock or Unlock Fields (Selection)", "Fields", _
+    s = s & "," & T("SKW_Utils.LockFieldsSelection", "Lock or Unlock Fields (Selection)", "Field Codes", _
         "Locks the fields in the selected text so updating fields leaves them as they are. When every field there is already locked, it unlocks them. One Ctrl+Z undoes it.", _
         "lock, fields, freeze, ctrl+f11", "Fields", "Selection", "Yes")
     s = s & "," & T("SKW_Utils.ConvertToTeamList", "Apply List Styles", "Technical Edit", _
@@ -697,15 +697,15 @@ Private Function WmTools() As String
     s = s & "," & T("SKW_ListRef.RestartListNumbering", "Restart List Numbering", "Styles", _
         "Starts a numbered list again at the paragraph the cursor is in, or the first numbered list after every heading of a level, and says how many first. It can also put a number that counts by itself inside a line of text, such as (a).", _
         "lists, numbering, restart, start at 1, continue, heading, listnum, inline number", "Lists", "Here or the whole document", "Yes; one Undo puts it back")
-    s = s & "," & T("SKW_ListRef.CrossReferenceNumberOnly", "Cross-reference: Number Only", "Fields", _
+    s = s & "," & T("SKW_ListRef.CrossReferenceNumberOnly", "Cross-reference: Number Only", "Cross-references", _
         "Takes the word Figure or Table off cross-references to captions, so Figure 3 reads 3, as in Figures 3 and 4. They stay cross-references and follow the caption. Works on the selected text, or the whole document when nothing is selected, and asks with the count first.", _
         "cross-reference, number only, figure, table, label, caption, fields", "Fields", "Whole document or the selection", "Yes; one Undo puts it back")
-    s = s & "," & T("SKW_RefRange.ReferenceRange", "Reference a Range", "Fields", _
-        "Writes a reference to several tables, figures or exhibits at the cursor: the first through the last, such as Tables 2-1 through 2-6, or a list, such as Tables 2-1, 2-3, and 2-4. Every number is live and follows its caption. The joining word is the one set on Rules.", _
-        "cross-reference, range, tables, figures, exhibits, through, list, several, live numbers, fields", "Fields", "At the cursor", "Yes; one Undo takes it out")
-    s = s & "," & T("SKW_FieldNeed.InsertField", "Insert a Field", "Fields", _
-        "Puts in a field you pick by what it does: a page number with its total, the heading a page is in, a caption number by chapter, a reference with its page. It asks one or two questions, shows an example and writes the code. The list is the effort's, from Stationkeeper.", _
-        "field, field code, page number, page of, header, footer, styleref, seq, caption, chapter, table of figures, reference, date saved", "Fields", "At the cursor", "Yes; one Undo takes it out")
+    s = s & "," & T("SKW_RefRange.AddCrossReference", "Insert Cross-reference", "Cross-references", _
+        "Puts in a live reference to a table, figure or exhibit at the cursor: one, with or without its page, the first through the last, such as Tables 2-1 through 2-6, or a list, such as Tables 2-1, 2-3, and 2-4. Every number is live and follows its caption. The joining word is the one set on Rules.", _
+        "cross-reference, insert, reference, range, table, figure, exhibit, on page, through, list, several, live numbers", "Fields", "At the cursor", "Yes; one Undo takes it out")
+    s = s & "," & T("SKW_FieldNeed.AddFieldCode", "Insert Field Code", "Field Codes", _
+        "Puts in a field code you pick by what it does: a page number with its total, the heading a page is in, a caption number by chapter. It asks one or two questions, shows an example and writes the code. The list is the effort's, from Stationkeeper.", _
+        "field, field code, page number, page of, header, footer, styleref, seq, caption, chapter, table of figures, date saved", "Fields", "At the cursor", "Yes; one Undo takes it out")
     s = s & "," & T("SKP_Layouts.DeckLayouts", "Deck Layouts", "PowerPoint", _
         "Lists every slide layout of the open deck with its master and how many slides use it. Give a layout to all slides, the slides on another layout or slides by number, and take out layouts no slide uses. The open deck is not changed.", _
         "powerpoint, deck, layouts, masters, unused, count, slides, apply layout", "Whole document", "Whole document", "No, a fix goes to a copy")
@@ -721,9 +721,9 @@ Private Function QpTools() As String
     s = s & "," & T("SKW_FixTable.FixThisTable", "Fix This Table", "Tables", _
         "Gives the table at the cursor the look of one of the effort's table Quick Parts: styles for the caption, header and body rows, fonts, fills, lines, widths and the caption's number. Words and merged cells stay. It remembers the design and can fix every table in a copy.", _
         "table, quick part, format, caption row, header row, fonts, borders, shading, fix, design", "Tables", "Table at the cursor", "Yes; one Undo puts it back")
-    s = s & "," & T("SKW_Numbers.FixNumbers", "Fix Numbers", "Fields", _
-        "Makes every number right in one press: typed captions become real ones, caption and page numbers follow the effort's Formatting, and lists and cross-references are brought up to date. A reference whose caption or heading was moved or retyped is pointed to it again. Lists what it put right and what it could not fix. On another template it only brings up to date what is there.", _
-        "caption, numbering, figure, table, page numbers, fields, cross-references, lost, broken, reference source not found, repair, update, fix", "Fields", "Whole document", "Yes; one Undo puts it back")
+    s = s & "," & T("SKW_Numbers.FixNumbers", "Update Field Codes", "Field Codes", _
+        "Brings every field code up to date in one press: caption and page numbers, lists and cross-references. Typed caption numbers become real ones, and caption and page numbers follow the effort's Formatting. A reference whose caption or heading was moved or retyped is pointed to it again. Lists what it put right and what it could not fix. On another template it only brings up to date what is there.", _
+        "fix numbers, caption, numbering, figure, table, page numbers, fields, cross-references, lost, broken, reference source not found, repair, update, fix", "Fields", "Whole document", "Yes; one Undo puts it back")
     QpTools = s
 End Function
 
@@ -748,16 +748,19 @@ Private Function SkWas(ByVal run As String) As String
         Case "loadteamdictionaries": t = "Load Team Dictionaries"
         Case "typographysweep": c = "Text"
         Case "converttoteamlist": t = "Convert to Team List|Convert to Global List": c = "Lists"
-        Case "lockfieldsselection": t = "Lock Fields (Selection)"
+        Case "lockfieldsselection": t = "Lock Fields (Selection)": c = "Fields"
+        Case "fixnumbers": t = "Fix Numbers": c = "Fields"
+        Case "safeupdateallfields", "findbrokenreferences", "fieldcodereport", "stylecrossreferences", "toccheck", "unlinkfieldsselection", "crossreferencenumberonly": c = "Fields"
+        Case "applycrossreferencefixes": c = "Technical Edit"
         Case "capturestyles": t = "Capture Styles to the Global Standards"
     End Select
     If Len(t) > 0 Then SkWas = ", ""Shipped titles"": """ & t & """"
     If Len(c) > 0 Then SkWas = SkWas & ", ""Shipped categories"": """ & c & """"
 End Function
 
-' 1.52.0: categories earlier releases shipped that no tool has now. The menu drops one that no row uses.
+' 1.52.0: categories earlier releases shipped that no tool has now (Fields since 1.67.0: Cross-references and Field Codes). The menu drops one that no row uses.
 Public Function SKW_RetiredCategories() As String
-    SKW_RetiredCategories = "Lists|Text"
+    SKW_RetiredCategories = "Lists|Text|Fields"
 End Function
 
 ' Tools that read team rules (the standards workbook now, the effort's data once linked) are
@@ -771,7 +774,7 @@ Private Function SkKind(ByVal run As String) As String
         "DeckSmallText|DeckTemplateCheck|DeckSlideNumberCheck|DeckMarkingCheck|DeckLanguageCheck|DeckTableStyleCheck|DeckColorCheck|" & _
         "DeckDeliveryCheck|BookCheck|TableRolesCheck|ApplyTableRolesHere|AssignTableRole|ShowTableRoles|" & _
         "QuickTableFormatHere|QuickTableFormatAll|QuickCaptionFormatHere|QuickCaptionFormatAll|CaptionNumberingCheck|FixCaptionNumberHere|PageNumberChapters|PageNumberRestart|" & _
-        "KeepTogether|TechnicalEdit|FixCapitals|MakeLowerCaseHere|AddAsProperNoun|TechnicalEditLists|RulesInUse|MarkWrongForms|ShowChoicesOnPurpose|TakeOutStationkeeperComments|FixDashesAndNumbers|FixListPunctuation|FixHeadingCase|ApplyCrossReferenceFixes|ReferenceRange|ChangeFontsAndSpacing|PageSetupTool|FindAndHighlight|"
+        "KeepTogether|TechnicalEdit|FixCapitals|MakeLowerCaseHere|AddAsProperNoun|TechnicalEditLists|RulesInUse|MarkWrongForms|ShowChoicesOnPurpose|TakeOutStationkeeperComments|FixDashesAndNumbers|FixListPunctuation|FixHeadingCase|ApplyCrossReferenceFixes|AddCrossReference|AddFieldCode|ChangeFontsAndSpacing|PageSetupTool|FindAndHighlight|"
     If InStr(1, BUILT, "|" & Mid$(run, InStr(run, ".") + 1) & "|", vbTextCompare) > 0 Then
         SkKind = "Built for Stationkeeper"
     Else

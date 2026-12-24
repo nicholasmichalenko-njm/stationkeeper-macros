@@ -1,11 +1,13 @@
 ' =====================================================================
-' Stationkeeper Tools: Reference a Range (1.67.0, RF-2). It stays open beside the document. Pick what to refer to, then the
-' first and the last, or tick the ones in a list; the bold line shows the words before they go in. The work is in
+' Stationkeeper Tools: Insert Cross-reference (1.67.0, RF-2). It stays open beside the document. Pick what to refer to, then the
+' one, with or without its page, the first and the last, or the ones in a list; the bold line shows the words before they go in. The work is in
 ' SKW_RefRange; the controls are built in code, so this form needs no designer.
 ' =====================================================================
 Option Explicit
 
 Private WithEvents cboKind As MSForms.ComboBox
+Private WithEvents optOne As MSForms.OptionButton
+Private WithEvents chkPage As MSForms.CheckBox
 Private WithEvents optRange As MSForms.OptionButton
 Private WithEvents optList As MSForms.OptionButton
 Private WithEvents cboFirst As MSForms.ComboBox
@@ -66,20 +68,26 @@ End Function
 Private Sub UserForm_Initialize()
     Dim c As MSForms.Label
     mBusy = True
-    Me.Caption = "Reference a Range"
+    Me.Caption = "Insert Cross-reference"
     Me.Width = 430
     Me.Height = 340
     Me.BackColor = &HFFFFFF
     Set c = AddLabel("lblKind", "Refer to", 10, 13, 50, 14)
     Set cboKind = AddPick("cboKind", 64, 10, 110)
-    Set optRange = AddOpt("optRange", "First through last", 190, 11, 110)
-    Set optList = AddOpt("optList", "A list", 306, 11, 90)
+    Set optOne = AddOpt("optOne", "One", 188, 11, 48)
+    Set optRange = AddOpt("optRange", "First through last", 240, 11, 106)
+    Set optList = AddOpt("optList", "A list", 350, 11, 56)
+    optRange.Value = False
     optList.Value = False
-    optRange.Value = True
-    Set lblFirst = AddLabel("lblFirst", "First", 10, 45, 50, 14)
+    optOne.Value = True
+    Set lblFirst = AddLabel("lblFirst", "Which one?", 10, 45, 54, 14)
     Set cboFirst = AddPick("cboFirst", 64, 42, 340)
     Set lblLast = AddLabel("lblLast", "Last", 10, 73, 50, 14)
     Set cboLast = AddPick("cboLast", 64, 70, 340)
+    Set chkPage = AddCtl("Forms.CheckBox.1", "chkPage", 64, 68, 200, 18)
+    chkPage.Caption = "Add its page"
+    chkPage.BackStyle = 0
+    chkPage.Value = False
     Set lstPick = AddCtl("Forms.ListBox.1", "lstPick", 10, 40, 394, 120)
     lstPick.MultiSelect = fmMultiSelectMulti
     lstPick.ListStyle = fmListStyleOption
@@ -90,7 +98,7 @@ Private Sub UserForm_Initialize()
     Set btnInsert = AddBtn("btnInsert", "Insert", 262, 246, 70, "Puts it at the cursor; one Ctrl+Z takes it out")
     Set btnClose = AddBtn("btnClose", "Close", 340, 246, 64, "")
     btnClose.Cancel = True
-    frmSKWBrand.Dress Me, "Reference a Range", "Stationkeeper Tools   |   one Ctrl+Z takes it out   |   " & SKW_VERSION, "btnInsert"
+    frmSKWBrand.Dress Me, "Insert Cross-reference", "Stationkeeper Tools   |   one Ctrl+Z takes it out   |   " & SKW_VERSION, "btnInsert"
     FillKinds
     mBusy = False
     FillPicks
@@ -120,12 +128,19 @@ Private Sub FillPicks()
     For Each v In Split(SKW_RgChoices(cboKind.Text), vbCr)
         cboFirst.AddItem v: cboLast.AddItem v: lstPick.AddItem v
     Next
+    If cboFirst.ListCount > 0 Then cboFirst.ListIndex = 0: cboLast.ListIndex = cboLast.ListCount - 1
     mBusy = False
     ShowSays
 End Sub
 
 Private Function HowNow() As String
-    HowNow = IIf(optList.Value, "list", "range")
+    If optList.Value Then
+        HowNow = "list"
+    ElseIf optRange.Value Then
+        HowNow = "range"
+    Else
+        HowNow = IIf(chkPage.Value, "page", "one")
+    End If
 End Function
 
 Private Function PicksNow() As String
@@ -136,14 +151,17 @@ Private Function PicksNow() As String
         Next
         PicksNow = Mid$(PicksNow, 2)
     Else
-        PicksNow = (cboFirst.ListIndex + 1) & "|" & (cboLast.ListIndex + 1)
+        PicksNow = CStr(cboFirst.ListIndex + 1)
+        If optRange.Value Then PicksNow = PicksNow & "|" & (cboLast.ListIndex + 1)
     End If
 End Function
 
 Private Sub ShowSays()
     If mBusy Then Exit Sub
+    lblFirst.Caption = IIf(optRange.Value, "First", "Which one?")
     lblFirst.Visible = Not optList.Value: cboFirst.Visible = Not optList.Value
-    lblLast.Visible = Not optList.Value: cboLast.Visible = Not optList.Value
+    lblLast.Visible = optRange.Value: cboLast.Visible = optRange.Value
+    chkPage.Visible = Not optRange.Value And Not optList.Value
     lstPick.Visible = optList.Value
     lblStatus.Caption = ""
     lblSays.Caption = SKW_RgSays(cboKind.Text, HowNow(), PicksNow())
@@ -152,6 +170,14 @@ End Sub
 
 Private Sub cboKind_Change()
     FillPicks
+End Sub
+
+Private Sub optOne_Click()
+    ShowSays
+End Sub
+
+Private Sub chkPage_Click()
+    ShowSays
 End Sub
 
 Private Sub optRange_Click()
@@ -197,7 +223,7 @@ Public Function TestState() As String
     TestState = "kind=" & cboKind.Text & " how=" & HowNow() & " picks=" & PicksNow() & " | says=" & lblSays.Caption & " | insert=" & btnInsert.Enabled & " | status=" & lblStatus.Caption
 End Function
 
-' what: "kind:N", "first:N", "last:N", "tick:N" (all from 0), "range", "list", "again", "insert".
+' what: "kind:N", "first:N", "last:N", "tick:N" (all from 0), "one", "page" (on or off), "range", "list", "again", "insert".
 Public Function TestPress(ByVal what As String) As String
     Dim v As String
     If InStr(what, ":") > 0 Then v = Mid$(what, InStr(what, ":") + 1): what = Left$(what, InStr(what, ":") - 1)
@@ -206,6 +232,8 @@ Public Function TestPress(ByVal what As String) As String
         Case "first": cboFirst.ListIndex = CLng(v)
         Case "last": cboLast.ListIndex = CLng(v)
         Case "tick": lstPick.Selected(CLng(v)) = Not lstPick.Selected(CLng(v))
+        Case "one": optOne.Value = True
+        Case "page": chkPage.Value = Not chkPage.Value
         Case "range": optRange.Value = True
         Case "list": optList.Value = True
         Case "again": btnAgain_Click

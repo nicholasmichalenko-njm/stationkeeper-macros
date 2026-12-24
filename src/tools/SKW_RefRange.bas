@@ -1,10 +1,12 @@
 Attribute VB_Name = "SKW_RefRange"
 ' =====================================================================
-' Stationkeeper Tools: Reference a Range (1.67.0, open item 270, RF-2; claude/stationkeeper-cross-references-direction.md,
-' "References that hold, ranges, and fields by what they do", point 5).
-'   ReferenceRange    opens a window: pick the first and last table, figure or exhibit and it writes "Tables 2-1 through 2-6"
-'                     at the cursor, or tick several and it writes "Tables 2-1, 2-3, and 2-4". Every number is live.
-' The label is typed once and each number is Word's own REF field to a hidden bookmark on the caption's number alone, named
+' Stationkeeper Tools: Insert Cross-reference (1.67.0, open item 270, RF-2; claude/stationkeeper-cross-references-direction.md,
+' "References that hold, ranges, and fields by what they do", point 5, and "Cross-references and field codes are two things").
+'   AddCrossReference opens a window: pick one table, figure or exhibit, with or without its page ("Table 2-3 on page 14"), the
+'                     first and the last ("Tables 2-1 through 2-6"), or tick several ("Tables 2-1, 2-3, and 2-4"). It goes in
+'                     at the cursor and every number is live. (InsertCrossReference is a command of Word's own, so not that name.)
+' One: a REF field to a hidden bookmark on the label and number, and a PAGEREF to the same one for its page.
+' Several: the label is typed once and each number is Word's own REF field to a hidden bookmark on the caption's number alone, named
 ' as Cross-reference: Number Only names it (_Ref...n), so both tools share one bookmark.
 ' It also makes the ranges Copy Review found live (SKW_RgOne, called by SKW_XrOne in SKW_Fields; Stationkeeper 4.345.0), and
 ' links a heading whose number is typed in it, such as "Appendix A: Resumes" (SKW_RgLinkTyped).
@@ -238,7 +240,7 @@ Private Function ReadCaps() As String
     Set mCaps = Captions(mDoc)
     mDoc.ActiveWindow.View.ShowFieldCodes = codes
     SKW_Finish
-    If mCaps.Count = 0 Then ReadCaps = "No table, figure or exhibit here has a caption that Word numbers. Run Fix Numbers first: it makes typed caption numbers live."
+    If mCaps.Count = 0 Then ReadCaps = "No table, figure or exhibit here has a caption that Word numbers. Run Update Field Codes first: it makes typed caption numbers live."
     Exit Function
 Fail:
     ReadCaps = "The captions could not be read (" & Err.Description & ")."
@@ -272,7 +274,7 @@ Public Function SKW_RgChoices(ByVal label As String) As String
     Next
 End Function
 
-' The captions picked, in order. how: "range" or "list"; picks: places in the choices, from 1, joined with "|".
+' The captions picked, in order. how: "one", "page" (one, with its page), "range" or "list"; picks: places in the choices, from 1, joined with "|".
 Private Function Picked(ByVal label As String, ByVal how As String, ByVal picks As String, ByRef bad As String) As Collection
     Dim out As New Collection, i As Long, has As String
     Set Picked = out
@@ -281,6 +283,10 @@ Private Function Picked(ByVal label As String, ByVal how As String, ByVal picks 
     For i = 1 To mCaps(label).Count
         If InStr(has, "|" & i & "|") > 0 Then out.Add mCaps(label)(i)
     Next
+    If how = "one" Or how = "page" Then
+        If out.Count <> 1 Then bad = "Pick the one to refer to."
+        Exit Function
+    End If
     If out.Count < 2 Then bad = IIf(how = "range", "Pick two different ones, the first and the last.", "Tick two or more.")
 End Function
 
@@ -309,6 +315,11 @@ Public Function SKW_RgSays(ByVal label As String, ByVal how As String, ByVal pic
     Dim caps As Collection, bad As String, w As Variant
     Set caps = Picked(label, how, picks, bad)
     If Len(bad) > 0 Then SKW_RgSays = bad: Exit Function
+    If how = "one" Or how = "page" Then
+        SKW_RgSays = label & " " & caps(1)("number")
+        If how = "page" Then SKW_RgSays = SKW_RgSays & " on page " & caps(1)("whole").Information(wdActiveEndAdjustedPageNumber)
+        Exit Function
+    End If
     For Each w In Wording(label, how, caps)
         SKW_RgSays = SKW_RgSays & w(0)
     Next
@@ -322,36 +333,29 @@ End Function
 
 ' Puts it at the cursor (after the selected words, which stay). One Undo.
 Public Function SKW_RgPut(ByVal label As String, ByVal how As String, ByVal picks As String) As String
-    Dim caps As Collection, bad As String, says As String, w As Variant, parts As New Collection
+    Dim caps As Collection, bad As String, says As String, w As Variant, parts As New Collection, words As String
+    words = IIf(how = "page", "one", how)                ' the page may have changed since; the caption must not
     If Not SKW_RgStillOpen(mDoc) Then SKW_RgPut = "The document this window was opened for is closed. Close this window and open it again.": Exit Function
-    says = SKW_RgSays(label, how, picks)
+    says = SKW_RgSays(label, words, picks)
     bad = ReadCaps()                                     ' the captions may have moved since they were listed
     If Len(bad) > 0 Then SKW_RgPut = bad: Exit Function
     Set caps = Picked(label, how, picks, bad)
     If Len(bad) > 0 Then SKW_RgPut = bad: Exit Function
-    If SKW_RgSays(label, how, picks) <> says Then SKW_RgPut = "The captions changed since they were listed. Pick again.": Exit Function
-    For Each w In Wording(label, how, caps)
-        If w(1) Is Nothing Then parts.Add Array(w(0), "") Else parts.Add Array("", RefCode("<n>"), w(1))
-    Next
-    bad = SKW_RgPutParts(mDoc, "Reference a range", parts)
+    If SKW_RgSays(label, words, picks) <> says Then SKW_RgPut = "The captions changed since they were listed. Pick again.": Exit Function
+    If words = "one" Then
+        parts.Add Array("", RefCode("<w>"), caps(1))
+        If how = "page" Then parts.Add Array(" on page ", ""): parts.Add Array("", "PAGEREF <w> \h", caps(1))
+    Else
+        For Each w In Wording(label, how, caps)
+            If w(1) Is Nothing Then parts.Add Array(w(0), "") Else parts.Add Array("", RefCode("<n>"), w(1))
+        Next
+    End If
+    bad = SKW_RgPutParts(mDoc, "Insert cross-reference", parts)
     If Len(bad) > 0 Then
         SKW_RgPut = "Word could not put it in here (" & bad & "). Nothing was changed."
     Else
-        SKW_RgPut = "Put in at the cursor: " & says & ". The numbers follow their captions. One Ctrl+Z takes it out."
+        SKW_RgPut = "Put in at the cursor: " & says & IIf(how = "page", " with its page. Both follow the caption.", IIf(how = "one", ". It follows its caption.", ". The numbers follow their captions.")) & " One Ctrl+Z takes it out."
     End If
-End Function
-
-' A caption's label and number with its page, such as Figure 3-2 on page 14, both live. pick: its place in the choices, from 1.
-' The caller has just read the captions (SKW_RgOpen).
-Public Function SKW_RgPutPage(ByVal label As String, ByVal pick As Long) As String
-    Dim parts As New Collection, c As Object, bad As String
-    Set c = mCaps(label)(pick)
-    parts.Add Array("", "REF <w> \h", c)
-    parts.Add Array(" on page ", "")
-    parts.Add Array("", "PAGEREF <w> \h", c)
-    bad = SKW_RgPutParts(mDoc, "Insert a field", parts)
-    If Len(bad) > 0 Then SKW_RgPutPage = "Word could not put it in here (" & bad & "). Nothing was changed.": Exit Function
-    SKW_RgPutPage = "Put in at the cursor: " & label & " " & c("number") & " with its page. Both follow the caption. One Ctrl+Z takes it out."
 End Function
 
 ' Puts words and fields at the cursor, in one Undo; selected words stay, and it goes after them. parts: Array(words, ""),
@@ -393,8 +397,8 @@ PutBack:
     SKW_RgPutParts = bad
 End Function
 
-' Writes a reference to a range or a list of tables, figures or exhibits, such as Tables 2-1 through 2-6 or Figures 3-1, 3-2, and 3-5, at the cursor. Every number is live and follows its caption. The joining word is set on Rules. One Ctrl+Z takes it out.
-Public Sub ReferenceRange()
+' Puts in a live cross-reference at the cursor: one table, figure or exhibit, with or without its page, a first through a last, such as Tables 2-1 through 2-6, or a list, such as Figures 3-1, 3-2, and 3-5. Every number follows its caption. The joining word is set on Rules. One Ctrl+Z takes it out.
+Public Sub AddCrossReference()
     Dim msg As String
     If Documents.Count = 0 Then SKW_Say "Open a document first.": Exit Sub
     If SKW_IsQuiet() Then Exit Sub

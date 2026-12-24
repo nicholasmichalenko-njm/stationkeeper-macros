@@ -1,27 +1,23 @@
 Attribute VB_Name = "SKW_FieldNeed"
 ' =====================================================================
-' Stationkeeper Tools: Insert a Field (1.67.0, open item 270, RF-4; claude/stationkeeper-cross-references-direction.md,
+' Stationkeeper Tools: Insert Field Code (1.67.0, open item 270, RF-4; claude/stationkeeper-cross-references-direction.md,
 ' "References that hold, ranges, and fields by what they do", point 7; his pick 2026-12-23, "Both, from one list").
-'   InsertField       opens a window: pick what you need in plain words, answer one or two questions, and the field goes in at
-'                     the cursor, in the text or in a header or footer.
+'   AddFieldCode      opens a window: pick what you need in plain words, answer one or two questions, and the field goes in at
+'                     the cursor, in the text or in a header or footer. (InsertField is a command of Word's own, so not that name.)
 ' The list is the app's (fieldneeds.py, handed over in designs.json as "fields"), so Word and Rules, Field Recipes offer the same
-' ones and write the same codes. Two rows need a place in the open document and are made here only: a range (SKW_RefRange's own
-' window) and a reference with its page. Nothing here writes to the app's lists.
+' ones and write the same codes. A cross-reference is another tool, SKW_RefRange's (his words 2026-12-24). Nothing here writes to the app's lists.
 ' Answers travel as one string, joined with tabs, in the order the row asks them.
 ' =====================================================================
 Option Explicit
 
 Private mDoc As Object
 Private mRows As Collection
-Private mCaps As Boolean             ' the captions have been read
-Private mCapsBad As String
 
 ' ---------------------------------------------------------------------
 ' The list
 ' ---------------------------------------------------------------------
 Public Function SKW_FnOpen() As String
     Dim r As Object
-    mCaps = False: mCapsBad = ""
     Set mRows = New Collection
     SKW_FnOpen = SKW_RgDoc()
     If Len(SKW_FnOpen) > 0 Then Exit Function
@@ -29,7 +25,7 @@ Public Function SKW_FnOpen() As String
     SKW_FnOpen = SKW_NoDesigns()
     If Len(SKW_FnOpen) > 0 Then Exit Function
     For Each r In SKW_DesignRows("fields")               ' a row this version can't write is left out
-        If Len(SKW_XrGet(r, "text")) > 0 Or SKW_XrGet(r, "id") = "range" Or SKW_XrGet(r, "id") = "ref_page" Then mRows.Add r
+        If Len(SKW_XrGet(r, "text")) > 0 Then mRows.Add r
     Next
     If mRows.Count = 0 Then SKW_FnOpen = "The linked effort's files come from an older Stationkeeper. Open the effort in Stationkeeper 4.347.0 or later once, then try again."
 End Function
@@ -47,41 +43,18 @@ Public Function SKW_FnSays(ByVal i As Long, ByVal key As String) As String
 End Function
 
 Public Function SKW_FnAsks(ByVal i As Long) As Long
-    If SKW_FnSays(i, "id") = "ref_page" Then SKW_FnAsks = 2 Else SKW_FnAsks = mRows(i)("asks").Count
+    SKW_FnAsks = mRows(i)("asks").Count
 End Function
 
 ' Question k of a row: its words, its kind, the answer to start with and the answers to pick from (one a line), joined with tabs.
 Public Function SKW_FnAsk(ByVal i As Long, ByVal k As Long) As String
-    Dim a As Object, o As Variant, opts As String, kinds As String
-    If SKW_FnSays(i, "id") = "ref_page" Then
-        ReadCaps
-        If Len(mCapsBad) = 0 Then kinds = Replace(SKW_RgKinds(), "|", vbLf)
-        If k = 1 Then
-            SKW_FnAsk = "What do you refer to?" & vbTab & "pick" & vbTab & Split(kinds & vbLf, vbLf)(0) & vbTab & kinds
-        Else
-            opts = SKW_FnCaptions(Split(kinds & vbLf, vbLf)(0))
-            SKW_FnAsk = "Which one?" & vbTab & "pick" & vbTab & Split(opts & vbLf, vbLf)(0) & vbTab & opts
-        End If
-        Exit Function
-    End If
+    Dim a As Object, o As Variant, opts As String
     Set a = mRows(i)("asks")(k)
     For Each o In a("options")
         If SKW_XrGet(a, "kind") <> "style" Or IsLevel(CStr(o)) Or HasStyle(CStr(o)) Then opts = opts & IIf(Len(opts) > 0, vbLf, "") & o
     Next
     SKW_FnAsk = SKW_XrGet(a, "words") & vbTab & SKW_XrGet(a, "kind") & vbTab & SKW_XrGet(a, "value") & vbTab & opts
 End Function
-
-' A kind's captions, one a line.
-Public Function SKW_FnCaptions(ByVal label As String) As String
-    ReadCaps
-    If Len(mCapsBad) = 0 Then SKW_FnCaptions = Replace(SKW_RgChoices(label), vbCr, vbLf)
-End Function
-
-Private Sub ReadCaps()
-    If mCaps Then Exit Sub
-    mCapsBad = SKW_RgOpen()
-    mCaps = True
-End Sub
 
 Private Function IsLevel(ByVal v As String) As Boolean
     IsLevel = v Like "Heading [1-9]"
@@ -102,15 +75,7 @@ End Function
 
 ' Why these answers can't be used, or "".
 Public Function SKW_FnProblem(ByVal i As Long, ByVal given As String) As String
-    Dim k As Long, v As String, kind As String, id As String
-    id = SKW_FnSays(i, "id")
-    If id = "range" Then Exit Function
-    If id = "ref_page" Then
-        ReadCaps
-        SKW_FnProblem = mCapsBad
-        If Len(mCapsBad) = 0 And PlaceOf(given) = 0 Then SKW_FnProblem = "Pick the one to refer to."
-        Exit Function
-    End If
+    Dim k As Long, v As String, kind As String
     For k = 1 To SKW_FnAsks(i)
         v = Answer(given, k)
         kind = SKW_XrGet(mRows(i)("asks")(k), "kind")
@@ -133,10 +98,9 @@ Public Function SKW_FnProblem(ByVal i As Long, ByVal given As String) As String
     Next
 End Function
 
-' Words, and each field in { }. "" when the answers can't be used or the row is made another way.
+' Words, and each field in { }. "" when the answers can't be used.
 Public Function SKW_FnText(ByVal i As Long, ByVal given As String) As String
     Dim t As String, k As Long, v As String, key As String, kind As String
-    If SKW_FnSays(i, "id") = "range" Or SKW_FnSays(i, "id") = "ref_page" Then Exit Function
     If Len(SKW_FnProblem(i, given)) > 0 Then Exit Function
     t = SKW_XrGet(mRows(i), "text")
     For k = 1 To SKW_FnAsks(i)
@@ -157,10 +121,6 @@ End Function
 ' What it looks like: the app's own sample, with a word, a label or a first number put in as answered.
 Public Function SKW_FnExample(ByVal i As Long, ByVal given As String) As String
     Dim s As String, k As Long, v As String, was As String
-    If SKW_FnSays(i, "id") = "ref_page" Then
-        If Len(SKW_FnProblem(i, given)) = 0 Then SKW_FnExample = Answer(given, 1) & " " & Split(Answer(given, 2) & " ", " ")(0) & " on page 14"
-        Exit Function
-    End If
     s = SKW_FnSays(i, "sample")
     For k = 1 To SKW_FnAsks(i)
         v = Answer(given, k)
@@ -171,15 +131,6 @@ Public Function SKW_FnExample(ByVal i As Long, ByVal given As String) As String
         End Select
     Next
     SKW_FnExample = s
-End Function
-
-' The caption picked for a reference with its page, by its place among its kind's captions, from 1; 0 when it isn't there.
-Private Function PlaceOf(ByVal given As String) As Long
-    Dim v As Variant, n As Long
-    For Each v In Split(SKW_FnCaptions(Answer(given, 1)), vbLf)
-        n = n + 1
-        If Trim$(SKW_TeRx("\s+").Replace(v, " ")) = Answer(given, 2) Then PlaceOf = n: Exit Function
-    Next
 End Function
 
 ' ---------------------------------------------------------------------
@@ -239,17 +190,11 @@ End Function
 Public Function SKW_FnPut(ByVal i As Long, ByVal given As String) As String
     Dim bad As String, t As String, k As Long, v As String
     If Not SKW_RgStillOpen(mDoc) Then SKW_FnPut = "The document this window was opened for is closed. Close this window and open it again.": Exit Function
-    If SKW_FnSays(i, "id") = "ref_page" Then
-        mCaps = False                                    ' the captions may have moved since they were listed
-        SKW_FnPut = SKW_FnProblem(i, given)
-        If Len(SKW_FnPut) = 0 Then SKW_FnPut = SKW_RgPutPage(Answer(given, 1), PlaceOf(given))
-        Exit Function
-    End If
     bad = SKW_FnProblem(i, given)
     If Len(bad) = 0 Then bad = Lacks(i, given)
     If Len(bad) > 0 Then SKW_FnPut = bad: Exit Function
     t = SKW_FnText(i, given)
-    bad = SKW_RgPutParts(mDoc, "Insert a field", PartsOf(t))
+    bad = SKW_RgPutParts(mDoc, "Insert field code", PartsOf(t))
     If Len(bad) > 0 Then
         For k = 1 To SKW_FnAsks(i)
             v = SKW_XrGet(mRows(i)("asks")(k), "kind")
@@ -274,8 +219,8 @@ Private Function HasCount(ByVal id As String) As Boolean
     Next
 End Function
 
-' Puts in a field picked by what it does: a page number with its total, the heading a page is in, a caption number by chapter, a reference with its page. The effort's list from Stationkeeper; the code is written for you. One Ctrl+Z takes it out.
-Public Sub InsertField()
+' Puts in a field code picked by what it does: a page number with its total, the heading a page is in, a caption number by chapter. The effort's list from Stationkeeper; the code is written for you. One Ctrl+Z takes it out.
+Public Sub AddFieldCode()
     Dim msg As String
     If Documents.Count = 0 Then SKW_Say "Open a document first.": Exit Sub
     If SKW_IsQuiet() Then Exit Sub
