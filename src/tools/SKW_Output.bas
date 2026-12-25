@@ -7,7 +7,7 @@ Attribute VB_Name = "SKW_Output"
 ' =====================================================================
 Option Explicit
 
-' Saves a copy beside the document ("<name> - clean.docx") with the author, company, last-saved-by, template path, document variables and other personal details taken out. The open document is not changed. Comments and tracked changes stay: run Pre-Delivery Leftovers first.
+' Saves a copy beside the document ("<name> - clean.docx") with the author, company, last-saved-by, template path, document variables, Stationkeeper's hidden tags and other personal details taken out. The open document is not changed. Comments and tracked changes stay: run Pre-Delivery Leftovers first.
 Public Sub MetadataCleanCopy()
     SKW_Say SKW_MetadataCleanCopy("")
 End Sub
@@ -60,6 +60,9 @@ Public Function SKW_MetadataCleanCopy(ByVal target As String) As String
     For i = c.Variables.Count To 1 Step -1
         c.Variables(i).Delete
     Next
+    SKW_TagsOut c                              ' 1.69.0 (HT-1)
+    n = SKW_TagRows(c).Count
+    If n > 0 Then warn = warn & "Some of Stationkeeper's hidden tags could not be taken out of the copy." & vbCr
     On Error Resume Next
     c.AttachedTemplate = ""
     On Error GoTo Fail
@@ -70,7 +73,7 @@ Public Function SKW_MetadataCleanCopy(ByVal target As String) As String
     d.Activate
     SKW_Status ""
     SKW_MetadataCleanCopy = "Saved a clean copy: " & target & vbCr & _
-        "Taken out: author, last saved by, company, manager and other properties, the template path, document variables and personal details." & vbCr & _
+        "Taken out: author, last saved by, company, manager and other properties, the template path, document variables, Stationkeeper's hidden tags and personal details." & vbCr & _
         IIf(Len(warn) > 0, vbCr & warn & "Run Pre-Delivery Leftovers to see them.", "No comments or tracked changes were in it.")
     Exit Function
 Fail:
@@ -78,6 +81,76 @@ Fail:
     On Error Resume Next
     If Not c Is Nothing Then c.Close SaveChanges:=0
     d.Activate
+End Function
+
+' ---------------------------------------------------------------------
+' Stationkeeper's own hidden tags (1.69.0, HT-1 of open item 274): the hidden bookmarks that start with _SK and the file
+' properties Stationkeeper wrote. They are for the working document and never go out with it. The app does the same (sktags.py).
+' Word's own bookmarks, for the contents and cross-references, are never touched.
+' ---------------------------------------------------------------------
+Private Function TagNames(ByVal d As Object) As Collection
+    Dim c As New Collection, st As Object, b As Object, sh As Boolean, seen As Object, nm As String
+    Set seen = CreateObject("Scripting.Dictionary")
+    sh = d.Bookmarks.ShowHidden
+    d.Bookmarks.ShowHidden = True
+    For Each st In SKW_Stories(d)
+        For Each b In st.Bookmarks
+            nm = b.Name
+            If Left$(nm, 3) = "_SK" And Not seen.Exists(nm) Then seen(nm) = True: c.Add nm
+        Next
+    Next
+    d.Bookmarks.ShowHidden = sh
+    Set TagNames = c
+End Function
+
+Private Function OurProperty(ByVal nm As String) As Boolean
+    OurProperty = (Left$(nm, 13) = "Stationkeeper" Or Left$(nm, 11) = "SK Template")
+End Function
+
+' A row for each kind of tag, counted, and one for each property. Changes nothing.
+Public Function SKW_TagRows(ByVal d As Object) As Collection
+    Dim c As New Collection, v As Variant, nPart As Long, nTab As Long, nHead As Long, nOther As Long, p As Object
+    For Each v In TagNames(d)
+        If Left$(v, 5) = "_SKP_" Then
+            nPart = nPart + 1
+        ElseIf Left$(v, 4) = "_SKA" Then
+            nTab = nTab + 1
+        ElseIf Left$(v, 4) = "_SKH" Then
+            nHead = nHead + 1
+        Else
+            nOther = nOther + 1
+        End If
+    Next
+    TagRow c, nPart, "which Quick Part a table, header, footer or cover came from"
+    TagRow c, nTab, "that a table's row roles are set"
+    TagRow c, nHead, "which section of our outline a heading is"
+    TagRow c, nOther, "something Stationkeeper keeps track of"
+    For Each p In d.CustomDocumentProperties
+        If OurProperty(p.Name) Then c.Add SKW_Row("Stationkeeper tag", "File property " & p.Name, "File > Info", "", CStr(p.Value))
+    Next
+    Set SKW_TagRows = c
+End Function
+
+Private Sub TagRow(ByVal c As Collection, ByVal n As Long, ByVal what As String)
+    If n = 0 Then Exit Sub
+    c.Add SKW_Row("Stationkeeper tag", n & " hidden tag" & IIf(n = 1, " that says ", "s that say ") & what, "Hidden", "", "Metadata Clean Copy takes them out of the copy you send")
+End Sub
+
+' Takes them out of d. Returns how many bookmarks went.
+Public Function SKW_TagsOut(ByVal d As Object) As Long
+    Dim v As Variant, sh As Boolean, i As Long, names As Collection
+    Set names = TagNames(d)
+    On Error Resume Next                       ' one that will not go is still listed by SKW_TagRows
+    sh = d.Bookmarks.ShowHidden
+    d.Bookmarks.ShowHidden = True
+    For Each v In names
+        d.Bookmarks(CStr(v)).Delete
+        If Not d.Bookmarks.Exists(CStr(v)) Then SKW_TagsOut = SKW_TagsOut + 1
+    Next
+    d.Bookmarks.ShowHidden = sh
+    For i = d.CustomDocumentProperties.Count To 1 Step -1
+        If OurProperty(d.CustomDocumentProperties(i).Name) Then d.CustomDocumentProperties(i).Delete
+    Next
 End Function
 
 Public Function SKW_PDFWithBookmarks(ByVal target As String) As String

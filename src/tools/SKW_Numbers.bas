@@ -107,7 +107,7 @@ End Function
 ' The whole run on the document in front, as one Undo step. Returns what it did in words; leftOver gets
 ' (what, page, words, why) for each thing it could not fix; done the same for each lost reference it put right.
 Public Function SKW_NumbersNow(ByVal leftOver As Collection, Optional ByVal done As Collection) As String
-    Dim nRefs As Long, nKept As Long, d As Object, msg As String, track As Boolean, fixedCaps As Long, fixedPages As Long, nFields As Long, why As String, onIt As Boolean
+    Dim nRefs As Long, nKept As Long, d As Object, msg As String, track As Boolean, fixedCaps As Long, fixedPages As Long, nFields As Long, why As String, onIt As Boolean, nTags As Long, nNew As Long
     msg = SKW_Begin("Update field codes", True)
     If Len(msg) > 0 Then SKW_NumbersNow = msg: Exit Function
     Set d = ActiveDocument
@@ -116,7 +116,7 @@ Public Function SKW_NumbersNow(ByVal leftOver As Collection, Optional ByVal done
     SKW_UndoMark d
     d.TrackRevisions = False
     If done Is Nothing Then Set done = New Collection
-    msg = SKW_RunNumbers(d, leftOver, done, onIt, why, fixedCaps, fixedPages, nRefs, nFields, nKept)
+    msg = SKW_RunNumbers(d, leftOver, done, onIt, why, fixedCaps, fixedPages, nRefs, nFields, nKept, nTags, nNew)
     On Error Resume Next
     d.TrackRevisions = track
     On Error GoTo 0
@@ -129,6 +129,8 @@ Public Function SKW_NumbersNow(ByVal leftOver As Collection, Optional ByVal done
     If onIt Then
         msg = Count(fixedCaps, "caption number") & " and " & Count(fixedPages, "section's page numbers") & " fixed."
         If nRefs > 0 Then msg = msg & vbCr & Count(nRefs, "cross-reference") & " put right, to " & PutRight(done) & "."
+        If nTags > 0 Then msg = msg & vbCr & Count(nTags, "section tag") & " put back, so Submission Check knows " & IIf(nTags = 1, "that section", "those sections") & " again."
+        If nNew > 0 Then msg = msg & vbCr & Count(nNew, "heading") & " tagged as " & IIf(nNew = 1, "a section", "sections") & " of our outline."
     Else
         msg = "Only refreshed; nothing else was changed. " & why
     End If
@@ -166,7 +168,7 @@ End Function
 
 ' The steps, in order. Returns why it stopped, or "". onIt: the document is on the effort's template; why: why not.
 Public Function SKW_RunNumbers(ByVal d As Object, ByVal leftOver As Collection, ByVal done As Collection, ByRef onIt As Boolean, ByRef why As String, _
-                               ByRef fixedCaps As Long, ByRef fixedPages As Long, ByRef nRefs As Long, ByRef nFields As Long, ByRef nKept As Long) As String
+                               ByRef fixedCaps As Long, ByRef fixedPages As Long, ByRef nRefs As Long, ByRef nFields As Long, ByRef nKept As Long, ByRef nTags As Long, ByRef nNew As Long) As String
     Dim nParts As Long, nErr As Long, x As Object, codes As Boolean, reasons As Object
     On Error GoTo Fail
     Set reasons = CreateObject("Scripting.Dictionary")
@@ -183,6 +185,10 @@ Public Function SKW_RunNumbers(ByVal d As Object, ByVal leftOver As Collection, 
     ' What references point to, before the refresh reads it (1.67.0, SKW_RefMemory).
     SKW_Status "Reading the cross-references..."
     nRefs = SKW_RefRepair(d, onIt, done, leftOver, reasons)
+    If onIt Then                                   ' which section each heading is (1.69.0, SKW_Sections)
+        SKW_Status "Reading the headings..."
+        nTags = SKW_SectionTags(d, done, leftOver, nNew)
+    End If
     SKW_RunNumbers = SKW_RefreshFields(d, nFields, nParts, nKept, nErr, leftOver, reasons)
     If Len(SKW_RunNumbers) = 0 Then
         ' A list that grew moves the pages after it, so the page numbers in the lists are read once more.

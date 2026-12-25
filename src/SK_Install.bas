@@ -19,7 +19,7 @@ Private Const KIT_ITEMS As String = "SK_Macros|frmSKMenu|frmSKAdmin|frmSKBrand"
 Private Const TOOL_ITEMS As String = "SKW_Lib|SKW_Setup|SKW_Fields|SKW_Review|SKW_Styles|SKW_Tables|SKW_Layout|SKW_Captions|SKW_Headers|SKW_Lists|SKW_Acronyms|SKW_Text|SKW_Output|SKW_Utils|SKP_Deck|SKP_Fix|SKP_Tidy|frmSKPMedia|frmSKWBrand|frmSKWProgress|frmSKWRemap|frmSKWFirstUse|SKW_HFShapes|frmSKWHFShapes|SKW_TechEdit|SKW_KeepTogether|frmSKWKeep|SKW_TeFix|frmSKWTeFix|SKW_TeLists|SKW_TeText|SKW_TeWindow|frmSKWTechEdit|SKW_PageFit|frmSKWPageFit|SKW_Quick|SKW_Capture|SKX_Book|SKW_Proof|SKW_Workbooks|SKW_Values|" & _
     "SKW_FontSpace|frmSKWFontSpace|SKW_PageSet|frmSKWPageSet|SKW_FindMark|frmSKWFindMark|SKW_CleanUp|frmSKWCleanUp|SKW_Export|frmSKWExport|" & _
     "SKW_SavePart|frmSKWSavePart|SKW_Margins|SKW_ListRef|frmSKWListNum|SKW_RefRange|SKW_RefList|frmSKWRefRange|SKW_FieldNeed|frmSKWFieldNeed|SKP_Layouts|frmSKPLayouts|" & _
-    "SKW_Designs|SKW_RefMemory|SKW_Numbers|frmSKWNumbers|SKW_FixTable|frmSKWFixTable|SKW_Parts|frmSKWParts"
+    "SKW_Designs|SKW_RefMemory|SKW_Sections|SKW_Numbers|frmSKWNumbers|SKW_FixTable|frmSKWFixTable|SKW_Parts|frmSKWParts"
 Private Const RIBBON_FILE As String = "Stationkeeper Ribbon.dotm"
 Public SK_RibbonStartup As String   ' tests: a stand-in for Word's Startup folder
 

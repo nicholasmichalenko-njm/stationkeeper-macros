@@ -1,4 +1,4 @@
-STATIONKEEPER MACROS 1.68.0
+STATIONKEEPER MACROS 1.69.0
 A menu and a bookshelf for the macros in a Word template. It never edits your code.
 
 1. TRY IT ON A COPY OF YOUR TEMPLATE FIRST.
@@ -92,6 +92,13 @@ CAPTURES GO TO THE EFFORT ONLY (1.52.0)
    Technical Edit; the Lists category is gone. When you update a template,
    a Stationkeeper Tools row that still holds an older release's title or
    category takes the new one; rows an admin changed by hand stay.
+
+SECTIONS THAT KEEP THEIR PLACE (1.69.0)
+   Goes with Stationkeeper 4.353.0. A document from Make the Setup carries a
+   hidden tag on each heading, so Submission Check knows a section after its
+   heading is reworded or moved. Update Field Codes puts a lost tag back and
+   lists it. Metadata Clean Copy takes Stationkeeper's hidden tags out of the
+   copy it saves; Pre-Delivery Leftovers lists the ones in the document.
 
 CROSS-REFERENCES WINDOW AND PAGE NUMBERS BY SECTION (1.68.0)
    Go with Stationkeeper 4.349.0.

@@ -141,6 +141,7 @@ Public Function SKW_PreDeliveryLeftovers() As String
     Dim d As Object, msg As String, rows As New Collection, story As Object, st As String, c As Object, rv As Object
     Dim r As Object, ph As Variant, nCom As Long, nRev As Long, nHid As Long, nHi As Long, nPh As Long, n As Long
     Dim showHidden As Boolean, win As Object, propName As Variant, v As String, summary As String
+    Dim tag As Variant, nTag As Long
     Set SKW_LastReport = Nothing
     msg = SKW_Begin("Pre-delivery leftovers", False)
     If Len(msg) > 0 Then SKW_PreDeliveryLeftovers = msg: Exit Function
@@ -207,10 +208,14 @@ Public Function SKW_PreDeliveryLeftovers() As String
     n = d.Variables.Count
     On Error GoTo 0
     If n > 0 Then rows.Add SKW_Row("File details", n & " document variable(s) saved in the file", "Hidden", "", "")
+    For Each tag In SKW_TagRows(d)                         ' 1.69.0 (HT-1)
+        rows.Add tag
+        nTag = nTag + 1
+    Next
     SKW_Finish
 
     summary = "Comments " & nCom & ", tracked changes " & nRev & ", hidden text " & nHid & ", highlights " & nHi & _
-              ", placeholders " & nPh & "."
+              ", placeholders " & nPh & IIf(nTag > 0, ", Stationkeeper tags " & nTag, "") & "."
     SKW_Report "Pre-Delivery Leftovers", summary & " Up to 300 of each are listed. Placeholders: " & _
         JoinList(SKW_Placeholders()) & ". Changes nothing.", Array("Rule", "Finding", "Where", "Page", "Text"), rows
     SKW_PreDeliveryLeftovers = summary

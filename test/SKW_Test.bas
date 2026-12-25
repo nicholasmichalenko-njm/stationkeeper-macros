@@ -475,6 +475,12 @@ Public Function TW_BuildDefects3(ByVal savePath As String) As String
     If d.InlineShapes.Count > 0 Then d.InlineShapes(1).AlternativeText = "Red dot"
     d.BuiltInDocumentProperties("Author") = "Test Author"
     d.BuiltInDocumentProperties("Company") = "Test Company"
+    ' 1.69.0 (HT-1): Stationkeeper's hidden tags, in the text and the header, beside one of Word's own
+    d.Bookmarks.Add "_SKP_55555555_66666666", d.Paragraphs(1).Range
+    d.Bookmarks.Add "_SKP_55555555_66666666_2", d.Sections(1).Headers(1).Range
+    d.Bookmarks.Add "_SKA3FC01B", d.Paragraphs(2).Range
+    d.Bookmarks.Add "_Ref690000001", d.Paragraphs(2).Range
+    d.CustomDocumentProperties.Add "SK Template", False, 4, "Kestrel Volume"
     d.SaveAs2 FileName:=savePath, FileFormat:=wdFormatXMLDocument
     d.Range(0, 0).Select
     TW_BuildDefects3 = "saved=" & d.FullName
@@ -490,8 +496,24 @@ Public Function TW_Clean(ByVal target As String) As String
     s = Replace(SKW_MetadataCleanCopy(target), vbCr, " / ")
     Set c = Documents.Open(FileName:=target, ReadOnly:=True, AddToRecentFiles:=False, Visible:=False)
     a = c.BuiltInDocumentProperties("Author") & "|" & c.BuiltInDocumentProperties("Company")
+    s = s & " ## copy: tags=" & SKW_TagRows(c).Count & " " & Hidden169(c)
     c.Close 0
-    TW_Clean = s & " ## props=[" & a & "] active=" & ActiveDocument.Name
+    TW_Clean = s & " ## props=[" & a & "] active=" & ActiveDocument.Name & " ## open: tags=" & SKW_TagRows(ActiveDocument).Count & " " & Hidden169(ActiveDocument)
+End Function
+
+' The hidden bookmarks of ours, counted, and whether Word's own is there.
+Private Function Hidden169(ByVal d As Object) As String
+    Dim st As Object, b As Object, n As Long, own As Boolean, was As Boolean
+    was = d.Bookmarks.ShowHidden
+    d.Bookmarks.ShowHidden = True
+    For Each st In SKW_Stories(d)
+        For Each b In st.Bookmarks
+            If Left$(b.Name, 3) = "_SK" Then n = n + 1
+            If b.Name = "_Ref690000001" Then own = True
+        Next
+    Next
+    d.Bookmarks.ShowHidden = was
+    Hidden169 = "sk=" & n & " ref=" & own
 End Function
 
 Public Function TW_Pdf(ByVal target As String) As String
@@ -5916,6 +5938,34 @@ Public Function TW_Parts166(ByVal part As String) As String
         Unload frmSKWRefRange
         Unload frmSKWNumbers
         SKW_Quiet = True
+    Case "sections"                                    ' 1.69.0 (HT-4): a section's hidden tag that was lost
+        was = Replace("{'schema_version':'1.0','templates':['Kestrel Volume I'],'quick_parts':[],'table_designs':[],'captions':[],'page_numbers':[]," & _
+            "'sections':[{'id':'H00000001','words':'Approach','number':'1','volume':'Volume I'},{'id':'H00000002','words':'Staff','number':'2','volume':'Volume I'}]}", "'", Chr$(34))
+        Set SKW_TestDesigns = SKW_Json(was)
+        d.CustomDocumentProperties.Add "StationkeeperSetupPart", False, 4, "Volume I"
+        d.Bookmarks.Add "_SKH0000FFFF", d.Range(d.Paragraphs(2).Range.Start, d.Paragraphs(2).Range.End - 1)
+        s = s & " ## first: " & Sections169(d)
+        d.Paragraphs(4).Range.Delete
+        d.Paragraphs(4).Range.InsertBefore "Staff" & vbCr
+        d.Paragraphs(4).Style = d.Styles(wdStyleHeading1)
+        s = s & " ## lost: " & Marks169(d)
+        s = s & " ## back: " & Sections169(d)
+        d.Undo 1
+        s = s & " ## undone: " & Marks169(d)
+        s = s & " ## again: " & Sections169(d)
+        d.Range(d.Paragraphs(1).Range.Start + 2, d.Paragraphs(1).Range.Start + 2).InsertAfter "xyz"
+        s = s & " ## reworded: " & Sections169(d)
+        d.Paragraphs(4).Range.Delete
+        d.Paragraphs(4).Range.InsertBefore "Crew" & vbCr
+        d.Paragraphs(4).Style = d.Styles(wdStyleHeading1)
+        s = s & " ## guess: " & Sections169(d)
+        s = s & " ## vars=" & Replace(Replace(d.Variables("SK Sections").Value, ChrW(182), "/"), ChrW(166), "=") & " ##"
+        d.Range(d.Paragraphs(1).Range.Start, d.Paragraphs(1).Range.Start).Select   ' Enter at a tagged heading's start, and a new heading typed there
+        Selection.TypeParagraph
+        d.Range(d.Paragraphs(1).Range.Start, d.Paragraphs(1).Range.Start).Select
+        Selection.TypeText "Overview"
+        s = s & " stretched: " & Marks169(d)
+        s = s & " ## front: " & Sections169(d) & " ##"
     Case "memory"                                      ' 1.67.0 (RF-3)
         d.Paragraphs(2).Range.Text = "Table 9. Crew hours by site and week" & vbCr
         d.Paragraphs(2).Style = d.Styles(wdStyleCaption)
@@ -6053,6 +6103,27 @@ Private Function Template166(ByVal folder As String) As String
     x.Save
     Template166 = x.FullName
     x.Close SaveChanges:=0
+End Function
+
+' 1.69.0 (HT-4): Update Field Codes, what it said, and where the sections' tags are.
+Private Function Sections169(ByVal d As Object) As String
+    Sections169 = Replace(SKW_FixNumbers(), vbCr, " ")
+    If Not SKW_LastReport Is Nothing Then
+        Sections169 = Sections169 & " | listed: " & Replace(SKW_LastReport.Content.Text, vbCr, " ")
+        SKW_LastReport.Close SaveChanges:=0
+    End If
+    d.Activate
+    Sections169 = Sections169 & " | " & Marks169(d)
+End Function
+
+Private Function Marks169(ByVal d As Object) As String
+    Dim b As Object, was As Boolean
+    was = d.Bookmarks.ShowHidden
+    d.Bookmarks.ShowHidden = True
+    For Each b In d.Bookmarks
+        If b.Name Like "_SKH*" Then Marks169 = Marks169 & "[" & b.Name & "=" & Replace(b.Range.Text, vbCr, "/") & "]"
+    Next
+    d.Bookmarks.ShowHidden = was
 End Function
 
 Private Function Designs166() As String

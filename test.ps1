@@ -312,7 +312,7 @@ try {
         param($word)
         $k = OpenDoc $word $kit $true
         $msg = RunW $word 'SK_Install.SK_InstallToolsInto' $sample
-        Check 'tools install via Organizer' ($msg -like 'Stationkeeper Tools are in*(48 modules and 23 forms)*') ($msg -replace "`r", ' / ')
+        Check 'tools install via Organizer' ($msg -like 'Stationkeeper Tools are in*(49 modules and 23 forms)*') ($msg -replace "`r", ' / ')
         $k.Close([ref]0)
     }
     Invoke-WordJob -Root $Root -Job {
@@ -500,6 +500,9 @@ try {
         Check 'graphics audit: two pictures, one without alt text' ($r -like '2 graphic(s): no alt text 1,*') ($r.Substring(0, [Math]::Min(300, $r.Length)))
         $r = RunW $word 'SKW_Test.TW_Clean' $c6
         Check 'metadata clean copy: author and company gone, the open document untouched' ((Test-Path $c6) -and ($r -match 'props=\[\|\]') -and ($r -match 'active=Defects 0\.6\.docx') -and ($r -match 'comment')) $r
+        Check '1.69.0 (HT-1): the clean copy has none of Stationkeeper''s hidden tags, in the text or the header, and keeps Word''s own; the open document keeps them all' (($r -match '## copy: tags=0 sk=0 ref=True') -and ($r -match '## open: tags=3 sk=3 ref=True') -and ($r -notmatch 'could not be taken out')) $r
+        $r = RunW $word 'SKW_Test.TW_Leftovers'
+        Check '1.69.0 (HT-1): Pre-Delivery Leftovers lists them, a row for each kind' (($r -match 'Stationkeeper tags 3') -and ($r -match '2 hidden tags that say which Quick Part') -and ($r -match '1 hidden tag that says that a table') -and ($r -match 'File property SK Template')) ($r.Substring(0, [Math]::Min(400, $r.Length)))
         $r = RunW $word 'SKW_Test.TW_Pdf' $p6
         Check 'PDF with bookmarks saved' ((Test-Path $p6) -and ($r -match 'bytes=\d{4,}')) $r
         $r = RunW $word 'SKW_Test.TW_RemoveUnused'
@@ -1427,6 +1430,13 @@ try {
             Check '1.67.0 (RF-3): a bookmark stretched over a new line is pulled back' ($mr -match '## pulled=\[Last words\. See Table 1-1\]') $mr
             Check '1.67.0 (RF-3): a caption moved and typed again: its reference is right, listed, under the same name, one Undo' (($mr -match '## did: [^#]*1 cross-reference put right, to Table 2-1 Crew hours by site and week\.') -and ($mr -match '## now=\[Last words\. See Table 2-1\] same=True') -and ($mr -match '## undone=True')) $mr
             Check '1.67.0 (RF-3): changed words are not guessed; the closest is named' (($mr -match '## guess=\[Last words\. See Error![^\]]*\]') -and ($mr -match '## said=[^#]*Closest: Table 2-1 Crew hours by site')) $mr
+            # 1.69.0 (HT-4, item 274): a section's hidden tag that was lost goes back.
+            $st = RunW $word 'SKW_Test.TW_Parts166' 'sections'
+            Write-Output "SECTIONS169: $st"
+            Check '1.69.0 (HT-4): headings that match the outline get their tags, said once; another effort''s tag stays' (($st -match '## first: [^#]*2 headings tagged as sections of our outline\.') -and ($st -match '## first: [^#]*\[_SKH00000001=Approach/\]\[_SKH0000FFFF=Some words here\.\]\[_SKH00000002=Staff/\]|## first: [^#]*\[_SKH00000001=Approach/\]\[_SKH00000002=Staff/\]\[_SKH0000FFFF=Some words here\.\]') -and ($st -cnotmatch 'ERROR')) $st
+            Check '1.69.0 (HT-4): a heading deleted and typed again loses its tag; Update Field Codes puts it back, listed, one Undo' (($st -match '## lost: (?![^#]*_SKH00000002)') -and ($st -match '## back: [^#]*1 section tag put back[^#]*listed: [^#]*Section tag, put back[^#]*\[_SKH00000002=Staff/\]') -and ($st -match '## undone: (?![^#]*_SKH00000002)[^#]*_SKH00000001')) $st
+            Check '1.69.0 (HT-4): a reworded heading keeps its tag and its new words are remembered; a lost one with other words is listed, not guessed' (($st -match '## reworded: [^#]*\[_SKH00000001=Apxyzproach/\]') -and ($st -match '## guess: (?![^#]*_SKH00000002)[^#]*hidden tag is gone, and no heading has these words now') -and ($st -match '## vars=1/H00000001=Apxyzproach/H00000002=Staff ##')) $st
+            Check '1.69.0 (HT-4): a new heading typed in front of a tagged one does not take its tag' ($st -match '## front: [^#]*\[_SKH00000001=Apxyzproach/\]') $st
             # 1.68.0 (XP-4 and call l, item 272): a section number put in the footer by hand; the list as a window with Choose Now.
             $ft = RunW $word 'SKW_Test.TW_Parts166' 'footer'
             Write-Output "FOOTER168: $ft"
