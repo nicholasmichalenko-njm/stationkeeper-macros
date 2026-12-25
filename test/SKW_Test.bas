@@ -5960,6 +5960,12 @@ Public Function TW_Parts166(ByVal part As String) As String
         d.Paragraphs(4).Style = d.Styles(wdStyleHeading1)
         s = s & " ## guess: " & Sections169(d)
         s = s & " ## vars=" & Replace(Replace(d.Variables("SK Sections").Value, ChrW(182), "/"), ChrW(166), "=") & " ##"
+        d.Range(d.Paragraphs(1).Range.Start, d.Paragraphs(1).Range.Start).Select   ' Enter at a tagged heading's start, and a new heading typed there
+        Selection.TypeParagraph
+        d.Range(d.Paragraphs(1).Range.Start, d.Paragraphs(1).Range.Start).Select
+        Selection.TypeText "Overview"
+        s = s & " stretched: " & Marks169(d)
+        s = s & " ## front: " & Sections169(d) & " ##"
     Case "memory"                                      ' 1.67.0 (RF-3)
         d.Paragraphs(2).Range.Text = "Table 9. Crew hours by site and week" & vbCr
         d.Paragraphs(2).Style = d.Styles(wdStyleCaption)
@@ -6115,7 +6121,7 @@ Private Function Marks169(ByVal d As Object) As String
     was = d.Bookmarks.ShowHidden
     d.Bookmarks.ShowHidden = True
     For Each b In d.Bookmarks
-        If b.Name Like "_SKH*" Then Marks169 = Marks169 & "[" & b.Name & "=" & b.Range.Text & "]"
+        If b.Name Like "_SKH*" Then Marks169 = Marks169 & "[" & b.Name & "=" & Replace(b.Range.Text, vbCr, "/") & "]"
     Next
     d.Bookmarks.ShowHidden = was
 End Function

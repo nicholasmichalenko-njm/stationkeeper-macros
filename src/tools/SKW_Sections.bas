@@ -56,17 +56,27 @@ Private Function Remembered(ByVal d As Object) As Object
     Next
 End Function
 
-' The first heading a tag is on, or Nothing.
-Private Function HeadOf(ByVal heads As Collection, ByVal r As Object) As Object
+' The heading a tag is on, or Nothing. A tag over several (Enter at its heading's start and a new heading typed there, or a
+' section split in two) is on the one that has its words; else on the first.
+Private Function HeadOf(ByVal heads As Collection, ByVal r As Object, ByVal words As String) As Object
     Dim c As Object
     If r.StoryType <> wdMainTextStory Then Exit Function
     For Each c In heads
         If r.End >= c("start") And r.Start <= c("stop") And Not (r.Start = c("stop") And r.End > r.Start) And Not (r.End = c("start") And r.End > r.Start) Then
-            Set HeadOf = c
-            Exit Function
+            If HeadOf Is Nothing Then Set HeadOf = c
+            If c("key") = SKW_RfSame(words) Then
+                Set HeadOf = c
+                Exit Function
+            End If
         End If
     Next
 End Function
+
+' The tag put on a heading and its paragraph mark. On the words alone Word drops it when they are typed over, and an empty one
+' ends up on the next heading when the section is moved (tried in Word 16, 2026-12-25, tools/trial_sectiontags.ps1).
+Private Sub TagOn(ByVal d As Object, ByVal id As String, ByVal c As Object)
+    d.Bookmarks.Add "_SK" & id, d.Range(c("start"), c("stop") + 1)
+End Sub
 
 ' The only heading with these words, or Nothing. n: how many have them.
 Private Function OnlyOne(ByVal heads As Collection, ByVal words As String, ByRef n As Long) As Object
@@ -89,7 +99,7 @@ End Function
 ' Puts lost tags back and tags what has none. done gets a row for each put back, leftOver one for each that was there and could
 ' not be placed. nNew: headings that got their first tag. Returns how many were put back. Only for a document on the effort's template.
 Public Function SKW_SectionTags(ByVal d As Object, ByVal done As Collection, ByVal leftOver As Collection, ByRef nNew As Long) As Long
-    Dim our As Object, mem As Object, heads As Collection, k As Variant, c As Object, now1 As Object, taken As Object
+    Dim our As Object, mem As Object, heads As Collection, k As Variant, c As Object, now1 As Object, taken As Object, r As Object
     Dim was As Boolean, n As Long, words As String, s As String, nErr As Long, why As String
     Set mem = Remembered(d)
     Set our = OurSections(d, mem)
@@ -103,10 +113,14 @@ Public Function SKW_SectionTags(ByVal d As Object, ByVal done As Collection, ByV
     Set heads = SKW_RfHeadings(d)
     For Each k In our.Keys                         ' those that have their tag
         If d.Bookmarks.Exists("_SK" & k) Then
-            Set c = HeadOf(heads, d.Bookmarks("_SK" & k).Range)
+            words = our(k)
+            If mem.Exists(k) Then words = mem(k)
+            Set r = d.Bookmarks("_SK" & k).Range
+            Set c = HeadOf(heads, r, words)
             If Not c Is Nothing Then
                 If Not taken.Exists(c("start")) Then taken(c("start")) = True
                 now1(k) = c("words")
+                If r.Start <> c("start") Or r.End <> c("stop") + 1 Then TagOn d, k, c   ' stretched over a new line, or short
             End If
         End If
     Next
@@ -122,7 +136,7 @@ Public Function SKW_SectionTags(ByVal d As Object, ByVal done As Collection, ByV
                 If taken.Exists(c("start")) Or Twins(our, words) > 1 Then Set c = Nothing
             End If
             If Not c Is Nothing Then
-                d.Bookmarks.Add "_SK" & k, d.Range(c("start"), c("stop"))
+                TagOn d, k, c
                 taken(c("start")) = True
                 now1(k) = c("words")
                 If mem.Exists(k) Then

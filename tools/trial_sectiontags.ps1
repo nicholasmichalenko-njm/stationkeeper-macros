@@ -1,6 +1,8 @@
 # Trials in Word for the sections' hidden tags (open item 274; claude/stationkeeper-hidden-tags-direction.md, "Word trials").
 # Which shape of bookmark lives through what people do to a heading: over the words, over the words and the paragraph mark, or
 # an empty one at the start. Uses made-up documents only; nothing is saved. It uses the clipboard. Run: powershell -File tools\trial_sectiontags.ps1
+# Result in Word 16, 2026-12-25: 'line' stays on the right heading in every one but a tracked move once it is accepted, so it is
+# the shape in use; 'words' is lost when they are typed over; 'empty' ends up on the next heading after a move.
 $ErrorActionPreference = 'Stop'
 $Root = Split-Path -Parent $PSScriptRoot
 . (Join-Path $PSScriptRoot 'wordjob.ps1')
@@ -38,7 +40,7 @@ Invoke-WordJob -Root $Root -Job {
         'Backspace from the end, then typed' = { param($d) $r = $d.Paragraphs.Item(3).Range; Pick $d ($r.End - 1) ($r.End - 1); 1..5 | ForEach-Object { $word.Selection.TypeBackspace() }; $word.Selection.TypeText('Crew') }
         'one word added in front' = { param($d) $r = $d.Paragraphs.Item(3).Range; Pick $d $r.Start $r.Start; $word.Selection.TypeText('Our ') }
         'Enter pressed at its start' = { param($d) $r = $d.Paragraphs.Item(3).Range; Pick $d $r.Start $r.Start; $word.Selection.TypeParagraph() }
-        'moved down in Outline view (as in the Navigation pane)' = { param($d) $word.ActiveWindow.View.Type = 2; $word.ActiveWindow.View.ShowHeading(1); $d.Paragraphs.Item(3).Range.Relocate(1); $word.ActiveWindow.View.ShowAllHeadings(); $word.ActiveWindow.View.Type = 3 }
+        'moved down in Outline view (as in the Navigation pane)' = { param($d) $word.ActiveWindow.View.Type = 2; $d.Range($d.Paragraphs.Item(3).Range.Start, $d.Paragraphs.Item(4).Range.End).Relocate(1); $word.ActiveWindow.View.Type = 3 }
         'the section cut and pasted at the end' = { param($d) $a = $d.Paragraphs.Item(3).Range.Start; $b = $d.Paragraphs.Item(4).Range.End; $d.Content.InsertParagraphAfter(); $d.Range($a, $b).Cut(); $d.Range($d.Content.End - 1, $d.Content.End - 1).Paste() }
     }
     foreach ($track in $false, $true) {
