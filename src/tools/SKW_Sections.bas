@@ -8,7 +8,7 @@ Attribute VB_Name = "SKW_Sections"
 ' Submission Check in Stationkeeper finds a section by it, whatever the heading is renamed to. The words are kept in document
 ' variables, as the cross-references are (SKW_RefMemory). Our outline comes with the effort data ("sections", 4.353.0).
 ' Certain means exactly one heading with the words, and one section of ours. A tag that was there and can't be placed is listed,
-' never guessed. A tag from another effort is not in our outline, so it is left alone.
+' never guessed, and so is one that covers two headings when neither has its words (1.69.1). A tag from another effort is not in our outline, so it is left alone.
 ' =====================================================================
 Option Explicit
 
@@ -56,20 +56,35 @@ Private Function Remembered(ByVal d As Object) As Object
     Next
 End Function
 
-' The heading a tag is on, or Nothing. A tag over several (Enter at its heading's start and a new heading typed there, or a
-' section split in two) is on the one that has its words; else on the first.
-Private Function HeadOf(ByVal heads As Collection, ByVal r As Object, ByVal words As String) As Object
-    Dim c As Object
+' The heading a tag is on, or Nothing. A tag over several (Enter at its heading's start and a new heading typed there) is on the
+' one that has its words, or our outline's; else on the only one that is not another section's. If two or more are left it is not
+' guessed: either can be the new one. which: those, for the list.
+Private Function HeadOf(ByVal heads As Collection, ByVal r As Object, ByVal words As String, ByVal ourWords As String, ByVal taken As Object, ByRef which As String) As Object
+    Dim c As Object, one As Object, byOurs As Object, nAll As Long, n As Long
+    which = ""
     If r.StoryType <> wdMainTextStory Then Exit Function
     For Each c In heads
         If r.End >= c("start") And r.Start <= c("stop") And Not (r.Start = c("stop") And r.End > r.Start) And Not (r.End = c("start") And r.End > r.Start) Then
-            If HeadOf Is Nothing Then Set HeadOf = c
+            nAll = nAll + 1
+            If nAll = 1 Then Set one = c
             If c("key") = SKW_RfSame(words) Then
                 Set HeadOf = c
                 Exit Function
             End If
+            If byOurs Is Nothing And c("key") = SKW_RfSame(ourWords) Then Set byOurs = c
+            If Not taken.Exists(c("start")) Then
+                n = n + 1
+                If n = 1 Then Set one = c
+                If n > 1 Then which = which & " or "
+                which = which & ChrW(8220) & SKW_Excerpt(CStr(c("words")), 60) & ChrW(8221)
+            End If
         End If
     Next
+    If Not byOurs Is Nothing Then
+        Set HeadOf = byOurs
+    ElseIf nAll = 1 Or n = 1 Then
+        Set HeadOf = one
+    End If
 End Function
 
 ' The tag put on a heading and its paragraph mark. On the words alone Word drops it when they are typed over, and an empty one
@@ -100,7 +115,7 @@ End Function
 ' not be placed. nNew: headings that got their first tag. Returns how many were put back. Only for a document on the effort's template.
 Public Function SKW_SectionTags(ByVal d As Object, ByVal done As Collection, ByVal leftOver As Collection, ByRef nNew As Long) As Long
     Dim our As Object, mem As Object, heads As Collection, k As Variant, c As Object, now1 As Object, taken As Object, r As Object
-    Dim was As Boolean, n As Long, words As String, s As String, nErr As Long, why As String
+    Dim was As Boolean, n As Long, pass As Long, words As String, s As String, nErr As Long, why As String
     Set mem = Remembered(d)
     Set our = OurSections(d, mem)
     If our.Count = 0 Then Exit Function
@@ -111,18 +126,23 @@ Public Function SKW_SectionTags(ByVal d As Object, ByVal done As Collection, ByV
     On Error GoTo Fail
     d.Bookmarks.ShowHidden = True
     Set heads = SKW_RfHeadings(d)
-    For Each k In our.Keys                         ' those that have their tag
-        If d.Bookmarks.Exists("_SK" & k) Then
-            words = our(k)
-            If mem.Exists(k) Then words = mem(k)
-            Set r = d.Bookmarks("_SK" & k).Range
-            Set c = HeadOf(heads, r, words)
-            If Not c Is Nothing Then
-                If Not taken.Exists(c("start")) Then taken(c("start")) = True
-                now1(k) = c("words")
-                If r.Start <> c("start") Or r.End <> c("stop") + 1 Then TagOn d, k, c   ' stretched over a new line, or short
+    For pass = 1 To 2                              ' those that have their tag; then again, when the other sections' headings are known
+        For Each k In our.Keys
+            If d.Bookmarks.Exists("_SK" & k) And Not now1.Exists(k) Then
+                words = our(k)
+                If mem.Exists(k) Then words = mem(k)
+                Set r = d.Bookmarks("_SK" & k).Range
+                Set c = HeadOf(heads, r, words, our(k), taken, s)
+                If Not c Is Nothing Then
+                    If Not taken.Exists(c("start")) Then taken(c("start")) = True
+                    now1(k) = c("words")
+                    If r.Start <> c("start") Or r.End <> c("stop") + 1 Then TagOn d, k, c   ' stretched over a new line, or short
+                ElseIf pass = 2 And Len(s) > 0 Then
+                    now1(k) = words                ' the tag stays as it is
+                    leftOver.Add SKW_Row("Section tag", SKW_Page(r), SKW_Excerpt(words, 90), "This section's hidden tag covers more than one heading, and none has its words: " & s & ". It was not guessed. If one of them is this section, give our outline that name in Stationkeeper and run this again")
+                End If
             End If
-        End If
+        Next
     Next
     For Each k In our.Keys
         If Not now1.Exists(k) Then

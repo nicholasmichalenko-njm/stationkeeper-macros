@@ -1,4 +1,4 @@
-STATIONKEEPER MACROS 1.69.0
+STATIONKEEPER MACROS 1.69.1
 A menu and a bookshelf for the macros in a Word template. It never edits your code.
 
 1. TRY IT ON A COPY OF YOUR TEMPLATE FIRST.
@@ -99,6 +99,9 @@ SECTIONS THAT KEEP THEIR PLACE (1.69.0)
    heading is reworded or moved. Update Field Codes puts a lost tag back and
    lists it. Metadata Clean Copy takes Stationkeeper's hidden tags out of the
    copy it saves; Pre-Delivery Leftovers lists the ones in the document.
+   1.69.1: when a heading was reworded and a new one is typed in front of it
+   before Update Field Codes is run, the tag covers both. It is listed with
+   both headings and left to you. 1.69.0 took the first one.
 
 CROSS-REFERENCES WINDOW AND PAGE NUMBERS BY SECTION (1.68.0)
    Go with Stationkeeper 4.349.0.

@@ -5966,6 +5966,13 @@ Public Function TW_Parts166(ByVal part As String) As String
         Selection.TypeText "Overview"
         s = s & " stretched: " & Marks169(d)
         s = s & " ## front: " & Sections169(d) & " ##"
+        d.Range(d.Paragraphs(2).Range.Start, d.Paragraphs(2).Range.End - 1).Text = "Retiring Surprises"      ' 1.69.1: reworded, and then a new heading typed in front
+        d.Range(d.Paragraphs(2).Range.Start, d.Paragraphs(2).Range.Start).Select
+        Selection.TypeParagraph
+        d.Range(d.Paragraphs(2).Range.Start, d.Paragraphs(2).Range.Start).Select
+        Selection.TypeText "New Heading"
+        s = s & " ## unsure: " & Sections169(d) & " ##"
+        s = s & " ## kept=" & Replace(Replace(d.Variables("SK Sections").Value, ChrW(182), "/"), ChrW(166), "=") & " ##"
     Case "memory"                                      ' 1.67.0 (RF-3)
         d.Paragraphs(2).Range.Text = "Table 9. Crew hours by site and week" & vbCr
         d.Paragraphs(2).Style = d.Styles(wdStyleCaption)
