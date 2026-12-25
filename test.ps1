@@ -1434,7 +1434,7 @@ try {
             Check '1.68.0 (XP-4): the table of contents reads as the pages do, by section' (($ft -match '## before=[^#]*toc=\[[^\]]*Approach:1/[^\]]*Staff:2/?\]') -and ($ft -match '## toc=\[[^\]]*Approach:1-1/[^\]]*Staff:2-1/?\]') -and ($ft -match '## again: [^#]*0 sections')) $ft
             $cn = RunW $word 'SKW_Test.TW_Parts166' 'choose'
             Write-Output "CHOOSE168: $cn"
-            Check '1.68.0: Update Field Codes lists what was left first, and Choose Now opens the Cross-references window on it' (($cn -match '## brand: [^#]*modeless') -and ($cn -match '## list: rows=\d+ choose=True [^#]*\[Left; Cross-reference;') -and ($cn -match '## why=\[\] ## opened: view=list [^#]*row=0 \| \[Error[^;]*; Broken') -and ($cn -match '## now=\[See Table 1-1') -and ($cn -notmatch 'ERROR')) $cn
+            Check '1.68.0: Update Field Codes lists what was left first, and Choose Now opens the Cross-references window on it' (($cn -match '## brand: [^#]*modeless') -and ($cn -match '## list: rows=\d+ choose=True [^#]*\[Left; Cross-reference;') -and ($cn -match '## why=\[\] ## opened: view=list [^#]*row=0 \| \[Error[^;]*; Broken') -and ($cn -match '## now=\[See Table 1-1') -and ($cn -cnotmatch 'ERROR')) $cn
             # 1.60.0 to 1.65.0 (WM-1 to WM-6, item 266): the ten tools from his own macro list, with no effort linked.
             $wm = @{}
             foreach ($part in 'fonts', 'page', 'find', 'clean', 'export', 'part', 'list', 'ref', 'reports') {

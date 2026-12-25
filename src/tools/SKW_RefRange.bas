@@ -247,13 +247,16 @@ Public Function SKW_RgDoc() As String
 End Function
 
 Private Function ReadAll() As String
-    Dim codes As Boolean
+    Dim codes As Boolean, c As Object
     ReadAll = SKW_Begin("Read the captions and headings", False)
     If Len(ReadAll) > 0 Then Exit Function
     codes = mDoc.ActiveWindow.View.ShowFieldCodes
     On Error GoTo Fail
     mDoc.ActiveWindow.View.ShowFieldCodes = False
     Set mAll = SKW_RfPlaces(mDoc)
+    For Each c In mAll                             ' Undo empties every range kept here, so the words are kept too
+        If c.Exists("whole") Then c("read") = c("whole").Text
+    Next
     mDoc.ActiveWindow.View.ShowFieldCodes = codes
     SKW_Finish
     Exit Function
@@ -328,10 +331,16 @@ End Function
 
 Private Function NumberOf(ByVal c As Object) As String
     NumberOf = c("number")
-    If c.Exists("r") Then NumberOf = c("r").Text
+    If c.Exists("r") Then If Len(c("r").Text) > 0 Then NumberOf = c("r").Text   ' empty after an Undo: as it was read
     Do While Right$(NumberOf, 1) = "."
         NumberOf = Left$(NumberOf, Len(NumberOf) - 1)
     Loop
+End Function
+
+' A caption's label and number, such as Table 2-1.
+Private Function LabelOf(ByVal c As Object) As String
+    LabelOf = c("whole").Text
+    If Len(LabelOf) = 0 Then LabelOf = c("read")
 End Function
 
 ' A place's number alone, as Array(words shown, code, place). A heading Word counts has no number to bookmark, so Word reads it with \w.
@@ -354,7 +363,7 @@ Public Function SKW_RgOneRef(ByVal c As Object, ByVal reads As String, ByVal pag
         out.Add SKW_RgNumber(c)
     ElseIf reads <> "words" Then
         If head And NumberOf(c) Like "[0-9]*" Then out.Add Array("Section ", "", Nothing)
-        If c.Exists("whole") Then out.Add Array(c("whole").Text, RefCode("<w>"), c) Else out.Add SKW_RgNumber(c)
+        If c.Exists("whole") Then out.Add Array(LabelOf(c), RefCode("<w>"), c) Else out.Add SKW_RgNumber(c)
     End If
     If reads = "title" Then out.Add Array(", ", "", Nothing)
     If reads = "title" Or reads = "words" Then out.Add Array(c("words"), RefCode(IIf(c.Exists("whole"), "<t>", "<h>")), c)
