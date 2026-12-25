@@ -697,9 +697,9 @@ Private Function WmTools() As String
     s = s & "," & T("SKW_ListRef.CrossReferenceNumberOnly", "Cross-reference: Number Only", "Cross-references", _
         "Takes the word Figure or Table off cross-references to captions, so Figure 3 reads 3, as in Figures 3 and 4. They stay cross-references and follow the caption. Works on the selected text, or the whole document when nothing is selected, and asks with the count first.", _
         "cross-reference, number only, figure, table, label, caption, fields", "Fields", "Whole document or the selection", "Yes; one Undo puts it back")
-    s = s & "," & T("SKW_RefRange.AddCrossReference", "Insert Cross-reference", "Cross-references", _
-        "Puts in a live reference to a table, figure or exhibit at the cursor: one, with or without its page, the first through the last, such as Tables 2-1 through 2-6, or a list, such as Tables 2-1, 2-3, and 2-4. Every number is live and follows its caption. The joining word is the one set on Rules.", _
-        "cross-reference, insert, reference, range, table, figure, exhibit, on page, through, list, several, live numbers", "Fields", "At the cursor", "Yes; one Undo takes it out")
+    s = s & "," & T("SKW_RefRange.AddCrossReference", "Cross-references", "Cross-references", _
+        "One window for every cross-reference: what each reads, the sentence it is in, where it points, and which to look at. Point one elsewhere, make a typed one live, or fix the sure ones in one press. Insert puts in a new one: a table, figure, exhibit, section or subsection, with or without its title or page, a range such as Tables 2-1 through 2-6, or a list. The joining word starts as the one on Rules, and you can change it for one range. Looking changes nothing.", _
+        "cross-references, insert cross-reference, list, review, repair, broken, lost, old number, typed, reference, range, table, figure, exhibit, section, on page, through, several, live numbers", "Fields", "Whole document", "Yes; one Undo takes it out")
     s = s & "," & T("SKW_FieldNeed.AddFieldCode", "Insert Field Code", "Field Codes", _
         "Puts in a field code you pick by what it does: a page number with its total, the heading a page is in, a caption number by chapter. It asks one or two questions, shows an example and writes the code. The list is the effort's, from Stationkeeper.", _
         "field, field code, page number, page of, header, footer, styleref, seq, caption, chapter, table of figures, date saved", "Fields", "At the cursor", "Yes; one Undo takes it out")
@@ -747,6 +747,7 @@ Private Function SkWas(ByVal run As String) As String
         Case "converttoteamlist": t = "Convert to Team List|Convert to Global List": c = "Lists"
         Case "lockfieldsselection": t = "Lock Fields (Selection)": c = "Fields"
         Case "fixnumbers": t = "Fix Numbers": c = "Fields"
+        Case "addcrossreference": t = "Insert Cross-reference"
         Case "findbrokenreferences", "fieldcodereport", "stylecrossreferences", "toccheck", "unlinkfieldsselection", "crossreferencenumberonly": c = "Fields"
         Case "applycrossreferencefixes": c = "Technical Edit"
         Case "capturestyles": t = "Capture Styles to the Global Standards"

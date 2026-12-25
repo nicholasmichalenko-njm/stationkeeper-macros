@@ -5481,25 +5481,39 @@ Public Function TW_Range167(ByVal part As String) As String
         k = d.Fields.Count
         s = "open=" & SKW_RgOpen()
         Load frmSKWRefRange
+        frmSKWRefRange.StartOn "insert"
         s = s & " ## brand: " & frmSKWRefRange.TestBrand() & " ## first: " & frmSKWRefRange.TestState()
+        s = s & " ## ticked: " & frmSKWRefRange.TestPress("tick:0")
         frmSKWRefRange.TestPress "insert"
         s = s & " ## one=" & Line167(d, 6)
         d.Undo 1
         d.Range(d.Paragraphs(6).Range.Start + 5, d.Paragraphs(6).Range.Start + 5).Select
+        frmSKWRefRange.TestPress "tick:1"
+        s = s & " ## titled: " & frmSKWRefRange.TestPress("reads:2")
+        frmSKWRefRange.TestPress "insert"
+        s = s & " ## title=" & Line167(d, 6)
+        d.Undo 1
+        d.Range(d.Paragraphs(6).Range.Start + 5, d.Paragraphs(6).Range.Start + 5).Select
+        frmSKWRefRange.TestPress "reads:0"
+        frmSKWRefRange.TestPress "tick:0"
         s = s & " ## paged: " & frmSKWRefRange.TestPress("page")
         frmSKWRefRange.TestPress "insert"
         s = s & " ## page=" & Line167(d, 6)
         d.Undo 1
         d.Range(d.Paragraphs(6).Range.Start + 5, d.Paragraphs(6).Range.Start + 5).Select
+        If InStr(frmSKWRefRange.TestState(), " on page ") = 0 Then s = s & " ## pageoff"
+        frmSKWRefRange.TestPress "tick:0"
+        frmSKWRefRange.TestPress "tick:3"
         s = s & " ## will: " & frmSKWRefRange.TestPress("range")
+        s = s & " ## to: " & frmSKWRefRange.TestPress("join:1")
+        frmSKWRefRange.TestPress "join:0"
         s = s & " ## did: " & frmSKWRefRange.TestPress("insert") & " ## now=" & Line167(d, 6)
         d.Undo 1
         s = s & " ## undone=" & Line167(d, 6) & " fields=" & (d.Fields.Count = k)
-        frmSKWRefRange.TestPress "again"
-        frmSKWRefRange.TestPress "list"
         frmSKWRefRange.TestPress "tick:0"
         frmSKWRefRange.TestPress "tick:1"
         frmSKWRefRange.TestPress "tick:3"
+        frmSKWRefRange.TestPress "list"
         d.Range(d.Paragraphs(6).Range.Start + 5, d.Paragraphs(6).Range.Start + 5).Select
         frmSKWRefRange.TestPress "insert"
         s = s & " ## list=" & Line167(d, 6)
@@ -5510,6 +5524,42 @@ Public Function TW_Range167(ByVal part As String) As String
         d.Fields.Update
         For i = 1 To d.Paragraphs.Count
             If d.Paragraphs(i).Range.Text Like "Read *" Then s = s & " ## after a new first table=" & Line167(d, i)
+        Next
+        Unload frmSKWRefRange
+    Case "window"                                      ' 1.68.0 (XP-3): review, make live, point elsewhere, fix the sure ones
+        was = d.Content.Text
+        Load frmSKWRefRange
+        frmSKWRefRange.StartOn "look"
+        s = "first: " & frmSKWRefRange.TestState() & " ## same=" & (d.Content.Text = was)
+        frmSKWRefRange.TestPress "all"
+        frmSKWRefRange.TestPress "row:" & Row168("Tables 1 to 4")
+        s = s & " ## live: " & frmSKWRefRange.TestPress("do") & " ## range=" & Line167(d, 5)
+        d.Undo 1
+        s = s & " ## undone=" & (d.Content.Text = was)
+        frmSKWRefRange.TestPress "again"
+        frmSKWRefRange.TestPress "all"
+        frmSKWRefRange.TestPress "row:" & Row168("Tables 1 to 4")
+        frmSKWRefRange.TestPress "do"
+        d.Range(d.Paragraphs(6).Range.Start + 5, d.Paragraphs(6).Range.Start + 5).Select
+        frmSKWRefRange.TestPress "openinsert"
+        frmSKWRefRange.TestPress "tick:1"
+        frmSKWRefRange.TestPress "insert"
+        frmSKWRefRange.TestPress "back"
+        frmSKWRefRange.TestPress "all"
+        s = s & " ## row: " & frmSKWRefRange.TestPress("row:" & Row168("Table 2" & vbTab))
+        s = s & " ## picking: " & frmSKWRefRange.TestPress("do")
+        frmSKWRefRange.TestPress "to:2"
+        s = s & " ## pointed: " & frmSKWRefRange.TestPress("point") & " ## one=" & Line167(d, 6)
+        d.Range(0, 0).Select
+        Selection.InsertCaption Label:="Table", Title:=". New first"
+        If d.Paragraphs(1).Range.Text Like "*Table 2*" Then d.Range(d.Paragraphs(1).Range.Start, d.Paragraphs(1).Range.Start).InsertParagraphBefore
+        s = s & " ## old: " & frmSKWRefRange.TestPress("again")
+        s = s & " ## fixed: " & frmSKWRefRange.TestPress("fix")
+        frmSKWRefRange.TestPress "all"
+        frmSKWRefRange.TestPress "row:" & Row168("Appendix A" & vbTab)
+        s = s & " ## app: " & frmSKWRefRange.TestPress("do") & " ## after="
+        For i = 1 To d.Paragraphs.Count
+            If d.Paragraphs(i).Range.Text Like "Read *" Or d.Paragraphs(i).Range.Text Like "The hours *" Or d.Paragraphs(i).Range.Text Like "See *" Then s = s & Line167(d, i)
         Next
         Unload frmSKWRefRange
     Case "fix", "half"
@@ -5553,6 +5603,16 @@ Bad:
     On Error Resume Next
     Unload frmSKWRefRange
     d.Close SaveChanges:=0
+End Function
+
+' Where a reference stands in the Cross-references window's list of all.
+Private Function Row168(ByVal words As String) As Long
+    Dim v As Variant, i As Long
+    v = Split(SKW_RlRows(False), vbCr)
+    For i = 0 To UBound(v)
+        If InStr(v(i), words) > 0 Then Row168 = i: Exit Function
+    Next
+    Row168 = 0
 End Function
 
 ' 1.67.0 (RF-4): Insert Field Code. The rows here: 1 page of volume, 2 heading, 3 caption by chapter, 4 count, 5 property.
@@ -5813,6 +5873,49 @@ Public Function TW_Parts166(ByVal part As String) As String
         d.Range(0, 0).InsertBefore "Summary" & vbCr
         s = s & " ## again: " & SKW_FixNumbers()
         s = s & " ## moved=" & Caps166(d) & " ##"
+    Case "footer"                                      ' 1.68.0 (XP-4): a section number put in the footer by hand
+        Set SKW_TestDesigns = SKW_Json(Replace(Designs166(), Q168("'page_numbers':[]"), Q168("'page_numbers':[{'part':'Body','starts':'first','format':'decimal','restart':'each','start_at':1,'chapter_level':1,'chapter_style':'" & d.Styles(wdStyleHeading1).NameLocal & "','separator':'hyphen','styles':[]}]")))
+        d.Range(d.Paragraphs(4).Range.Start, d.Paragraphs(4).Range.Start).InsertBreak 2
+        d.Paragraphs(2).Range.InsertParagraphBefore
+        d.Paragraphs(2).Style = d.Styles(wdStyleNormal)
+        d.TablesOfContents.Add d.Range(d.Paragraphs(2).Range.Start, d.Paragraphs(2).Range.Start), True, 1, 1
+        Set r = d.Sections(1).Footers(wdHeaderFooterPrimary).Range
+        r.Text = "Kestrel "
+        Set r = d.Sections(1).Footers(wdHeaderFooterPrimary).Range
+        r.SetRange r.End - 1, r.End - 1
+        d.Fields.Add r, -1, "STYLEREF 1 \s", False
+        Set r = d.Sections(1).Footers(wdHeaderFooterPrimary).Range
+        r.InsertAfter "-"
+        Set r = d.Sections(1).Footers(wdHeaderFooterPrimary).Range
+        r.SetRange r.End - 1, r.End - 1
+        d.Fields.Add r, -1, "PAGE", False
+        s = s & " ## before=" & Replace(d.Sections(1).Footers(wdHeaderFooterPrimary).Range.Text, vbCr, "") & " toc=" & Toc168(d)
+        s = s & " ## did: " & SKW_FixNumbers()
+        If Not SKW_LastReport Is Nothing Then s = s & " ## said=" & Replace(SKW_LastReport.Content.Text, vbCr, " "): SKW_LastReport.Close SaveChanges:=0
+        d.Activate
+        For i = 1 To d.Sections.Count
+            s = s & " ## foot" & i & "=" & Replace(d.Sections(i).Footers(wdHeaderFooterPrimary).Range.Text, vbCr, "") & " fields=" & d.Sections(i).Footers(wdHeaderFooterPrimary).Range.Fields.Count & _
+                " by=" & d.Sections(i).Headers(wdHeaderFooterPrimary).PageNumbers.IncludeChapterNumber
+        Next
+        s = s & " ## toc=" & Toc168(d) & " ## again: " & SKW_FixNumbers() & " ##"
+        If Not SKW_LastReport Is Nothing Then SKW_LastReport.Close SaveChanges:=0
+        d.Activate
+    Case "choose"                                      ' 1.68.0 (call l): the list as a window, and Choose Now
+        d.Paragraphs(5).Range.InsertBefore "See "
+        Set r = d.Range(d.Paragraphs(5).Range.Start + 4, d.Paragraphs(5).Range.Start + 4)
+        d.Fields.Add r, -1, "REF _Ref999999 \h", False
+        d.Paragraphs(2).Range.Text = "Table 9. Crew hours by site and week" & vbCr
+        d.Paragraphs(2).Style = d.Styles(wdStyleCaption)
+        SKW_Quiet = False
+        SKW_NumbersShown
+        s = s & " ## brand: " & frmSKWNumbers.TestBrand() & " ## list: " & frmSKWNumbers.TestState()
+        s = s & " ## why=[" & SKW_NmChoose() & "] ## opened: " & frmSKWRefRange.TestState()
+        frmSKWRefRange.TestPress "do"
+        frmSKWRefRange.TestPress "to:0"
+        s = s & " ## put: " & frmSKWRefRange.TestPress("point") & " ## now=" & Line167(d, 5)
+        Unload frmSKWRefRange
+        Unload frmSKWNumbers
+        SKW_Quiet = True
     Case "memory"                                      ' 1.67.0 (RF-3)
         d.Paragraphs(2).Range.Text = "Table 9. Crew hours by site and week" & vbCr
         d.Paragraphs(2).Style = d.Styles(wdStyleCaption)
@@ -5877,6 +5980,16 @@ Private Sub Retype167(ByVal d As Object, ByVal words As String)
     d.Paragraphs(i + 1).Style = d.Styles(wdStyleCaption)
 End Sub
 
+Private Function Q168(ByVal t As String) As String
+    Q168 = Replace(t, "'", Chr$(34))
+End Function
+
+' The table of contents, a line each, its page after a colon.
+Private Function Toc168(ByVal d As Object) As String
+    d.TablesOfContents(1).Update
+    Toc168 = "[" & Replace(Replace(d.TablesOfContents(1).Range.Text, vbTab, ":"), vbCr, "/") & "]"
+End Function
+
 ' The names of the hidden cross-reference bookmarks.
 Private Function Refs167(ByVal d As Object) As String
     Dim b As Object
@@ -5889,6 +6002,9 @@ Private Sub Tidy166(ByVal d As Object)
     On Error Resume Next
     Unload frmSKWParts
     Unload frmSKWFixTable
+    Unload frmSKWNumbers
+    Unload frmSKWRefRange
+    SKW_Quiet = True
     Set SKW_TestDesigns = Nothing
     SKW_TestParts = ""
     SKW_CapTestDir = ""

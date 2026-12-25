@@ -14,7 +14,7 @@ Attribute VB_Name = "SKR_Ribbon"
 Option Explicit
 
 Private Const APP As String = "Stationkeeper"
-Private Const VER As String = "1.67.0"
+Private Const VER As String = "1.68.0"
 Private mTold As String
 
 Public Sub SKR_Menu(ByVal control As Object)
@@ -49,8 +49,9 @@ Public Sub SKR_TeProper(ByVal control As Object)
 End Sub
 
 ' 1.67.0 (his words 2026-12-24): a cross-reference and a field code are two things, each with its own item on the right-click.
+' 1.68.0: Insert Cross-reference opens the Cross-references window at Insert.
 Public Sub SKR_CrossRef(ByVal control As Object)
-    RunIt "AddCrossReference", "Insert Cross-reference"
+    RunWith "SKW_CrossRefs", "insert"
 End Sub
 
 Public Sub SKR_FieldCode(ByVal control As Object)
@@ -63,7 +64,7 @@ Private Sub RunWith(ByVal macro As String, ByVal arg As String)
     Exit Sub
 NotThere:
     MsgBox "Could not run this: " & Err.Description & vbCr & vbCr & _
-        "Open a document based on your team's template, with Stationkeeper Tools 1.37.0 or later installed in it, then try again.", vbInformation, APP
+        "Open a document based on your team's template, with the latest Stationkeeper Tools installed in it, then try again.", vbInformation, APP
 End Sub
 
 Public Sub SKR_About(ByVal control As Object)

@@ -13,7 +13,7 @@ Option Explicit
 
 ' The older name of Update Field Codes, kept so shortcuts and buttons already set still work.
 Public Sub SafeUpdateAllFields()
-    SKW_Show SKW_FixNumbers()
+    SKW_NumbersShown
 End Sub
 
 ' Lists cross-references to bookmarks that are gone, fields that show "Error!", links to places that do not exist and included files that are missing. Changes nothing.
@@ -673,6 +673,10 @@ Private Function XrDeleted(ByVal r As Object) As Boolean
             If x.Range.Start <= r.Start And x.Range.End >= r.End Then XrDeleted = True: Exit Function
         End If
     Next
+End Function
+
+Public Function SKW_XrDeleted(ByVal r As Object) As Boolean   ' 1.68.0, for SKW_RefList
+    SKW_XrDeleted = XrDeleted(r)
 End Function
 
 ' Where a fix still waits to be made (1.59.0, the Technical Edit window), or Nothing: made already, or its words are gone.
