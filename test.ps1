@@ -1437,6 +1437,7 @@ try {
             Check '1.69.0 (HT-4): a heading deleted and typed again loses its tag; Update Field Codes puts it back, listed, one Undo' (($st -match '## lost: (?![^#]*_SKH00000002)') -and ($st -match '## back: [^#]*1 section tag put back[^#]*listed: [^#]*Section tag, put back[^#]*\[_SKH00000002=Staff/\]') -and ($st -match '## undone: (?![^#]*_SKH00000002)[^#]*_SKH00000001')) $st
             Check '1.69.0 (HT-4): a reworded heading keeps its tag and its new words are remembered; a lost one with other words is listed, not guessed' (($st -match '## reworded: [^#]*\[_SKH00000001=Apxyzproach/\]') -and ($st -match '## guess: (?![^#]*_SKH00000002)[^#]*hidden tag is gone, and no heading has these words now') -and ($st -match '## vars=1/H00000001=Apxyzproach/H00000002=Staff ##')) $st
             Check '1.69.0 (HT-4): a new heading typed in front of a tagged one does not take its tag' ($st -match '## front: [^#]*\[_SKH00000001=Apxyzproach/\]') $st
+            Check '1.69.1 (HT-4): over two headings and neither has its words: listed with both, not guessed, and the tag stays as it is' (($st -match '## unsure: [^#]*covers more than one heading[^#]*New Heading[^#]*Retiring Surprises[^#]*\[_SKH00000001=New Heading/Retiring Surprises/\]') -and ($st -match '## kept=1/H00000001=Apxyzproach/')) $st
             # 1.68.0 (XP-4 and call l, item 272): a section number put in the footer by hand; the list as a window with Choose Now.
             $ft = RunW $word 'SKW_Test.TW_Parts166' 'footer'
             Write-Output "FOOTER168: $ft"
