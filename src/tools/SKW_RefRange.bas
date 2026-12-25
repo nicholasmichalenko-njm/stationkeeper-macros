@@ -425,7 +425,7 @@ Public Function SKW_RgWarn(ByVal picks As String, ByVal many As String, ByVal jo
     If caps.Count < 2 Or many <> "range" Then Exit Function
     If Trim$(join) <> "-" And Trim$(join) <> ChrW(8211) And Trim$(join) <> ChrW(8212) Then Exit Function
     a = NumberOf(caps(1)): b = NumberOf(caps(caps.Count))
-    If InStr(Loose(a), "-") > 0 Then SKW_RgWarn = "A dash next to " & a & " and " & b & " is hard to read. A word is clearer."
+    If InStr(Loose(a), "-") > 0 Or InStr(Loose(b), "-") > 0 Then SKW_RgWarn = "A dash next to " & a & " and " & b & " is hard to read. A word is clearer."
 End Function
 
 ' Puts it at the cursor (after the selected words, which stay). One Undo.

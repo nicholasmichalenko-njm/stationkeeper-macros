@@ -145,7 +145,7 @@ Private Function PutRight(ByVal done As Collection) As String
     Dim x As Variant, seen As Object, n As Long
     Set seen = CreateObject("Scripting.Dictionary")
     For Each x In done
-        If Not seen.Exists(x(2)) Then
+        If x(0) = "Cross-reference, put right" And Not seen.Exists(x(2)) Then
             seen(x(2)) = True
             n = n + 1
             If n <= 3 Then PutRight = PutRight & IIf(n > 1, "; ", "") & x(2)
