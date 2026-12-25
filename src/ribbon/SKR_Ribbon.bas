@@ -64,7 +64,7 @@ Private Sub RunWith(ByVal macro As String, ByVal arg As String)
     Exit Sub
 NotThere:
     MsgBox "Could not run this: " & Err.Description & vbCr & vbCr & _
-        "Open a document based on your team's template, with Stationkeeper Tools 1.37.0 or later installed in it, then try again.", vbInformation, APP
+        "Open a document based on your team's template, with the latest Stationkeeper Tools installed in it, then try again.", vbInformation, APP
 End Sub
 
 Public Sub SKR_About(ByVal control As Object)
