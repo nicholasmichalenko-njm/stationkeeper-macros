@@ -55,6 +55,30 @@ Public Function SKW_FreePath(ByVal target As String) As String
     SKW_FreePath = p
 End Function
 
+' The words typed in a document, hidden ones too. What a field shows is left out, since Word brings some up to date as it makes
+' the copy: a cross-reference whose target is gone reads differently in the two (1.70.0, seen in Word).
+Private Function TypedText(ByVal d As Object) As String
+    Dim r As Object, opens As Variant, ends As Variant, i As Long, j As Long, deep As Long, out() As String, n As Long
+    Set r = d.Content
+    r.TextRetrievalMode.IncludeFieldCodes = True
+    r.TextRetrievalMode.IncludeHiddenText = True
+    opens = Split(r.Text, Chr$(19))            ' a field: 19, its code, 20, what it shows, 21; one can hold others
+    ReDim out(0 To 0)
+    For i = 0 To UBound(opens)
+        If i > 0 Then deep = deep + 1
+        ends = Split(opens(i), Chr$(21))
+        For j = 0 To UBound(ends)
+            If j > 0 And deep > 0 Then deep = deep - 1
+            If deep = 0 Then
+                If n > UBound(out) Then ReDim Preserve out(0 To 2 * n)
+                out(n) = ends(j)
+                n = n + 1
+            End If
+        Next
+    Next
+    TypedText = Join(out, "")
+End Function
+
 Public Function SKW_MetadataCleanCopy(ByVal target As String) As String
     Dim d As Object, c As Object, v As Variant, n As Long, warn As String, note As String, first As String, i As Long
     If Documents.Count = 0 Then SKW_MetadataCleanCopy = "Open a document first.": Exit Function
@@ -70,7 +94,7 @@ Public Function SKW_MetadataCleanCopy(ByVal target As String) As String
     ' the words not saved yet too; what is said is what the copy holds (1.70.0, E23).
     Set c = Documents.Add(Template:=d.FullName, Visible:=False)
     If Not d.Saved Then
-        If c.Content.Text = d.Content.Text Then     ' the words themselves, not only how many
+        If TypedText(c) = TypedText(d) Then
             note = note & "The document has changes that are not saved yet. The copy has them too." & vbCr
         Else
             note = note & "The document has changes that are not saved yet, and the copy may not have them. Save the document and make the copy again." & vbCr
