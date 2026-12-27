@@ -535,12 +535,8 @@ Private Function Under(ByVal ws As Object, ByVal head As Long, ByVal col As Long
         t = SKW_TeOneLine(ws.Cells(i, col).Text)
         If Len(t) > 0 Then
             times(t) = times(t) + 1
-            k = t: If times(t) > 1 Then k = t & " (" & times(t) & ")"
-            ' a row that is really called "0002A (2)" keeps a place of its own
-            Do While d.Exists(k)
-                times(t) = times(t) + 1
-                k = t & " (" & times(t) & ")"
-            Loop
+            ' the tab, which no label holds, tells it from a row that is really called "0002A (2)"; the report shows a space
+            k = t: If times(t) > 1 Then k = t & vbTab & "(" & times(t) & ")"
             d(k) = Addr(ws.Cells(i, col))
         End If
         If d.Count >= MAXCELLS Then Exit For
@@ -577,10 +573,10 @@ Public Function SKX_BookAgainstForm() As String
                         If b.Count >= 2 Then
                             nSheets = nSheets + 1: form = o.Name
                             For Each k In a.Keys
-                                If Not b.Exists(k) Then n = n + 1: rows.Add SKW_Row(ws.Name, a(k), "Not on the customer's form", k, o.Name)
+                                If Not b.Exists(k) Then n = n + 1: rows.Add SKW_Row(ws.Name, a(k), "Not on the customer's form", Replace(k, vbTab, " "), o.Name)
                             Next
                             For Each k In b.Keys
-                                If Not a.Exists(k) Then n = n + 1: rows.Add SKW_Row(ws.Name, b(k), "On the customer's form, missing here", k, o.Name)
+                                If Not a.Exists(k) Then n = n + 1: rows.Add SKW_Row(ws.Name, b(k), "On the customer's form, missing here", Replace(k, vbTab, " "), o.Name)
                             Next
                         End If
                     End If
