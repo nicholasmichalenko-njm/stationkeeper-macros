@@ -44,7 +44,7 @@ Public Function SKW_TypedCaption(ByVal t As String, ByVal styleName As String) A
     If LCase$(styleName) Like "toc*" Or LCase$(styleName) = "table of figures" Or Len(t) > 400 Then Exit Function
     gap = "(?:\s*[:." & ChrW(8211) & ChrW(8212) & "]\s*|\s+-\s+|\s*\t\s*)"
     If LCase$(styleName) Like "*caption*" Then gap = "(?:" & gap & "|\s+)"
-    For Each m In SKW_TeRx("^\s*(" & labels & ")[ " & ChrW(160) & "]+(?:[A-Z][.\-])?\d+(?:[.\-" & ChrW(8209) & "]\d+)*" & gap & "(?=[^\s\d])", True).Execute(t)
+    For Each m In SKW_TeRx("^\s*(" & labels & ")[ " & ChrW(160) & "]+(?:[A-Z][.\-])?\d+(?:[.\-" & ChrW(8209) & "]\d+)*" & gap & "(?=\S)(?!\d)", True).Execute(t)
         SKW_TypedCaption = CStr(m.SubMatches(0))
     Next
 End Function

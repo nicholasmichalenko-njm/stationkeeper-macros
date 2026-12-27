@@ -44,10 +44,10 @@ Public Function SKW_TypedMarker(ByVal t As String) As String
     End If
 End Function
 
-' 1.71.0 (E28): the number typed in a heading ("4.1.1 Test"), or "". A count ("3 crews") is no number.
+' 1.71.0 (E28): the number typed in a heading ("4.1.1 Test"), or "". A count ("3 crews") or a measure ("2.5 hours of work") is no number.
 Public Function SKW_TypedHeadingNumber(ByVal t As String) As String
     Dim m As Object
-    For Each m In SKW_TeRx("^\s*(\d{1,2}(?:(?:\.\d{1,3})+\.?|\.|(?=\t)))\s+(?=\S)").Execute(t)
+    For Each m In SKW_TeRx("^\s*(?!\d{1,2}\.\d{1,3} +[a-z])(\d{1,2}(?:(?:\.\d{1,3})+\.?|\.|(?=\t)))\s+(?=\S)").Execute(t)
         SKW_TypedHeadingNumber = CStr(m.SubMatches(0))
     Next
 End Function

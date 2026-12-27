@@ -792,7 +792,7 @@ try {
         Check '1.52.0: a document of no effort, with none linked, is refused with the reason' ($cp -match '## noeffort: This document is not in a Stationkeeper effort''s folder, and no effort is linked') $cp
         # 1.71.0: the second batch of faults the pressure test found.
         $f1 = RunW $word 'SKW_Test.TW_Faults171' 'words'
-        Check '1.71.0 (E28): typed captions, heading numbers, "o" bullets and file names are told from ordinary text' ($f1 -eq 'words: [Table][Figure][Table][Table][][][] ## heads=[4.1.1][2.][3][][][] ## marks=[o][][o] ## files=TrueFalseFalse') $f1
+        Check '1.71.0 (E28): typed captions, heading numbers, "o" bullets and file names are told from ordinary text' ($f1 -eq 'words: [Table][Figure][Table][Table][][][] ## heads=[4.1.1][2.][3][][][][][2.5] ## marks=[bullet o][][bullet o] ## files=TrueFalseFalse') $f1
         $f1 = RunW $word 'SKW_Test.TW_Faults171' 'captions'
         Check '1.71.0 (E28): Caption Audit takes a caption typed in Normal as the table''s caption, with a typed number' (($f1 -match '^captions: No caption 0, .*typed numbers 1,') -and ($f1 -notmatch 'ERROR')) $f1
         $f1 = RunW $word 'SKW_Test.TW_Faults171' 'lists'
@@ -1194,7 +1194,7 @@ try {
             $r = RunW $word 'SKW_Test.TW_Book171'
             Write-Output "BOOK171: $r"
             Check '1.71.0 (E28): Book Check finds a number typed at the end of a column of formulas and a formula that reads an empty place, and nothing else' (($r -match '## slips=2 slip\(s\): 1 typed over a formula, 1 reading an empty place\.') -and ($r -match '\| Schedule B \| E7 \| A typed number') -and ($r -match '\| Schedule B \| E9 \| Reads Schedule B!Z99, an empty cell in an empty column')) $r
-            Check '1.71.0 (E28): with the customer''s form open too, the row added and the row missing are listed; without it, it says how' (($r -match '^alone=Not compared: ') -and ($r -match '## form=2 row\(s\) differ from ') -and ($r -match '\| Not on the customer''s form \| 0004A \|') -and ($r -match '\| On the customer''s form, missing here \| 0007A \|') -and ($r -notmatch 'ERROR')) $r
+            Check '1.71.0 (E28): with the customer''s form open too, the row added and the row missing are listed; without it, it says how' (($r -match '^alone=Not compared: ') -and ($r -match '## form=3 row\(s\) differ from ') -and ($r -match '\| Not on the customer''s form \| 0004A \|') -and ($r -match '\| A8 \| Not on the customer''s form \| 0002A \(2\) \|') -and ($r -match '\| On the customer''s form, missing here \| 0007A \|') -and ($r -notmatch 'ERROR')) $r
             $r = RunW $word 'SKW_Test.TW_BookCopy' $bookCopy
             Check 'book delivery copy: note gone in the copy, still in the open workbook' ((Test-Path $bookCopy) -and ($r -match 'copyComments=0 openComments=1')) $r
         }

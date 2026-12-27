@@ -409,7 +409,7 @@ Public Function SKP_DeckSlideLimit() As String
     Next
     For Each r In SKW_Rows("Page limits")
         If r.Exists("heading") And r.Exists("max pages") Then
-            If IsNumeric(r("max pages")) And SKW_TeRx("\b(?:slides?|orals?|briefing|presentation)\b", True).Test(r("heading")) Then
+            If IsNumeric(r("max pages")) And SKW_TeRx("\b(?:slides?|orals?|briefings?)\b", True).Test(r("heading")) Then
                 If lim = 0 Or CLng(r("max pages")) < lim Then lim = CLng(r("max pages")): h = r("heading")
             End If
         End If

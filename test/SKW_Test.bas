@@ -6117,7 +6117,7 @@ Public Function TW_Faults171(ByVal part As String) As String
             s = s & "[" & SKW_TypedCaption(Split(v, "|")(0), Split(v, "|")(1)) & "]"
         Next
         s = s & " ## heads="
-        For Each v In Array("4.1.1 Test", "2. Crews", "3" & vbTab & "Hours", "2026 plan", "3 crews at work", "Overview")
+        For Each v In Array("4.1.1 Test", "2. Crews", "3" & vbTab & "Hours", "2026 plan", "3 crews at work", "Overview", "2.5 hours of work", "2.5 Hours")
             s = s & "[" & SKW_TypedHeadingNumber(CStr(v)) & "]"
         Next
         s = s & " ## marks=[" & SKW_TypedMarker("o" & vbTab & "second level") & "][" & SKW_TypedMarker("o second level") & "][" & SKW_TypedMarker("o Second level") & "]"
@@ -6222,11 +6222,14 @@ Public Function TW_Deck171(ByVal arg As String) As String
     If Not SKW_Std().Exists("page limits") Then SKW_Std().Add "page limits", New Collection
     Set c = SKW_Rows("Page limits")
     Set e = CreateObject("Scripting.Dictionary")
+    e("heading") = "Volume II Data Presentation": e("max pages") = "1"
+    c.Add e
+    Set e = CreateObject("Scripting.Dictionary")
     e("heading") = "Volume IV Oral Presentation": e("max pages") = "2"
     c.Add e
     out = out & " ## limit=" & SKP_DeckSlideLimit() & " ## " & ReportText()
     CloseReport
-    c.Remove c.Count
+    c.Remove c.Count: c.Remove c.Count
     SKW_SetStandardsPath prev
     p.Close
     Set SKP_TestDeck = was
@@ -6263,6 +6266,7 @@ Public Function TW_Book171() As String
     ws.Range("E8").Formula = "=SUM(E2:E7)"
     ws.Range("E9").Formula = "=E8+Z99+LOG10(100)"
     ws.Range("E10").Formula = "=IF(D8="""",0,1)"
+    ws.Range("A8").Value = "0002A"
     Set fm = mXL.Workbooks.Add
     fm.Worksheets(1).Name = "Schedule B"
     For i = 1 To 5

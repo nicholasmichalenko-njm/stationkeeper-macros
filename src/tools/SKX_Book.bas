@@ -525,14 +525,19 @@ Private Function HeadRow(ByVal ws As Object, ByVal words As Object) As Long
     words.RemoveAll
 End Function
 
-' What stands under a heading, down to the end of the sheet: the word, and the cell it is in.
+' What stands under a heading, down to the end of the sheet: the word, and the cell it is in. One that comes again is "0002A (2)", so a
+' row added twice is told from the form's one.
 Private Function Under(ByVal ws As Object, ByVal head As Long, ByVal col As Long) As Object
-    Dim d As Object, i As Long, t As String
-    Set d = CreateObject("Scripting.Dictionary")
-    d.CompareMode = vbTextCompare
+    Dim d As Object, times As Object, i As Long, t As String
+    Set d = CreateObject("Scripting.Dictionary"): Set times = CreateObject("Scripting.Dictionary")
+    d.CompareMode = vbTextCompare: times.CompareMode = vbTextCompare
     For i = head + 1 To ws.UsedRange.Row + ws.UsedRange.Rows.Count - 1
         t = SKW_TeOneLine(ws.Cells(i, col).Text)
-        If Len(t) > 0 And Not d.Exists(t) Then d(t) = Addr(ws.Cells(i, col))
+        If Len(t) > 0 Then
+            times(t) = times(t) + 1
+            If times(t) > 1 Then t = t & " (" & times(t) & ")"
+            If Not d.Exists(t) Then d(t) = Addr(ws.Cells(i, col))
+        End If
         If d.Count >= MAXCELLS Then Exit For
     Next
     Set Under = d
