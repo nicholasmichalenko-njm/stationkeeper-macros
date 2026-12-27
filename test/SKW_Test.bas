@@ -6156,7 +6156,8 @@ Public Function TW_Faults171(ByVal part As String) As String
         AddPara d, "The offeror shall meet section 1.4 as written."
         AddPara d, "See section 7.4 for the crews."
         AddPara d, "See section 1.4 of the Statement of Work."
-        s = "read=[" & SKW_RlRead() & "] ## rows=" & Replace(Replace(SKW_RlRows(False), vbTab, "|"), vbCr, " / ")
+        s = "read=[" & SKW_RlRead() & "]"                       ' read first: in one line VBA asks for the rows before the list is read
+        s = s & " ## rows=" & Replace(Replace(SKW_RlRows(False), vbTab, "|"), vbCr, " / ")
     Case "tracked"
         AddPara d, "The crew met  at noon."
         AddPara d, "The plan holds  for nine days."
