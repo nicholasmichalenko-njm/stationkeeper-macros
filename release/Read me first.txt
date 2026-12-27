@@ -1,4 +1,4 @@
-STATIONKEEPER MACROS 1.69.1
+STATIONKEEPER MACROS 1.70.0
 A menu and a bookshelf for the macros in a Word template. It never edits your code.
 
 1. TRY IT ON A COPY OF YOUR TEMPLATE FIRST.
@@ -92,6 +92,13 @@ CAPTURES GO TO THE EFFORT ONLY (1.52.0)
    Technical Edit; the Lists category is gone. When you update a template,
    a Stationkeeper Tools row that still holds an older release's title or
    category takes the new one; rows an admin changed by hand stay.
+
+FONT CHECKS AND CLEAN COPIES (1.70.0)
+   Goes with Stationkeeper 4.354.1. Font Not Allowed, Deck Font Audit, Deck
+   Font Fix and Book Font Audit read the Fonts allowed tab of the standards
+   workbook. Before, they looked for a tab named Fonts, so every font passed.
+   Metadata Clean Copy never replaces an earlier copy: the next one is
+   "<name> - clean (2).docx". It says so when changes not saved yet are in it.
 
 SECTIONS THAT KEEP THEIR PLACE (1.69.0)
    Goes with Stationkeeper 4.353.0. A document from Make the Setup carries a

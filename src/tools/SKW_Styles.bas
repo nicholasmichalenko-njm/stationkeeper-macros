@@ -1096,17 +1096,13 @@ Public Sub RemoveUnusedCustomStyles()
 End Sub
 
 Public Function SKW_FontNotAllowed() As String
-    Dim d As Object, msg As String, rows As New Collection, allowed As New Collection, r As Object, story As Object, p As Object
+    Dim d As Object, msg As String, rows As New Collection, allowed As Collection, story As Object, p As Object
     Dim fonts As Object, nm As String, w As Object, k As Variant, e As Variant, nBad As Long, n As Long
     Set SKW_LastReport = Nothing
     msg = SKW_Begin("Fonts not allowed", False)
     If Len(msg) > 0 Then SKW_FontNotAllowed = msg: Exit Function
     Set d = ActiveDocument
-    For Each r In SKW_Rows("Fonts")
-        If r.Exists("font") Then
-            If Len(r("font")) > 0 And (Not r.Exists("allowed") Or SKW_IsYes(IIf(r.Exists("allowed"), r("allowed"), "Yes"))) Then allowed.Add r("font")
-        End If
-    Next
+    Set allowed = SKW_ValAllowed()             ' 1.70.0 (E22)
     Set fonts = CreateObject("Scripting.Dictionary")
     For Each story In SKW_Stories(d)
         If story.StoryType <> wdCommentsStory Then
@@ -1140,8 +1136,8 @@ Public Function SKW_FontNotAllowed() As String
         End If
     Next
     SKW_Finish
-    SKW_Report "Font Not Allowed", fonts.Count & " font(s) used, " & nBad & " not on the Global list" & _
-        IIf(allowed.Count = 0, " (no Fonts list in the standards workbook, so none are flagged)", " (" & allowed.Count & " allowed)") & _
+    SKW_Report "Font Not Allowed", fonts.Count & " font(s) used, " & nBad & " not on the Fonts allowed list" & _
+        IIf(allowed.Count = 0, " (no Fonts allowed list in the standards workbook, so none are flagged)", " (" & allowed.Count & " allowed)") & _
         ". Theme fonts are shown by their real names. Changes nothing.", Array("Rule", "Font", "Paragraphs", "Where first", "Page", "Text"), rows
     SKW_FontNotAllowed = fonts.Count & " font(s) used, " & nBad & " not allowed."
 End Function
