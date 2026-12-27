@@ -460,7 +460,8 @@ Public Function SKP_FontRows(ByVal p As Object, ByVal allowed As Collection, ByR
         For Each rn In pl(1).Runs
             If Len(Trim$(rn.Text)) > 0 Then
                 For Each f In RunFonts(rn)
-                    If f(0) = "Latin" Or f(0) = "Bullet" Or Not SKW_InList(allowed, CStr(f(1))) Or allowed.Count = 0 Then
+                    If Left$(f(1), 1) = "+" Then       ' "+mn-ea" and the like: the theme's own font, not a font's name (1.70.0)
+                    ElseIf f(0) = "Latin" Or f(0) = "Bullet" Or Not SKW_InList(allowed, CStr(f(1))) Or allowed.Count = 0 Then
                         key = f(1) & "|" & f(0)
                         If fonts.Exists(key) Then
                             e = fonts(key): e(0) = e(0) + 1: fonts(key) = e
@@ -488,7 +489,7 @@ Public Function SKP_FontRows(ByVal p As Object, ByVal allowed As Collection, ByR
     On Error Resume Next
     For i = 1 To p.Fonts.Count
         nm = p.Fonts(i).Name
-        If Len(nm) > 0 And Not seen.Exists(LCase$(nm)) Then
+        If Len(nm) > 0 And Left$(nm, 1) <> "+" And Not seen.Exists(LCase$(nm)) Then
             rows.Add SKW_Row("Listed only", nm, 0, "", IIf(p.Fonts(i).Embedded, "Embedded in the file. ", "") & "PowerPoint lists it, but no text found uses it (charts, old layouts or spacing)", "")
         End If
     Next

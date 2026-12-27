@@ -1143,7 +1143,7 @@ try {
             $r = RunW $word 'SKW_Test.TW_Deck' 'SKP_DeckFontAudit'
             Check 'deck fonts: Arial not allowed' ($r -match 'Not allowed \| Arial') ($r.Substring(0, [Math]::Min(300, $r.Length)))
             $r = RunW $word 'SKW_Test.TW_FontsWith' "$heron|SKP_DeckFontAudit"
-            Check '1.70.0 (E22): fonts in a deck, with the app''s own workbook: the Fonts allowed tab is read' (($r -match '(?<!Not )[Aa]llowed \| Arial') -and ($r -match 'Not allowed \| (?!Arial|Georgia)\w') -and ($r -match 'not on the Fonts allowed list') -and ($r -notmatch 'no Fonts allowed list')) ($r.Substring(0, [Math]::Min(400, $r.Length)))
+            Check '1.70.0 (E22): fonts in a deck, with the app''s own workbook: the Fonts allowed tab is read' (($r -match '(?<!Not )[Aa]llowed \| Arial') -and ($r -match 'Not allowed \| (?!Arial|Georgia)\w') -and ($r -match 'not on the Fonts allowed list') -and ($r -notmatch 'no Fonts allowed list') -and ($r -notmatch '\+m[jn]-')) ($r.Substring(0, [Math]::Min(400, $r.Length)))
             $r = RunW $word 'SKW_Test.TW_Deck' 'SKP_DeckSmallText'
             Check 'deck small text: the 8 pt footnote' (($r -like '1 piece(s) of text under 10 pt*') -and ($r -match 'Tiny Arial footnote')) ($r.Substring(0, [Math]::Min(300, $r.Length)))
             $r = RunW $word 'SKW_Test.TW_Deck' 'SKP_DeckAltTextAudit'
