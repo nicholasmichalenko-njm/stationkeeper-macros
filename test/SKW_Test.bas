@@ -6248,7 +6248,7 @@ End Function
 
 ' A cost workbook with the slips no cell shows, and the customer's blank form beside it. Run while TW_MakeBook's Excel is open.
 Public Function TW_Book171() As String
-    Dim wb As Object, fm As Object, ws As Object, was As Object, out As String, i As Long
+    Dim wb As Object, fm As Object, f2 As Object, ws As Object, was As Object, out As String, i As Long
     SKW_Quiet = True
     Set was = SKX_TestBook
     On Error GoTo Bad
@@ -6282,6 +6282,11 @@ Public Function TW_Book171() As String
     CloseReport
     out = out & " ## form=" & SKX_BookAgainstForm() & " ## " & ReportText()
     CloseReport
+    fm.Worksheets(1).Copy                                 ' a second form open: both are named
+    Set f2 = mXL.ActiveWorkbook
+    out = out & " ## two=" & SKX_BookAgainstForm() & " names=" & fm.Name & ", " & f2.Name
+    CloseReport
+    f2.Close False
     fm.Close False
     wb.Close False
     Set SKX_TestBook = was
@@ -6291,6 +6296,7 @@ Bad:
     TW_Book171 = out & " ## ERROR " & Err.Number & " " & Err.Description
     On Error Resume Next
     CloseReport
+    f2.Close False
     fm.Close False
     wb.Close False
     Set SKX_TestBook = was

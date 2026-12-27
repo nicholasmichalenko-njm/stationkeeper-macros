@@ -571,7 +571,8 @@ Public Function SKX_BookAgainstForm() As String
                     If same >= 3 And wb.Application.WorksheetFunction.CountA(fs.UsedRange) < wb.Application.WorksheetFunction.CountA(ws.UsedRange) Then
                         Set a = Under(ws, h1, c1): Set b = Under(fs, h2, c2)
                         If b.Count >= 2 Then
-                            nSheets = nSheets + 1: form = o.Name
+                            nSheets = nSheets + 1
+                            If InStr(1, ", " & form & ", ", ", " & o.Name & ", ", vbTextCompare) = 0 Then form = form & IIf(Len(form) > 0, ", ", "") & o.Name
                             For Each k In a.Keys
                                 If Not b.Exists(k) Then n = n + 1: rows.Add SKW_Row(ws.Name, a(k), "Not on the customer's form", Replace(k, vbTab, " "), o.Name)
                             Next
