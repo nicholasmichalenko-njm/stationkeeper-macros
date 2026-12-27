@@ -6267,6 +6267,7 @@ Public Function TW_Book171() As String
     ws.Range("E9").Formula = "=E8+Z99+LOG10(100)"
     ws.Range("E10").Formula = "=IF(D8="""",0,1)"
     ws.Range("A8").Value = "0002A"
+    ws.Range("A11").Value = "0003A": ws.Range("A12").Value = "0003A (2)"
     Set fm = mXL.Workbooks.Add
     fm.Worksheets(1).Name = "Schedule B"
     For i = 1 To 5
@@ -6275,6 +6276,7 @@ Public Function TW_Book171() As String
     For i = 2 To 8
         If i <> 5 Then fm.Worksheets(1).Cells(i, 1).Value = "000" & (i - 1) & "A"
     Next
+    fm.Worksheets(1).Range("A9").Value = "0003A (2)"
     Set SKX_TestBook = wb
     out = out & " ## slips=" & SKX_BookFormulaSlips() & " ## " & ReportText()
     CloseReport

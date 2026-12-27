@@ -1194,7 +1194,7 @@ try {
             $r = RunW $word 'SKW_Test.TW_Book171'
             Write-Output "BOOK171: $r"
             Check '1.71.0 (E28): Book Check finds a number typed at the end of a column of formulas and a formula that reads an empty place, and nothing else' (($r -match '## slips=2 slip\(s\): 1 typed over a formula, 1 reading an empty place\.') -and ($r -match '\| Schedule B \| E7 \| A typed number') -and ($r -match '\| Schedule B \| E9 \| Reads Schedule B!Z99, an empty cell in an empty column')) $r
-            Check '1.71.0 (E28): with the customer''s form open too, the row added and the row missing are listed; without it, it says how' (($r -match '^alone=Not compared: ') -and ($r -match '## form=3 row\(s\) differ from ') -and ($r -match '\| Not on the customer''s form \| 0004A \|') -and ($r -match '\| A8 \| Not on the customer''s form \| 0002A \(2\) \|') -and ($r -match '\| On the customer''s form, missing here \| 0007A \|') -and ($r -notmatch 'ERROR')) $r
+            Check '1.71.0 (E28): with the customer''s form open too, the row added and the row missing are listed; without it, it says how' (($r -match '^alone=Not compared: ') -and ($r -match '## form=4 row\(s\) differ from ') -and ($r -match '\| A12 \| Not on the customer''s form \| 0003A \(2\) \(2\) \|') -and ($r -match '\| Not on the customer''s form \| 0004A \|') -and ($r -match '\| A8 \| Not on the customer''s form \| 0002A \(2\) \|') -and ($r -match '\| On the customer''s form, missing here \| 0007A \|') -and ($r -notmatch 'ERROR')) $r
             $r = RunW $word 'SKW_Test.TW_BookCopy' $bookCopy
             Check 'book delivery copy: note gone in the copy, still in the open workbook' ((Test-Path $bookCopy) -and ($r -match 'copyComments=0 openComments=1')) $r
         }
