@@ -325,7 +325,7 @@ Public Function SKX_BookFontAudit() As String
         End If
     Next
     SKW_Status ""
-    SKW_ReportFor "Book Font Audit", fonts.Count & " font(s) in filled cells, " & nBad & " not on the Global list" & IIf(allowed.Count = 0, " (no Fonts allowed list, so none are flagged)", "") & _
+    SKW_ReportFor "Book Font Audit", fonts.Count & " font(s) in filled cells, " & nBad & " not on the Fonts allowed list" & IIf(allowed.Count = 0, " (no Fonts allowed list, so none are flagged)", "") & _
         IIf(n > MAXCELLS, ". The first " & MAXCELLS & " cells were checked", "") & ". Changes nothing.", Array("Rule", "Font", "Cells", "First cell"), rows, wb.Name
     SKX_BookFontAudit = fonts.Count & " font(s) used, " & nBad & " not allowed."
 End Function

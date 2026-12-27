@@ -486,7 +486,7 @@ try {
         $r = RunW $word 'SKW_Test.TW_Report' 'SKW_FontNotAllowed'
         Check 'fonts: Arial and Courier New not allowed' (($r -match 'Not allowed \| Arial') -and ($r -match 'Not allowed \| Courier New')) ($r.Substring(0, [Math]::Min(300, $r.Length)))
         $r = RunW $word 'SKW_Test.TW_FontsWith' "$heron|SKW_FontNotAllowed"
-        Check '1.70.0 (E22): fonts in Word, with the app''s own workbook: the Fonts allowed tab is read' (($r -match '(?<!Not )[Aa]llowed \| Arial') -and ($r -match 'Not allowed \| Courier New') -and ($r -notmatch 'no Fonts allowed list')) ($r.Substring(0, [Math]::Min(400, $r.Length)))
+        Check '1.70.0 (E22): fonts in Word, with the app''s own workbook: the Fonts allowed tab is read' (($r -match '(?<!Not )[Aa]llowed \| Arial') -and ($r -match 'Not allowed \| Courier New') -and ($r -match 'not on the Fonts allowed list') -and ($r -notmatch 'no Fonts allowed list')) ($r.Substring(0, [Math]::Min(400, $r.Length)))
         $r = RunW $word 'SKW_Test.TW_Entry' 'NonAllowedStyleReport'
         Check '1.7.0: Styles and Fonts Check is one report with both parts' (($r -match '## Styles and Fonts Check / ') -and ($r -match '2 check\(s\) run') -and ($r -match '\| Styles \|') -and ($r -match '\| Fonts \|') -and ($r -match 'Not allowed \| Arial')) ($r.Substring(0, [Math]::Min(500, $r.Length)))
         $r = RunW $word 'SKW_Test.TW_Entry' 'KeepWithNextAudit'
@@ -1143,7 +1143,7 @@ try {
             $r = RunW $word 'SKW_Test.TW_Deck' 'SKP_DeckFontAudit'
             Check 'deck fonts: Arial not allowed' ($r -match 'Not allowed \| Arial') ($r.Substring(0, [Math]::Min(300, $r.Length)))
             $r = RunW $word 'SKW_Test.TW_FontsWith' "$heron|SKP_DeckFontAudit"
-            Check '1.70.0 (E22): fonts in a deck, with the app''s own workbook: the Fonts allowed tab is read' (($r -match '(?<!Not )[Aa]llowed \| Arial') -and ($r -match 'Not allowed \| (?!Arial|Georgia)\w') -and ($r -notmatch 'no Fonts allowed list')) ($r.Substring(0, [Math]::Min(400, $r.Length)))
+            Check '1.70.0 (E22): fonts in a deck, with the app''s own workbook: the Fonts allowed tab is read' (($r -match '(?<!Not )[Aa]llowed \| Arial') -and ($r -match 'Not allowed \| (?!Arial|Georgia)\w') -and ($r -match 'not on the Fonts allowed list') -and ($r -notmatch 'no Fonts allowed list')) ($r.Substring(0, [Math]::Min(400, $r.Length)))
             $r = RunW $word 'SKW_Test.TW_Deck' 'SKP_DeckSmallText'
             Check 'deck small text: the 8 pt footnote' (($r -like '1 piece(s) of text under 10 pt*') -and ($r -match 'Tiny Arial footnote')) ($r.Substring(0, [Math]::Min(300, $r.Length)))
             $r = RunW $word 'SKW_Test.TW_Deck' 'SKP_DeckAltTextAudit'
@@ -1190,7 +1190,7 @@ try {
             $r = RunW $word 'SKW_Test.TW_Book' 'SKX_BookFontAudit'
             Check 'book fonts: Arial not allowed' ($r -match 'Not allowed \| Arial') ($r.Substring(0, [Math]::Min(300, $r.Length)))
             $r = RunW $word 'SKW_Test.TW_FontsWith' "$heron|SKX_BookFontAudit"
-            Check '1.70.0 (E22): fonts in a workbook, with the app''s own workbook: the Fonts allowed tab is read' (($r -match '(?<!Not )[Aa]llowed \| Arial') -and ($r -match 'Not allowed \| (?!Arial|Georgia)\w') -and ($r -notmatch 'no Fonts allowed list')) ($r.Substring(0, [Math]::Min(400, $r.Length)))
+            Check '1.70.0 (E22): fonts in a workbook, with the app''s own workbook: the Fonts allowed tab is read' (($r -match '(?<!Not )[Aa]llowed \| Arial') -and ($r -match 'Not allowed \| (?!Arial|Georgia)\w') -and ($r -match 'not on the Fonts allowed list') -and ($r -notmatch 'no Fonts allowed list')) ($r.Substring(0, [Math]::Min(400, $r.Length)))
             $r = RunW $word 'SKW_Test.TW_Book' 'SKX_BookMergedCells'
             Check 'book merged cells: A10:B10' (($r -like '1 merged area*') -and ($r -match 'A10:B10')) ($r.Substring(0, [Math]::Min(300, $r.Length)))
             $r = RunW $word 'SKW_Test.TW_Book' 'SKX_BookCheck'

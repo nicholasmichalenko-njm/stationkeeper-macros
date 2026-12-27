@@ -1136,7 +1136,7 @@ Public Function SKW_FontNotAllowed() As String
         End If
     Next
     SKW_Finish
-    SKW_Report "Font Not Allowed", fonts.Count & " font(s) used, " & nBad & " not on the Global list" & _
+    SKW_Report "Font Not Allowed", fonts.Count & " font(s) used, " & nBad & " not on the Fonts allowed list" & _
         IIf(allowed.Count = 0, " (no Fonts allowed list in the standards workbook, so none are flagged)", " (" & allowed.Count & " allowed)") & _
         ". Theme fonts are shown by their real names. Changes nothing.", Array("Rule", "Font", "Paragraphs", "Where first", "Page", "Text"), rows
     SKW_FontNotAllowed = fonts.Count & " font(s) used, " & nBad & " not allowed."

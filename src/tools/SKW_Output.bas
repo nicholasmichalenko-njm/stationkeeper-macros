@@ -70,7 +70,7 @@ Public Function SKW_MetadataCleanCopy(ByVal target As String) As String
     ' the words not saved yet too; what is said is what the copy holds (1.70.0, E23).
     Set c = Documents.Add(Template:=d.FullName, Visible:=False)
     If Not d.Saved Then
-        If c.Content.End = d.Content.End Or c.Content.Text = d.Content.Text Then
+        If c.Content.Text = d.Content.Text Then     ' the words themselves, not only how many
             note = note & "The document has changes that are not saved yet. The copy has them too." & vbCr
         Else
             note = note & "The document has changes that are not saved yet, and the copy may not have them. Save the document and make the copy again." & vbCr
