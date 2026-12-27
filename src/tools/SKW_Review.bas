@@ -7,6 +7,8 @@ Attribute VB_Name = "SKW_Review"
 ' =====================================================================
 Option Explicit
 
+Private mStarter As Boolean      ' the phrases read last are the tools' own three: no workbook has any (1.71.0, E30)
+
 ' Runs the document's checks in one go and makes one report: leftovers, broken references, tables of contents, styles, fonts, direct formatting, tables, captions, keep with next, breaks, page limits, graphics, typed lists, acronyms and typography. Leave checks out with the DeliveryCheckSkip setting. Changes nothing.
 Public Sub DeliveryCheck()
     SKW_Show SKW_DeliveryCheck()
@@ -26,6 +28,7 @@ Public Function SKW_BannedPhrases() As Collection
     Dim c As New Collection, r As Object, d As Object, v As Variant, st As String
     ' The Stationkeeper app's Phrases sheet first (Phrase, Level, Use instead, Why). Its "Use instead" is advice,
     ' not replacement text, so these phrases are flagged with a comment and never replaced.
+    mStarter = False
     For Each r In SKW_WbRows("Phrases")
         If r.Exists("phrase") Then
             ' 1.24.0: a Draft or Retired phrase is not flagged. A blank Status counts as Approved.
@@ -54,6 +57,7 @@ Public Function SKW_BannedPhrases() As Collection
         End If
     Next
     If c.Count = 0 Then
+        mStarter = True
         For Each v In Array(Array("utilize", "use", "PL-01", "Plain language"), Array("in order to", "to", "PL-02", "Plain language"), _
                             Array("and/or", "", "PL-03", "Say which you mean"))
             Set d = CreateObject("Scripting.Dictionary")
@@ -125,7 +129,7 @@ Public Function SKW_BannedPhrasesReview() As String
     d.TrackRevisions = track
     SKW_Finish
     SKW_BannedPhrasesReview = "Checked " & where & " against " & rules.Count & " banned phrase(s)" & _
-        IIf(SKW_Rows("Banned phrases").Count = 0, " (starter list; add yours to the standards workbook)", "") & "." & vbCr & _
+        IIf(mStarter, " (starter list; add yours to the standards workbook)", "") & "." & vbCr & _
         "Changed " & nChanged & " as tracked changes and flagged " & nFlagged & " to reword. Each has a comment naming the rule." & vbCr & _
         "Review > Next to go through them. One Ctrl+Z undoes it all."
     Exit Function

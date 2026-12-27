@@ -621,6 +621,49 @@ Private Sub AddProtected(ByVal c As Collection, ByVal sh As Object, ByVal src As
     End If
 End Sub
 
+' Where a shape's words are on the slide, or the shape's own box when that can't be told.
+Private Function TextBox(ByVal sh As Object) As Variant
+    TextBox = Box(sh)
+    On Error Resume Next
+    If sh.Rotation <> 0 Then Exit Function
+    With sh.TextFrame.TextRange
+        If .BoundWidth > 0 And .BoundHeight > 0 Then TextBox = Array(CDbl(.BoundLeft), CDbl(.BoundTop), CDbl(.BoundLeft + .BoundWidth), CDbl(.BoundTop + .BoundHeight))
+    End With
+End Function
+
+Private Function Inside(ByVal a As Variant, ByVal b As Variant) As Boolean
+    Inside = (a(0) >= b(0) - 1 And a(1) >= b(1) - 1 And a(2) <= b(2) + 1 And a(3) <= b(3) + 1)
+End Function
+
+' 1.71.0 (E28): two pieces of text on one slide that lie over each other, added to res. A placeholder is measured by its words (its
+' box is often far larger), a text box by its box; a label wholly on another shape is set against that shape's words only.
+Private Sub TextOverlaps(ByVal sld As Object, ByVal res As Collection)
+    Dim c As New Collection, sh As Object, i As Long, j As Long, a As Variant, b As Variant, o As Variant, x As Double, y As Double, small As Double, has As Boolean
+    For Each sh In sld.Shapes
+        has = False
+        On Error Resume Next
+        If sh.HasTextFrame And sh.Visible Then has = Len(Trim$(Replace(sh.TextFrame.TextRange.Text, vbCr, ""))) > 0
+        On Error GoTo 0
+        If has Then c.Add sh
+    Next
+    For i = 1 To c.Count - 1
+        For j = i + 1 To c.Count
+            If c(i).Type = 14 Then a = TextBox(c(i)) Else a = Box(c(i))
+            If c(j).Type = 14 Then b = TextBox(c(j)) Else b = Box(c(j))
+            If Inside(a, b) Or Inside(b, a) Then a = TextBox(c(i)): b = TextBox(c(j))
+            o = Overlap(a, b)
+            If Not IsEmpty(o) Then
+                x = (a(2) - a(0)) * (a(3) - a(1)): y = (b(2) - b(0)) * (b(3) - b(1))
+                small = IIf(x < y, x, y)
+                If small > 0 Then
+                    x = 100 * (o(2) - o(0)) * (o(3) - o(1)) / small
+                    If x >= 10 Then res.Add Array(c(j).Name, "The text of " & c(i).Name, "Medium", o, CLng(x))
+                End If
+            End If
+        Next
+    Next
+End Sub
+
 ' The overlaps on one slide: each Array(slide shape name, element, severity, overlap box, percent of the element covered).
 Private Function SlideOverlaps(ByVal sld As Object, ByVal slideW As Double, ByVal slideH As Double) As Collection
     Dim res As New Collection, prot As Collection, sh As Object, items As Collection, it As Object, pr As Variant, b As Variant, o As Variant
@@ -657,6 +700,7 @@ Private Function SlideOverlaps(ByVal sld As Object, ByVal slideW As Double, ByVa
             Next
         Next
     Next
+    TextOverlaps sld, res
     Set SlideOverlaps = res
 End Function
 
@@ -701,7 +745,7 @@ Public Function SKP_DeckOverlapCheck(ByVal target As String) As String
         End If
     End If
     SKW_Status ""
-    SKW_ReportFor "Deck Overlap Check", n & " overlap(s) with template elements on the slides, " & nHigh & " covering the slide number, footer or a marking. " & msg & _
+    SKW_ReportFor "Deck Overlap Check", n & " overlap(s) with template elements or between two pieces of text on the slides, " & nHigh & " covering the slide number, footer or a marking. " & msg & _
         " Elements come from each slide's layout and master; a slide's own number, footer and title placeholders are not counted. Full-slide pictures are marked Review. " & _
         "The open deck is not changed.", Array("Slide", "Slide shape", "Covers", "Severity", "Of the element"), rows, p.Name
     SKP_DeckOverlapCheck = n & " overlap(s), " & nHigh & " high." & IIf(Len(SKP_LastCopy) > 0, vbCr & "Marked copy: " & SKP_LastCopy, "")

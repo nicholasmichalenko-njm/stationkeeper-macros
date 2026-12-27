@@ -386,7 +386,7 @@ End Function
 
 Private Function StartsWithWord(ByVal s As String, ByVal words As String) As Boolean
     Dim v As Variant, w As String, nx As String
-    s = LCase$(Trim$(s))
+    s = LCase$(SKW_TeOneLine(s))                             ' 1.71.0 (E28): a merged cell can hold empty lines above its word
     For Each v In Split(words, ";")
         w = LCase$(Trim$(v))
         If Len(w) > 0 And Left$(s, Len(w)) = w Then
@@ -1324,6 +1324,24 @@ Public Function SKW_TableRolesSource() As String
     SKW_TableRolesSource = RolesSource()
 End Function
 
+' 1.71.0 (E28): the number cells of a table that sit another way than the standards say, in words, or "".
+Private Function NumbersOff(ByVal d As Object, ByVal sc As Object) As String
+    Dim i As Long, want As Long, have As Long, n As Long, cs As Variant, kind As Variant
+    If sc("roles")("number")("absent") = "yes" Then Exit Function
+    want = AlignValue(sc("roles")("number")("align"))
+    If want < 0 Then Exit Function
+    cs = sc("cs"): kind = sc("kind")
+    On Error Resume Next
+    For i = 1 To sc("n")
+        If kind(i) = 1 Then
+            have = want
+            have = d.Range(cs(i), cs(i)).ParagraphFormat.Alignment
+            If have <> want Then n = n + 1
+        End If
+    Next
+    If n > 0 Then NumbersOff = n & " number cell(s) not aligned " & LCase$(sc("roles")("number")("align"))
+End Function
+
 Public Function SKW_TableRolesCheck() As String
     Dim d As Object, msg As String, types As Collection, rows As New Collection, t As Object, i As Long, sc As Object
     Dim nLook As Long, nSkip As Long, nOk As Long, missing As Object, roles As Object, k As Variant, nm As String, role As Variant
@@ -1344,6 +1362,8 @@ Public Function SKW_TableRolesCheck() As String
             rows.Add SKW_Row(i, SKW_Page(t.Range), sc("type")("type"), "", "", sc("look"), FirstCellText(t))
         Else
             nOk = nOk + 1
+            nm = NumbersOff(d, sc)
+            If Len(nm) > 0 Then sc("look") = sc("look") & IIf(Len(sc("look")) > 0, "; ", "") & nm
             If Len(sc("look")) > 0 Then nLook = nLook + 1
             rows.Add SKW_Row(i, SKW_Page(t.Range), sc("type")("type") & IIf(sc("assigned"), ", assigned", ""), sc("rowsText"), sc("cellsText"), sc("look"), FirstCellText(t))
             If sc("assigned") Then nAssigned = nAssigned + 1

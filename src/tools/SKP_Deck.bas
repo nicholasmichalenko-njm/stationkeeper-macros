@@ -357,7 +357,7 @@ Public Function SKP_DeckSmallText() As String
 End Function
 
 Public Function SKP_DeckAltTextAudit() As String
-    Dim p As Object, msg As String, rows As New Collection, sld As Object, sh As Object, n As Long, nNo As Long, kind As String, alt As String, dec As Boolean
+    Dim p As Object, msg As String, rows As New Collection, sld As Object, sh As Object, n As Long, nNo As Long, nName As Long, kind As String, alt As String, dec As Boolean
     msg = StartDeck("Deck alt text", p)
     If Len(msg) > 0 Then SKP_DeckAltTextAudit = msg: Exit Function
     For Each sld In p.Slides
@@ -383,13 +383,43 @@ Public Function SKP_DeckAltTextAudit() As String
                 dec = sh.Decorative
                 On Error GoTo 0
                 If Len(alt) = 0 And Not dec Then nNo = nNo + 1: rows.Add SKW_Row(sld.SlideIndex, kind, sh.Name, "No alt text")
+                If Not dec And SKP_IsFileName(alt) Then nName = nName + 1: rows.Add SKW_Row(sld.SlideIndex, kind, sh.Name, "Only a file's name: " & alt)
             End If
         Next
     Next
     SKW_Status ""
-    SKW_ReportFor "Deck Alt Text Audit", n & " picture(s), chart(s) and other graphics; " & nNo & " without alt text (ones marked Decorative are fine). Changes nothing.", _
+    SKW_ReportFor "Deck Alt Text Audit", n & " picture(s), chart(s) and other graphics; " & nNo & " without alt text (ones marked Decorative are fine), " & nName & " with only a file's name. Changes nothing.", _
         Array("Slide", "Kind", "Shape", "Finding"), rows, DeckName(p)
-    SKP_DeckAltTextAudit = n & " graphic(s), " & nNo & " without alt text."
+    SKP_DeckAltTextAudit = n & " graphic(s), " & nNo & " without alt text" & IIf(nName > 0, ", " & nName & " with only a file's name", "") & "."
+End Function
+
+' 1.71.0 (E28): alt text PowerPoint took from the file ("DM1-T-007_v3.png"), which tells a reader nothing.
+Public Function SKP_IsFileName(ByVal alt As String) As Boolean
+    SKP_IsFileName = SKW_TeRx("^[^\r\n]{1,120}\.(?:png|jpe?g|gif|bmp|tiff?|svg|emf|wmf|webp|heic|pdf|vsdx?|ai|eps)$", True).Test(Trim$(alt))
+End Function
+
+' 1.71.0 (E28): the slides shown against the customer's limit: a row on the Page limits sheet whose heading speaks of slides, a
+' briefing or an oral presentation. Says nothing is set when there is none.
+Public Function SKP_DeckSlideLimit() As String
+    Dim p As Object, msg As String, rows As New Collection, r As Object, sld As Object, n As Long, nHid As Long, lim As Long, h As String
+    msg = StartDeck("Deck slide limit", p)
+    If Len(msg) > 0 Then SKP_DeckSlideLimit = msg: Exit Function
+    For Each sld In p.Slides
+        If sld.SlideShowTransition.Hidden Then nHid = nHid + 1 Else n = n + 1
+    Next
+    For Each r In SKW_Rows("Page limits")
+        If r.Exists("heading") And r.Exists("max pages") Then
+            If IsNumeric(r("max pages")) And SKW_TeRx("\b(?:slides?|orals?|briefing|presentation)\b", True).Test(r("heading")) Then
+                If lim = 0 Or CLng(r("max pages")) < lim Then lim = CLng(r("max pages")): h = r("heading")
+            End If
+        End If
+    Next
+    SKW_Status ""
+    If lim = 0 Then SKP_DeckSlideLimit = n & " slide(s); no slide limit is set on the Page limits sheet.": Exit Function
+    If n > lim Then rows.Add SKW_Row(h, lim, n, n - lim)
+    SKP_DeckSlideLimit = n & " slide(s) against a limit of " & lim & IIf(n > lim, ": " & (n - lim) & " over.", ".")
+    SKW_ReportFor "Deck Slide Limit", SKP_DeckSlideLimit & IIf(nHid > 0, " " & nHid & " hidden slide(s) are not counted.", "") & _
+        " Check in the solicitation whether title and backup slides count. Changes nothing.", Array("Limit for", "Slides allowed", "Slides", "Over"), rows, DeckName(p)
 End Function
 
 Public Function SKP_DeckOffSlideObjects() As String
@@ -523,5 +553,5 @@ Public Function SKP_DeckDeliveryCheck() As String
         "SKP_DeckTemplateCheck|Template", "SKP_DeckOverlapCheck|Overlaps|-", "SKP_DeckSlideNumberCheck|Slide numbers", _
         "SKP_DeckMarkingCheck|Marking", "SKP_DeckTextOverflowCheck|Text overflow", "SKP_DeckLayoutDriftCheck|Layout drift", _
         "SKP_DeckPictureCheck|Pictures", "SKP_DeckColorCheck|Colors", "SKP_DeckLanguageCheck|Language", _
-        "SKP_DeckLinksCheck|Links", "SKP_DeckTableStyleCheck|Table style"), True)
+        "SKP_DeckLinksCheck|Links", "SKP_DeckTableStyleCheck|Table style", "SKP_DeckSlideLimit|Slide limit"), True)
 End Function

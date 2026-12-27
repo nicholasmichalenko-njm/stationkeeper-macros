@@ -15,7 +15,7 @@ Attribute VB_Name = "SK_Macros"
 Option Explicit
 
 Public Const SK_APP As String = "Stationkeeper Macros"
-Public Const SK_VERSION As String = "1.70.0"
+Public Const SK_VERSION As String = "1.71.0"
 Public Const SK_NS As String = "urn:stationkeeper:macros:1"
 Public Const SK_LINK_APP As String = "Stationkeeper Tools"   ' where the Stationkeeper link is kept (shared with the tools)
 Private Const SK_READER As Double = 1#                     ' effort data contract versions this kit reads
@@ -723,7 +723,7 @@ Private Function SK_InBar(ByVal bar As String, ByVal v As String) As Boolean
     SK_InBar = InStr(1, "|" & bar & "|", "|" & Trim$(v) & "|", vbTextCompare) > 0
 End Function
 
-' 1.67.0: tools of an earlier release that are another tool now, as SKW_Setup names them (old>new, joined with |); "" without the tools.
+' 1.67.0: tools of an earlier release that are another tool now, as SKW_Setup names them (old>new, joined with |; old> when nothing took over, 1.71.0); "" without the tools.
 Private Function SK_RetiredTools() As String
     On Error Resume Next
     SK_RetiredTools = Application.Run("SKW_Setup.SKW_RetiredTools")
@@ -741,13 +741,14 @@ Private Function SK_OlderRun(ByVal run As String) As String
     Next
 End Function
 
-' A retired tool's row goes, saved or found in the code, when the tool it is now is there.
+' A retired tool's row goes, saved or found in the code, when the tool it is now is there. One that no tool took over goes always.
 Private Sub SK_DropRetiredTools(ByVal entries As Collection)
     Dim v As Variant, a As Variant, i As Long, e As Object, there As Boolean
     For Each v In Split(SK_RetiredTools(), "|")
         a = Split(v, ">")
         there = False
         If UBound(a) = 1 Then
+            there = (Len(a(1)) = 0)
             For Each e In entries
                 If StrComp(e("run"), a(1), vbTextCompare) = 0 Then there = True: Exit For
             Next

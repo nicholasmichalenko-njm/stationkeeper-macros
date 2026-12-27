@@ -1,4 +1,4 @@
-STATIONKEEPER MACROS 1.70.0
+STATIONKEEPER MACROS 1.71.0
 A menu and a bookshelf for the macros in a Word template. It never edits your code.
 
 1. TRY IT ON A COPY OF YOUR TEMPLATE FIRST.
@@ -92,6 +92,20 @@ CAPTURES GO TO THE EFFORT ONLY (1.52.0)
    Technical Edit; the Lists category is gone. When you update a template,
    a Stationkeeper Tools row that still holds an older release's title or
    category takes the new one; rows an admin changed by hand stay.
+
+WHAT THE CHECKS NOW FIND (1.71.0)
+   Goes with Stationkeeper 4.356.0. Caption Audit reads captions typed by
+   hand in any style. Typed Lists Finder lists numbers typed in headings.
+   Table Roles Check says which numbers are not aligned as the standards say.
+   Cross-references lists "see section 3.2" when there is no 3.2.
+   Typography Sweep finds double spaces in a document with tracked changes.
+   Deck Overlap Check finds text over text; Deck Alt Text Audit lists alt text
+   that is only a file name; Deck Delivery Check counts the slides against the
+   limit. Book Check finds numbers typed over a formula and formulas that read
+   an empty place, and compares the rows with the customer's form when that
+   is open in Excel too.
+   Five tools left the menu: Remove Unused Custom Styles (Delete Unused Styles
+   does it) and Work PC Proofs 1 to 4.
 
 FONT CHECKS AND CLEAN COPIES (1.70.0)
    Goes with Stationkeeper 4.354.1. Font Not Allowed, Deck Font Audit, Deck
@@ -428,24 +442,6 @@ NEW WORKBOOK AND ADD A READ ME TAB (1.25.0: two tools under "Tools setup")
    older Stationkeeper misreads them: update the app on a PC before it opens
    such a workbook. With no Stationkeeper app on a PC it is fine.
    Add a Read Me Tab gives an older workbook that tab and changes nothing else.
-
-WORK PC PROOFS (1.21.0: four tools under the category "Work PC proofs")
-   They find out what Word, Excel and a synced folder allow on this PC. They change no
-   document and no workbook of yours. Each report holds setting names and counts only:
-   no style name, no value, no file name. Copy the whole report back to whoever builds
-   the tools.
-   - Proof 1: This PC and Word's Styles. Run it from the menu. It needs nothing.
-   - Proof 2: This Document's Styles. Open a document made from the team template
-     first, then run it. It can take a few minutes on a template with many styles.
-   - Proof 3: A Workbook. It asks for a workbook, reads it, and tries a save on a copy
-     it deletes. The workbook you choose is only read.
-   - Proof 4: A Shared Workbook. Choose a synced folder. The first run makes
-     "Stationkeeper proof scratch.xlsx" there. Have a colleague open that file on
-     another PC (or open it in the browser), then run the proof again and answer Yes.
-     Run it once more a few minutes later. Delete the scratch file when done.
-   - If Word closes in the middle of a proof, the file "Stationkeeper proof trace.txt" in
-     your temporary folder (type %TEMP% in File Explorer's address bar) names the step.
-     It holds step and setting names only. Send it back with the reports.
 
 TO TAKE IT OUT
    Open the kit, run StationkeeperMacrosRemove (or StationkeeperToolsRemove), pick the template.

@@ -546,9 +546,6 @@ Public Function SKW_ToolList() As String
     s = s & "," & T("SKW_Styles.DeleteUnusedStyles", "Delete Unused Styles", "Styles", _
         "Clears the Styles pane down to what the document uses: lists the unused custom styles to delete and the unused built-in styles to hide (Word does not delete built-in styles), then asks before doing it. One Ctrl+Z undoes it.", _
         "styles, delete, unused, clean, styles pane, hide, purge", "Styles", "Whole document", "Yes, after it asks")
-    s = s & "," & T("SKW_Styles.RemoveUnusedCustomStyles", "Remove Unused Custom Styles", "Styles", _
-        "Deletes custom styles nobody uses (not applied, not on the Global list, not the base or next style of another). Lists what it deleted. One Ctrl+Z undoes it.", _
-        "styles, cleanup, unused, delete styles", "Styles", "Whole document", "Yes")
     s = s & "," & T("SKW_Utils.UnlinkFieldsSelection", "Unlink Fields (Selection)", "Field Codes", _
         "Turns the fields in the selected text into plain text, so they never update again. Tables of contents and indexes stay fields. One Ctrl+Z undoes it.", _
         "unlink, fields, plain text, freeze", "Fields", "Selection", "Yes")
@@ -589,7 +586,7 @@ Public Function SKW_ToolList() As String
         "Report of slide text smaller than the Global minimum (DeckMinFontSize). Changes nothing.", _
         "powerpoint, deck, font size, readability", "Text", "Whole document", "No, it only reports")
     s = s & "," & T("SKP_Deck.DeckAltTextAudit", "Deck Alt Text Audit", "PowerPoint", _
-        "Report of pictures, charts, SmartArt, groups and media in the open deck without alt text. Changes nothing.", _
+        "Report of pictures, charts, SmartArt, groups and media in the open deck without alt text, or with only a file's name as alt text. Changes nothing.", _
         "powerpoint, deck, alt text, accessibility, pictures", "Figures", "Whole document", "No, it only reports")
     s = s & "," & T("SKP_Deck.DeckOffSlideObjects", "Deck Off-Slide Objects", "PowerPoint", _
         "Report of shapes partly or wholly off the slide in the open deck. Changes nothing.", _
@@ -610,7 +607,7 @@ Public Function SKW_ToolList() As String
         "Report of every master and layout against the Global template: pasted-in copies, foreign masters, unused ones, missing template layouts. When it finds any, it offers to fix a copy: move slides onto the template layouts and remove what is unused, or only remove unused layouts. The open deck is not changed.", _
         "powerpoint, deck, master, layouts, template, bloat, pasted slides", "Whole document", "Whole document", "No, it reports; a fix goes to a copy")
     s = s & "," & T("SKP_Fix.DeckOverlapCheck", "Deck Overlap Check", "PowerPoint", _
-        "Report of slide content covering template elements (slide number, footer, date, marking banner, logos, title area), plus a copy with each overlap outlined in red. The open deck is not changed.", _
+        "Report of slide content covering template elements (slide number, footer, date, marking banner, logos, title area) and of text lying over other text, plus a copy with each overlap outlined in red. The open deck is not changed.", _
         "powerpoint, deck, overlap, covers, logo, footer, marking, banner", "Figures", "Whole document", "No, it reports and marks a copy")
     s = s & "," & T("SKP_Fix.DeckSlideNumberCheck", "Deck Slide Number Check", "PowerPoint", _
         "Report of slides with no number, layouts with no number placeholder, numbers typed as text and numbers moved or restyled. When it finds any, it offers to fix a copy. The open deck is not changed.", _
@@ -646,23 +643,11 @@ Public Function SKW_ToolList() As String
         "Runs every deck check in one go and makes one report, from leftovers and banned phrases to template, slide numbers, marking, pictures and table style. Leave checks out with the DeliveryCheckSkip setting. Changes nothing.", _
         "powerpoint, deck, delivery, final, check, all, preflight", "Whole document", "Whole document", "No, it only reports")
     s = s & "," & T("SKX_Book.BookCheck", "Book Check", "Excel", _
-        "One report on the workbook open in Excel: formula errors, broken names, links to other files, hidden sheets, rows and columns, leftovers, banned phrases, acronyms, fonts and merged cells. Changes nothing.", _
+        "One report on the workbook open in Excel: formula errors, broken names, links to other files, hidden sheets, rows and columns, leftovers, banned phrases, acronyms, fonts, merged cells, numbers typed over a formula and formulas that read an empty place. With the customer's blank form open too, it lists rows added or missing. Changes nothing.", _
         "excel, workbook, check, delivery, errors, names, links, hidden, comments, banned, acronyms, fonts, merged", "Whole document", "Whole document", "No, it only reports")
     s = s & "," & T("SKX_Book.BookDeliveryCopy", "Book Delivery Copy", "Excel", _
         "Saves a copy of the open workbook beside it with notes and comments out, links to other files turned into values, and personal details out. The open workbook is not changed.", _
         "excel, workbook, delivery, clean, comments, links, metadata", "Whole document", "Whole document", "No, it saves a clean copy")
-    s = s & "," & T("SKW_Proof.ProofThisPC", "Work PC Proof 1: This PC and Word's Styles", "Work PC proofs", _
-        "Finds out what this PC allows: Excel started from Word, settings and files kept on the PC, a Stationkeeper window, synced folders. Then, in a scratch document that is not saved, tries each of the 49 style settings and whether a value can be given back to the base style. The report holds setting names and counts only. Changes nothing.", _
-        "proof, work pc, styles, excel, policy, check", "Template", "Template", "No, it only reports")
-    s = s & "," & T("SKW_Proof.ProofThisDocumentStyles", "Work PC Proof 2: This Document's Styles", "Work PC proofs", _
-        "Reads every paragraph and character style of the document in front: which of the 49 settings Word hands over, which differ from the base style, and which the style itself holds. Then makes the styles again in a scratch document and counts what came back different. Setting names and counts only: no style name and no value. Changes nothing.", _
-        "proof, work pc, styles, round trip, capture, build, compare", "Styles", "Whole document", "No, it only reports")
-    s = s & "," & T("SKW_Proof.ProofAWorkbook", "Work PC Proof 3: A Workbook", "Work PC proofs", _
-        "Asks for a workbook. Times how long it takes to read whole, then saves one row to a copy through the tools' own writer and counts, tab by tab, whether the columns, hidden columns, folded columns and drop-downs are still there. The workbook you choose is only read; the copy is deleted.", _
-        "proof, work pc, workbook, excel, save, columns, drop-downs, time", "Template", "Template", "No, it reads the workbook and works on a copy it deletes")
-    s = s & "," & T("SKW_Proof.ProofSharedWorkbook", "Work PC Proof 4: A Shared Workbook", "Work PC proofs", _
-        "Asks for a synced folder. The first run makes a scratch workbook there. Run it again while a colleague has that scratch workbook open: it writes one row and reports whether this PC saw the file as held, whether the row landed, and whether a conflict copy appeared. Only the scratch workbook is written.", _
-        "proof, work pc, workbook, onedrive, sharepoint, sync, conflict, shared", "Template", "Template", "Only its own scratch workbook")
     s = s & WmTools() & QpTools() & "]}"
     SKW_ToolList = s
 End Function
@@ -758,13 +743,16 @@ End Function
 
 ' 1.52.0: categories earlier releases shipped that no tool has now (Fields since 1.67.0: Cross-references and Field Codes). The menu drops one that no row uses.
 Public Function SKW_RetiredCategories() As String
-    SKW_RetiredCategories = "Lists|Text|Fields"
+    SKW_RetiredCategories = "Lists|Text|Fields|Work PC proofs"
 End Function
 
 ' 1.67.0: tools an earlier release had that are another tool now, old>new, joined with |. The old Sub stays in the code, so a
 ' shortcut set to it works; the menu drops its row, and a pin on it counts for the new one.
 Public Function SKW_RetiredTools() As String
-    SKW_RetiredTools = "SKW_Fields.SafeUpdateAllFields>SKW_Numbers.FixNumbers"
+    ' 1.71.0 (his card 2026-12-27, "Yes, all five"): Remove Unused Custom Styles is part of Delete Unused Styles; nothing took over the four
+    ' Work PC proofs (old> with no name after it), whose module is gone.
+    SKW_RetiredTools = "SKW_Fields.SafeUpdateAllFields>SKW_Numbers.FixNumbers|SKW_Styles.RemoveUnusedCustomStyles>SKW_Styles.DeleteUnusedStyles|" & _
+        "SKW_Proof.ProofThisPC>|SKW_Proof.ProofThisDocumentStyles>|SKW_Proof.ProofAWorkbook>|SKW_Proof.ProofSharedWorkbook>"
 End Function
 
 ' Tools that read team rules (the standards workbook now, the effort's data once linked) are
@@ -773,7 +761,7 @@ Private Function SkKind(ByVal run As String) As String
     Const BUILT As String = "|QuickParts|FixThisTable|FixNumbers|MakeStandardsWorkbook|ChooseStandardsWorkbook|ChooseEffortStandardsWorkbook|CaptureStyles|CaptureBannedPhrase|CaptureHeadingNumbering|StyleCrossReferences|PreDeliveryLeftovers|StyleInspector|" & _
         "NonAllowedStyleReport|DirectFormattingReport|ClearDirectFormattingSelection|TableStandardsAudit|" & _
         "BannedPhrasesReview|CaptionAudit|ImportTeamStyles|RemapStyle|KeepWithNextAudit|" & _
-        "AcronymQuickCheck|ApplyFirstUseFixes|FirstUse|NotATermHere|AddToExclusionList|LoadTeamDictionaries|PageLimitCounter|FitToPageLimit|RemoveUnusedCustomStyles|DeleteUnusedStyles|" & _
+        "AcronymQuickCheck|ApplyFirstUseFixes|FirstUse|NotATermHere|AddToExclusionList|LoadTeamDictionaries|PageLimitCounter|FitToPageLimit|DeleteUnusedStyles|" & _
         "ConvertToTeamList|InsertAcronymList|DeliveryCheck|DeckTextLeftovers|DeckBannedPhrases|DeckAcronymCheck|DeckFontAudit|" & _
         "DeckSmallText|DeckTemplateCheck|DeckSlideNumberCheck|DeckMarkingCheck|DeckLanguageCheck|DeckTableStyleCheck|DeckColorCheck|" & _
         "DeckDeliveryCheck|BookCheck|TableRolesCheck|ApplyTableRolesHere|AssignTableRole|ShowTableRoles|" & _

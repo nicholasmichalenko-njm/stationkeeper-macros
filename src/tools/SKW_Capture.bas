@@ -99,7 +99,7 @@ Public Function SKW_BookWrite(ByVal sheet As String, ByVal keyHeader As String, 
     SKW_BookWrite = SKW_BookWriteTo(SKW_StandardsPath(), sheet, keyHeader, rows, update, added, changed, same)
 End Function
 
-' The same writer for a workbook named by its path (1.21.0): the work PC proofs write a scratch workbook and a copy with it.
+' The same writer for a workbook named by its path (1.21.0), such as an effort's exclusion list.
 Public Function SKW_BookWriteTo(ByVal p As String, ByVal sheet As String, ByVal keyHeader As String, ByVal rows As Collection, ByVal update As Boolean, _
                                 ByRef added As Long, ByRef changed As Long, ByRef same As Long) As String
     Dim xl As Object, wb As Object, ws As Object, hdr As Object, c As Long, lastCol As Long, lastRow As Long, r As Long

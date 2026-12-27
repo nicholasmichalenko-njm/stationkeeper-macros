@@ -16,10 +16,11 @@ Attribute VB_Name = "SK_Install"
 Option Explicit
 
 Private Const KIT_ITEMS As String = "SK_Macros|frmSKMenu|frmSKAdmin|frmSKBrand"
-Private Const TOOL_ITEMS As String = "SKW_Lib|SKW_Setup|SKW_Fields|SKW_Review|SKW_Styles|SKW_Tables|SKW_Layout|SKW_Captions|SKW_Headers|SKW_Lists|SKW_Acronyms|SKW_Text|SKW_Output|SKW_Utils|SKP_Deck|SKP_Fix|SKP_Tidy|frmSKPMedia|frmSKWBrand|frmSKWProgress|frmSKWRemap|frmSKWFirstUse|SKW_HFShapes|frmSKWHFShapes|SKW_TechEdit|SKW_KeepTogether|frmSKWKeep|SKW_TeFix|frmSKWTeFix|SKW_TeLists|SKW_TeText|SKW_TeWindow|frmSKWTechEdit|SKW_PageFit|frmSKWPageFit|SKW_Quick|SKW_Capture|SKX_Book|SKW_Proof|SKW_Workbooks|SKW_Values|" & _
+Private Const TOOL_ITEMS As String = "SKW_Lib|SKW_Setup|SKW_Fields|SKW_Review|SKW_Styles|SKW_Tables|SKW_Layout|SKW_Captions|SKW_Headers|SKW_Lists|SKW_Acronyms|SKW_Text|SKW_Output|SKW_Utils|SKP_Deck|SKP_Fix|SKP_Tidy|frmSKPMedia|frmSKWBrand|frmSKWProgress|frmSKWRemap|frmSKWFirstUse|SKW_HFShapes|frmSKWHFShapes|SKW_TechEdit|SKW_KeepTogether|frmSKWKeep|SKW_TeFix|frmSKWTeFix|SKW_TeLists|SKW_TeText|SKW_TeWindow|frmSKWTechEdit|SKW_PageFit|frmSKWPageFit|SKW_Quick|SKW_Capture|SKX_Book|SKW_Workbooks|SKW_Values|" & _
     "SKW_FontSpace|frmSKWFontSpace|SKW_PageSet|frmSKWPageSet|SKW_FindMark|frmSKWFindMark|SKW_CleanUp|frmSKWCleanUp|SKW_Export|frmSKWExport|" & _
     "SKW_SavePart|frmSKWSavePart|SKW_Margins|SKW_ListRef|frmSKWListNum|SKW_RefRange|SKW_RefList|frmSKWRefRange|SKW_FieldNeed|frmSKWFieldNeed|SKP_Layouts|frmSKPLayouts|" & _
     "SKW_Designs|SKW_RefMemory|SKW_Sections|SKW_Numbers|frmSKWNumbers|SKW_FixTable|frmSKWFixTable|SKW_Parts|frmSKWParts"
+Private Const GONE_ITEMS As String = "SKW_Proof"     ' 1.71.0: modules earlier releases had; an update takes them out
 Private Const RIBBON_FILE As String = "Stationkeeper Ribbon.dotm"
 Public SK_RibbonStartup As String   ' tests: a stand-in for Word's Startup folder
 
@@ -159,6 +160,7 @@ Public Function SK_InstallToolsInto(ByVal target As String, Optional ByVal backu
     Dim r As String, bak As String
     r = SK_CopyItems(target, TOOL_ITEMS, "before tools", backupDir, bak)
     If Len(r) > 0 Then SK_InstallToolsInto = r: Exit Function
+    DropGone target
     SK_InstallToolsInto = "Stationkeeper Tools are in " & Mid$(target, InStrRev(target, "\") + 1) & " (" & _
         ItemCount(TOOL_ITEMS) & ")." & vbCr & vbCr & _
         "Open that template: with Stationkeeper Macros installed, the tools appear in the menu already described " & _
@@ -167,8 +169,20 @@ Public Function SK_InstallToolsInto(ByVal target As String, Optional ByVal backu
         IIf(Len(bak) > 0, vbCr & vbCr & "Backup of the template before the change:" & vbCr & bak, "")
 End Function
 
+' Takes the modules no release has any more out of the target.
+Private Sub DropGone(ByVal target As String)
+    Dim it As Variant, d As Object
+    On Error Resume Next
+    For Each it In Split(GONE_ITEMS, "|")
+        Application.OrganizerDelete Source:=target, Name:=it, Object:=wdOrganizerObjectProjectItems
+        Err.Clear
+    Next
+    Set d = SK_OpenDoc(target)
+    If Not d Is Nothing Then d.Save
+End Sub
+
 Public Function SK_RemoveToolsFrom(ByVal target As String, Optional ByVal backupDir As String = "") As String
-    SK_RemoveToolsFrom = Replace(SK_DeleteItems(target, TOOL_ITEMS, "before removing tools", backupDir), "kit item(s)", "tool module(s)")
+    SK_RemoveToolsFrom = Replace(SK_DeleteItems(target, TOOL_ITEMS & "|" & GONE_ITEMS, "before removing tools", backupDir), "kit item(s)", "tool module(s)")
 End Function
 
 Private Function SK_CopyItems(ByVal target As String, ByVal items As String, ByVal tag As String, _

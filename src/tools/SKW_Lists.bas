@@ -12,7 +12,8 @@ End Sub
 
 ' What a paragraph starts with, if it looks like a typed list marker; "" otherwise.
 Public Function SKW_TypedMarker(ByVal t As String) As String
-    Dim first As String, k As Long, head As String, sep As String
+    Dim first As String, k As Long, head As String, sep As String, tabbed As Boolean
+    tabbed = (Mid$(t, 2, 1) = vbTab)
     t = Replace(t, vbTab, " ")
     If Len(t) < 3 Then Exit Function
     first = Left$(t, 1)
@@ -22,7 +23,8 @@ Public Function SKW_TypedMarker(ByVal t As String) As String
             Exit Function
     End Select
     If (first = "-" Or first = "*" Or first = ">") And Mid$(t, 2, 1) = " " Then SKW_TypedMarker = "bullet " & first: Exit Function
-    If first = "o" And Mid$(t, 2, 1) = " " And Mid$(t, 3, 1) Like "[A-Z]" Then SKW_TypedMarker = "bullet o": Exit Function
+    ' 1.71.0 (E28): Word's own second bullet is an "o"; with a tab after it, it is one whatever letter follows
+    If first = "o" And Mid$(t, 2, 1) = " " And (tabbed Or Mid$(t, 3, 1) Like "[A-Z]") Then SKW_TypedMarker = "bullet o": Exit Function
     k = InStr(t, " ")
     If k < 2 Or k > 7 Then Exit Function
     head = Left$(t, k - 1)
@@ -42,6 +44,14 @@ Public Function SKW_TypedMarker(ByVal t As String) As String
     End If
 End Function
 
+' 1.71.0 (E28): the number typed in a heading ("4.1.1 Test"), or "". A count ("3 crews") is no number.
+Public Function SKW_TypedHeadingNumber(ByVal t As String) As String
+    Dim m As Object
+    For Each m In SKW_TeRx("^\s*(\d{1,2}(?:(?:\.\d{1,3})+\.?|\.|(?=\t)))\s+(?=\S)").Execute(t)
+        SKW_TypedHeadingNumber = CStr(m.SubMatches(0))
+    Next
+End Function
+
 Public Function SKW_TypedListsFinder() As String
     Dim d As Object, msg As String, rows As New Collection, story As Object, p As Object, m As String, n As Long
     Set SKW_LastReport = Nothing
@@ -54,7 +64,16 @@ Public Function SKW_TypedListsFinder() As String
             For Each p In story.Paragraphs
                 SKW_Step
                 If p.Range.ListFormat.ListType = wdListNoNumbering Then
-                    m = SKW_TypedMarker(p.Range.Text)
+                    m = ""
+                    If SKW_TeIsHead(p) Then m = SKW_TypedHeadingNumber(p.Range.Text)
+                    If Len(m) > 0 Then
+                        n = n + 1
+                        If n <= 1000 Then rows.Add SKW_Row("Typed heading number", "The heading's number " & m & " is typed. Use a numbered heading style, so it follows when sections move", _
+                            SKW_StoryName(story.StoryType), SKW_Page(p.Range), p.Range.Text)
+                        m = ""
+                    Else
+                        m = SKW_TypedMarker(p.Range.Text)
+                    End If
                     If Len(m) > 0 Then
                         n = n + 1
                         If n <= 1000 Then rows.Add SKW_Row("Typed " & Split(m, " ")(0), "Starts with a typed " & m & ". Use a list style (or Home > Bullets/Numbering)", _
@@ -65,7 +84,7 @@ Public Function SKW_TypedListsFinder() As String
         End If
     Next
     SKW_Finish
-    SKW_Report "Typed Lists Finder", n & " paragraph(s) start with a typed bullet or number. Real Word lists are not listed. Changes nothing.", _
+    SKW_Report "Typed Lists Finder", n & " paragraph(s) start with a typed bullet or number, headings among them. Real Word lists are not listed. Changes nothing.", _
         Array("Rule", "Finding", "Where", "Page", "Text"), rows
     SKW_TypedListsFinder = n & " typed list paragraph(s)."
 End Function

@@ -402,7 +402,10 @@ Private Sub OneTyped(ByVal st As Object, ByVal pr As Object, ByVal t As String, 
     after = Mid$(t, m.FirstIndex + 1 + ends)
     If nums(1) Is Nothing Then
         If Not CStr(m.SubMatches(2)) Like "*#*" Then Exit Sub                         ' "Table I showed"
-        If sect Or SKW_TeRx("^\s+(?:of|in)\b", True).Test(after) Then Exit Sub        ' another document's
+        If SKW_TeRx("^\s+(?:of|in)\b", True).Test(after) Then Exit Sub                ' another document's
+        If sect Then
+            If Not OursGone(all, word1, CStr(m.SubMatches(2)), before) Then Exit Sub
+        End If
     ElseIf sect Then
         If SKW_TeRx("^\s+(?:of|in)\s", True).Test(after) Or SKW_TeRx("[A-Z]{2,}\s+$").Test(before) Then Exit Sub
     End If
@@ -430,7 +433,7 @@ Private Sub OneTyped(ByVal st As Object, ByVal pr As Object, ByVal t As String, 
     Set it("seps") = seps
     Set it("nums") = nums
     If nums(1) Is Nothing Then
-        it("why") = "Typed by hand, and no caption here has that number. Point it to the right one."
+        it("why") = "Typed by hand, and no " & IIf(sect, "section", "caption") & " here has that number. Point it to the right one."
     Else
         For k = 1 To nums.Count
             it("to").Add nums(k)
@@ -438,6 +441,23 @@ Private Sub OneTyped(ByVal st As Object, ByVal pr As Object, ByVal t As String, 
         it("why") = IIf(live > 0, "Only part of it is live, so the rest", "Typed by hand, so it") & " will not follow when numbers change."
     End If
 End Sub
+
+' 1.71.0 (E28): "See section 3.2" where this document has a section 3 and no 3.2. Without the words that send a reader on, or
+' with no such chapter here, the number can be the customer's own, so nothing is said.
+Private Function OursGone(ByVal all As Collection, ByVal word1 As String, ByVal n As String, ByVal before As String) As Boolean
+    Dim c As Object, m As Object, chap As String
+    If Not LCase$(word1) Like "section*" Then Exit Function
+    If Not SKW_TeRx("\b(?:see|refer to|(?:described|shown|given|covered|discussed|addressed|detailed|provided|listed) in)\s+$", True).Test(before) Then Exit Function
+    For Each m In SKW_TeRx("^(\d{1,2})\.\d").Execute(n)
+        chap = CStr(m.SubMatches(0))
+    Next
+    If Len(chap) = 0 Then Exit Function
+    For Each c In all
+        If c("kind") = "Heading" Then
+            If Plain(c("number")) = chap Then OursGone = True: Exit Function
+        End If
+    Next
+End Function
 
 ' The place a typed word and number name, or Nothing.
 Private Function PlaceFor(ByVal all As Collection, ByVal word1 As String, ByVal n As String) As Object

@@ -28,7 +28,25 @@ End Function
 Private Function IsCapPara(ByVal r As Object, ByVal capStyle As String) As Boolean
     If r Is Nothing Then Exit Function
     If LCase$(SKW_ParaStyleName(r)) = LCase$(capStyle) Then IsCapPara = True: Exit Function
-    If Len(SeqLabel(r)) > 0 Then IsCapPara = True
+    If Len(SeqLabel(r)) > 0 Then IsCapPara = True: Exit Function
+    If Len(SKW_TypedCaption(r.Text, SKW_ParaStyleName(r))) > 0 Then IsCapPara = True
+End Function
+
+' 1.71.0 (E28): the label of a caption typed by hand ("Table 1 - Affected parts", "Figure 3: New bracket"), whatever its style; "" for
+' other text. A sentence that starts with a reference ("Table 1 lists the parts.") is no caption: outside a caption style (one with
+' Caption in its name) a mark must stand between the number and the words.
+Public Function SKW_TypedCaption(ByVal t As String, ByVal styleName As String) As String
+    Dim m As Object, gap As String, labels As String, v As Variant, one As String
+    For Each v In Array("Table", "Figure", SKW_Setting("TableLabel", "Table"), SKW_Setting("FigureLabel", "Figure"))
+        one = SKW_TeRx("([\\^$.|?*+()\[\]{}])").Replace(Trim$(CStr(v)), "\$1")
+        If Len(one) > 0 And InStr(1, "|" & labels & "|", "|" & one & "|", vbTextCompare) = 0 Then labels = labels & IIf(Len(labels) > 0, "|", "") & one
+    Next
+    If LCase$(styleName) Like "toc*" Or LCase$(styleName) = "table of figures" Or Len(t) > 400 Then Exit Function
+    gap = "(?:\s*[:." & ChrW(8211) & ChrW(8212) & "]\s*|\s+-\s+|\s*\t\s*)"
+    If LCase$(styleName) Like "*caption*" Then gap = "(?:" & gap & "|\s+)"
+    For Each m In SKW_TeRx("^\s*(" & labels & ")[ " & ChrW(160) & "]+(?:[A-Z][.\-])?\d+(?:[.\-" & ChrW(8209) & "]\d+)*" & gap & "(?=[^\s\d])", True).Execute(t)
+        SKW_TypedCaption = CStr(m.SubMatches(0))
+    Next
 End Function
 
 ' The paragraph just before or just after a range (Nothing at the ends, or in a table).
@@ -79,6 +97,7 @@ Private Sub CheckOne(ByVal what As String, ByVal n As Long, ByVal rng As Object,
         rows.Add SKW_Row(what & " " & n, SKW_Page(rng), "Position", "Caption is " & side & "; Global Standards put " & LCase$(what) & " captions " & LCase$(wantSide), cap.Text)
     End If
     lab = SeqLabel(cap)
+    If Len(lab) = 0 Then lab = SKW_TypedCaption(cap.Text, SKW_ParaStyleName(cap))
     If Len(lab) > 0 And LCase$(lab) <> LCase$(label) Then
         nLabel = nLabel + 1
         rows.Add SKW_Row(what & " " & n, SKW_Page(rng), "Label", "Caption numbers this as " & lab & ", not " & label, cap.Text)
@@ -88,7 +107,7 @@ End Sub
 Public Function SKW_CaptionAudit() As String
     Dim d As Object, msg As String, rows As New Collection, capStyle As String, t As Object, i As Long, sh As Object
     Dim nNo As Long, nSide As Long, nLabel As Long, nTyped As Long, nDup As Long, p As Object, seen As Object, txt As String
-    Dim tSide As String, fSide As String, tLabel As String, fLabel As String, nFig As Long, r As Object
+    Dim tSide As String, fSide As String, tLabel As String, fLabel As String, nFig As Long, r As Object, heard As Object, v As Variant
     Set SKW_LastReport = Nothing
     msg = SKW_Begin("Caption audit", False)
     If Len(msg) > 0 Then SKW_CaptionAudit = msg: Exit Function
@@ -118,10 +137,12 @@ Public Function SKW_CaptionAudit() As String
     Next
     ' Captions with a typed number, and repeated caption text.
     Set seen = CreateObject("Scripting.Dictionary")
+    Set heard = CreateObject("Scripting.Dictionary")
     For Each r In SKW_StyleRanges(d.Content, SKW_GetStyle(d, capStyle), 2000)
         For Each p In r.Paragraphs
             txt = SKW_Excerpt(p.Range.Text, 200)
             If Len(txt) > 0 Then
+                heard(p.Range.Start) = True
                 If Len(SeqLabel(p.Range)) = 0 And txt Like "*[0-9]*" Then
                     nTyped = nTyped + 1
                     rows.Add SKW_Row("Caption", SKW_Page(p.Range), "Typed number", "Number is typed, so it will not renumber or update cross-references. Use References > Insert Caption", txt)
@@ -131,6 +152,22 @@ Public Function SKW_CaptionAudit() As String
                     rows.Add SKW_Row("Caption", SKW_Page(p.Range), "Repeated", "Same caption text as page " & seen(LCase$(txt)), txt)
                 Else
                     seen(LCase$(txt)) = SKW_Page(p.Range)
+                End If
+            End If
+        Next
+    Next
+    ' 1.71.0 (E28): typed captions in any other style, Normal and the effort's own caption styles among them.
+    For Each v In Array(tLabel, fLabel)
+        For Each r In SKW_TextRanges(d.Content, CStr(v), True, False, False, 5000)
+            Set p = r.Paragraphs(1)
+            If Not heard.Exists(p.Range.Start) Then
+                heard(p.Range.Start) = True
+                If Len(SKW_TypedCaption(p.Range.Text, SKW_ParaStyleName(p.Range))) > 0 Then
+                    If Len(SeqLabel(p.Range)) = 0 Then
+                        nTyped = nTyped + 1
+                        rows.Add SKW_Row("Caption", SKW_Page(p.Range), "Typed number", "Number is typed, so it will not renumber or update cross-references. Use References > Insert Caption", _
+                            SKW_Excerpt(p.Range.Text, 200))
+                    End If
                 End If
             End If
         Next

@@ -185,7 +185,7 @@ Public Function SKW_TableRolesFor(ByVal rd As Object, ByVal z As Object, ByVal f
     Next
     For r = r To rd("n")
         If rd("cells").Exists(r) Then
-            w = Trim$(rd("words")(r))
+            w = SKW_TeOneLine(rd("words")(r))
             If r = rd("n") And Rx("^((sub|grand)[ \-]?)?total", w) Then
                 a(r) = "total"
             ElseIf r = rd("n") And rd("cells")(r).Count = 1 And Rx("^(notes?|sources?|legend)\b", w) Then

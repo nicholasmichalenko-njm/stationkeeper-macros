@@ -411,6 +411,183 @@ Fail:
 End Function
 
 ' ---------------------------------------------------------------------
+' 1.71.0 (E28): slips a finished cost workbook hides, because no cell shows an error
+' ---------------------------------------------------------------------
+' A block's values as a two-way list, one cell or many.
+Private Function Grid(ByVal rng As Object, ByVal r1c1 As Boolean) As Variant
+    Dim g(1 To 1, 1 To 1) As Variant
+    If rng.Cells.Count = 1 Then
+        If r1c1 Then g(1, 1) = rng.FormulaR1C1 Else g(1, 1) = rng.Formula
+        Grid = g
+    ElseIf r1c1 Then
+        Grid = rng.FormulaR1C1
+    Else
+        Grid = rng.Formula
+    End If
+End Function
+
+Private Function IsF(ByVal v As Variant) As Boolean
+    IsF = (Left$(CStr(v), 1) = "=")
+End Function
+
+' A number typed where the column's formula belongs, and a formula that reads an empty cell in an empty row or column.
+Public Function SKX_BookFormulaSlips() As String
+    Dim wb As Object, msg As String, rows As New Collection, ws As Object, u As Object, g As Variant, a1 As Variant, seen As Object
+    Dim i As Long, j As Long, k As Long, up As Long, dn As Long, n As Long, nTyped As Long, nEmpty As Long, m As Object, f As String, why As String, looked As Long, part As Boolean
+    msg = StartBook("Formula slips", wb)
+    If Len(msg) > 0 Then SKX_BookFormulaSlips = msg: Exit Function
+    Set seen = CreateObject("Scripting.Dictionary")
+    For Each ws In wb.Worksheets
+        Set u = ws.UsedRange
+        If u.Rows.Count * CDbl(u.Columns.Count) > 200000 Then
+            part = True
+        Else
+            g = Grid(u, True): a1 = Grid(u, False)
+            For j = 1 To UBound(g, 2)
+                For i = 1 To UBound(g, 1)
+                    If IsF(g(i, j)) Then
+                        looked = looked + 1
+                        If looked <= MAXCELLS Then
+                            f = SKW_TeRx("""[^""]*""").Replace(CStr(a1(i, j)), """""")
+                            For Each m In SKW_TeRx("(^|[^A-Za-z0-9_.$:!'\]])(?:(?:'([^'\[\]]+)'|([A-Za-z_][A-Za-z0-9_.]*))!)?\$?([A-Z]{1,3})\$?([1-9]\d{0,6})(?![A-Za-z0-9_.:(!])").Execute(f)
+                                why = EmptyPlace(wb, ws, m.SubMatches(1) & m.SubMatches(2), CStr(m.SubMatches(3)), CLng(m.SubMatches(4)), seen)
+                                If Len(why) > 0 Then
+                                    nEmpty = nEmpty + 1
+                                    If nEmpty <= 500 Then rows.Add SKW_Row(ws.Name, Addr(u.Cells(i, j)), "Reads " & why, CStr(a1(i, j)))
+                                End If
+                            Next
+                        End If
+                    ElseIf Len(CStr(g(i, j))) > 0 And IsNumeric(g(i, j)) Then
+                        up = 0: dn = 0
+                        For k = i - 1 To 1 Step -1
+                            If Not IsF(g(k, j)) Then Exit For
+                            If g(k, j) <> g(i - 1, j) Then Exit For
+                            up = up + 1
+                        Next
+                        If up > 0 Then
+                            For k = i + 1 To UBound(g, 1)
+                                If g(k, j) <> g(i - 1, j) Then Exit For
+                                dn = dn + 1
+                            Next
+                        End If
+                        If up >= 3 Or (up >= 1 And dn >= 1) Then
+                            nTyped = nTyped + 1
+                            If nTyped <= 500 Then rows.Add SKW_Row(ws.Name, Addr(u.Cells(i, j)), "A typed number where the cells beside it in the column hold one formula", CStr(a1(i, j)) & " (the cell above: " & CStr(a1(i - 1, j)) & ")")
+                        End If
+                    End If
+                Next
+            Next
+        End If
+    Next
+    SKW_Status ""
+    n = nTyped + nEmpty
+    SKX_BookFormulaSlips = n & " slip(s): " & nTyped & " typed over a formula, " & nEmpty & " reading an empty place."
+    SKW_ReportFor "Book Formula Slips", SKX_BookFormulaSlips & IIf(part Or looked > MAXCELLS, " Part of the workbook is too large and was not looked at.", "") & " Changes nothing.", _
+        Array("Sheet", "Cell", "Finding", "Holds"), rows, wb.Name
+End Function
+
+' "Labor!Z99, which is empty in an empty column", or "" when the cell holds something or sits among things that do.
+Private Function EmptyPlace(ByVal wb As Object, ByVal ws As Object, ByVal sheetName As String, ByVal col As String, ByVal row As Long, ByVal seen As Object) As String
+    Dim t As Object, key As String, s As String
+    key = LCase$(IIf(Len(sheetName) > 0, sheetName, ws.Name)) & "!" & col & row
+    If seen.Exists(key) Then EmptyPlace = seen(key): Exit Function
+    On Error Resume Next
+    If Len(sheetName) > 0 Then Set t = wb.Worksheets(sheetName) Else Set t = ws
+    If Not t Is Nothing Then
+        If IsEmpty(t.Range(col & row).Value) And Err.Number = 0 Then
+            If wb.Application.WorksheetFunction.CountA(t.Range(col & row).EntireColumn) = 0 Then
+                s = "column"
+            ElseIf wb.Application.WorksheetFunction.CountA(t.Range(col & row).EntireRow) = 0 Then
+                s = "row"
+            End If
+            If Err.Number <> 0 Then s = ""
+        End If
+    End If
+    Err.Clear
+    On Error GoTo 0
+    If Len(s) > 0 Then s = t.Name & "!" & col & row & ", an empty cell in an empty " & s
+    seen(key) = s
+    EmptyPlace = s
+End Function
+
+' The first row of a sheet with three or more words in it: its row number, and the words by column.
+Private Function HeadRow(ByVal ws As Object, ByVal words As Object) As Long
+    Dim i As Long, j As Long, t As String, u As Object
+    Set u = ws.UsedRange
+    For i = u.Row To u.Row + 29
+        words.RemoveAll
+        For j = u.Column To u.Column + 39
+            t = LCase$(SKW_TeOneLine(ws.Cells(i, j).Text))
+            If Len(t) > 0 And Not IsNumeric(t) Then words(t) = j
+        Next
+        If words.Count >= 3 Then HeadRow = i: Exit Function
+    Next
+    words.RemoveAll
+End Function
+
+' What stands under a heading, down to the end of the sheet: the word, and the cell it is in.
+Private Function Under(ByVal ws As Object, ByVal head As Long, ByVal col As Long) As Object
+    Dim d As Object, i As Long, t As String
+    Set d = CreateObject("Scripting.Dictionary")
+    d.CompareMode = vbTextCompare
+    For i = head + 1 To ws.UsedRange.Row + ws.UsedRange.Rows.Count - 1
+        t = SKW_TeOneLine(ws.Cells(i, col).Text)
+        If Len(t) > 0 And Not d.Exists(t) Then d(t) = Addr(ws.Cells(i, col))
+        If d.Count >= MAXCELLS Then Exit For
+    Next
+    Set Under = d
+End Function
+
+' With the customer's blank form open in Excel too: the rows added to it and the rows missing from it, by the first column.
+Public Function SKX_BookAgainstForm() As String
+    Dim wb As Object, msg As String, rows As New Collection, o As Object, ws As Object, fs As Object, mine As Object, theirs As Object, k As Variant
+    Dim h1 As Long, h2 As Long, same As Long, c1 As Long, c2 As Long, a As Object, b As Object, n As Long, nSheets As Long, form As String
+    msg = StartBook("Rows against the form", wb)
+    If Len(msg) > 0 Then SKX_BookAgainstForm = msg: Exit Function
+    Set mine = CreateObject("Scripting.Dictionary"): Set theirs = CreateObject("Scripting.Dictionary")
+    For Each o In wb.Application.Workbooks
+        If o.Name <> wb.Name Then
+            For Each ws In wb.Worksheets
+                Set fs = Nothing
+                On Error Resume Next
+                Set fs = o.Worksheets(ws.Name)
+                On Error GoTo 0
+                If Not fs Is Nothing Then
+                    h1 = HeadRow(ws, mine): h2 = HeadRow(fs, theirs)
+                    same = 0: c1 = 0
+                    For Each k In theirs.Keys
+                        If mine.Exists(k) Then
+                            same = same + 1
+                            If c1 = 0 Then c1 = mine(k): c2 = theirs(k)
+                        End If
+                    Next
+                    ' The form is the emptier of the two.
+                    If same >= 3 And wb.Application.WorksheetFunction.CountA(fs.UsedRange) < wb.Application.WorksheetFunction.CountA(ws.UsedRange) Then
+                        Set a = Under(ws, h1, c1): Set b = Under(fs, h2, c2)
+                        If b.Count >= 2 Then
+                            nSheets = nSheets + 1: form = o.Name
+                            For Each k In a.Keys
+                                If Not b.Exists(k) Then n = n + 1: rows.Add SKW_Row(ws.Name, a(k), "Not on the customer's form", k, o.Name)
+                            Next
+                            For Each k In b.Keys
+                                If Not a.Exists(k) Then n = n + 1: rows.Add SKW_Row(ws.Name, b(k), "On the customer's form, missing here", k, o.Name)
+                            Next
+                        End If
+                    End If
+                End If
+            Next
+        End If
+    Next
+    SKW_Status ""
+    If nSheets = 0 Then
+        SKX_BookAgainstForm = "Not compared: open the customer's blank form in Excel beside this workbook to compare their rows."
+        Exit Function
+    End If
+    SKX_BookAgainstForm = n & " row(s) differ from " & form & "."
+    SKW_ReportFor "Book Rows Against the Form", SKX_BookAgainstForm & " Compared by the first column both sheets have. Changes nothing.", Array("Sheet", "Cell", "Finding", "Row", "Form"), rows, wb.Name
+End Function
+
+' ---------------------------------------------------------------------
 ' Every workbook check in one run and one report (1.7.0).
 ' ---------------------------------------------------------------------
 Public Function SKX_BookCheck() As String
@@ -421,5 +598,6 @@ Public Function SKX_BookCheck() As String
     SKX_BookCheck = SKW_RunSet("Book Check", wb.Name, Array( _
         "SKX_BookFormulaErrors|Formula errors", "SKX_BookBrokenNames|Broken names", "SKX_BookExternalLinks|Links to other files", _
         "SKX_BookHiddenContent|Hidden content", "SKX_BookLeftovers|Leftovers", "SKX_BookBannedPhrases|Banned phrases", _
-        "SKX_BookAcronymCheck|Acronyms", "SKX_BookFontAudit|Fonts", "SKX_BookMergedCells|Merged cells"), True)
+        "SKX_BookAcronymCheck|Acronyms", "SKX_BookFontAudit|Fonts", "SKX_BookMergedCells|Merged cells", _
+        "SKX_BookFormulaSlips|Formula slips", "SKX_BookAgainstForm|Rows against the form"), True)
 End Function

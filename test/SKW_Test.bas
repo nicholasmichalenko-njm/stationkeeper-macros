@@ -2432,6 +2432,12 @@ Public Function TW_AsShipped152() As String
     Set e = SK_NewEntry("SKW_Fields.SafeUpdateAllFields")
     e("title") = "Safe Update All Fields": e("category") = "Fields": e("shown") = "1": e("found") = True
     m("entries").Add e
+    For Each v In Array("SKW_Styles.RemoveUnusedCustomStyles", "SKW_Proof.ProofThisPC", "SKW_Proof.ProofThisDocumentStyles", "SKW_Proof.ProofAWorkbook", "SKW_Proof.ProofSharedWorkbook")
+        Set e = SK_NewEntry(CStr(v))                       ' 1.71.0 (LU-7): rows an earlier release saved
+        e("title") = "Old row": e("category") = IIf(InStr(v, "Proof") > 0, "Work PC proofs", "Styles"): e("shown") = "1": e("found") = True
+        m("entries").Add e
+    Next
+    SK_AddUnique m("cats"), "Work PC proofs"
     SK_AddUnique m("cats"), "Lists"
     SK_AddUnique m("cats"), "Text"
     SK_AddUnique m("cats"), "Our lists"
@@ -2445,6 +2451,7 @@ Public Function TW_AsShipped152() As String
     Next
     For Each e In m("entries")
         If LCase$(e("run")) = "skw_fields.safeupdateallfields" Then s = s & " ## retired row still there"
+        If LCase$(e("run")) = "skw_styles.removeunusedcustomstyles" Or LCase$(e("run")) Like "skw_proof.*" Then s = s & " ## old row still there: " & e("run")
     Next
     pinned = SK_IsPinned("SKW_Numbers.FixNumbers")      ' this person's own pin, put back below
     If pinned Then SK_TogglePin "SKW_Numbers.FixNumbers"
@@ -2456,7 +2463,7 @@ Public Function TW_AsShipped152() As String
     If pinned Then SK_TogglePin "SKW_Numbers.FixNumbers"
     s = s & " ## cats:"
     For Each v In m("cats")
-        If v = "Lists" Or v = "Text" Or v = "Our lists" Or v = "Technical Edit" Then s = s & " [" & v & "]"
+        If v = "Lists" Or v = "Text" Or v = "Our lists" Or v = "Technical Edit" Or v = "Work PC proofs" Then s = s & " [" & v & "]"
     Next
     For i = ThisDocument.CustomXMLParts.Count To 1 Step -1
         If ThisDocument.CustomXMLParts(i).NamespaceURI = SK_NS Then ThisDocument.CustomXMLParts(i).Delete
@@ -2625,102 +2632,6 @@ Bad:
     SKW_TestUser = ""
     On Error Resume Next
     SKW_SetStandardsPath prev
-End Function
-
-' 1.21.0: the work PC proofs. Each gives its message and its report's text. Nothing of the test's is changed by them.
-Public Function TW_ProofPC() As String
-    SKW_Quiet = True
-    On Error GoTo Bad
-    TW_ProofPC = SKW_ProofPC() & " ## " & ReportText()
-    CloseReport
-    Exit Function
-Bad:
-    TW_ProofPC = "ERROR: " & Err.Number & " " & Err.Description
-End Function
-
-Public Function TW_ProofDoc() As String
-    Dim d As Object, st As Object, s As String, stage As String, n As Long
-    SKW_Quiet = True
-    On Error GoTo Bad
-    stage = "setup"
-    Set d = Documents.Add(Template:=ThisDocument.FullName)
-    d.Content.Delete
-    Set st = d.Styles.Add("ZZ Trip Base", wdStyleTypeParagraph)
-    st.Font.Name = "Arial"
-    st.Font.Size = 11
-    st.ParagraphFormat.SpaceAfter = 6
-    Set st = d.Styles.Add("ZZ Trip Follower", wdStyleTypeParagraph)
-    st.BaseStyle = "ZZ Trip Base"
-    st.Font.Bold = True
-    st.ParagraphFormat.LeftIndent = 18
-    st.ParagraphFormat.TabStops.Add Position:=144, Alignment:=wdAlignTabRight, Leader:=wdTabLeaderDots
-    st.ParagraphFormat.Borders(wdBorderBottom).LineStyle = wdLineStyleSingle
-    Set st = d.Styles.Add("ZZ Trip Char", wdStyleTypeCharacter)
-    st.Font.Italic = True
-    st.Font.Color = RGB(0, 51, 102)
-    d.Content.InsertAfter "One" & vbCr & "Two"
-    d.Paragraphs(1).Style = d.Styles("ZZ Trip Base")
-    d.Paragraphs(2).Style = d.Styles("ZZ Trip Follower")
-    n = d.Styles.Count
-    d.UndoClear
-    d.Saved = True
-    stage = "run"
-    s = SKW_ProofDocStyles()
-    s = s & " ## saved=" & d.Saved & " styles=" & (d.Styles.Count = n) & " text=" & Replace(d.Content.Text, vbCr, "/") & " ## " & ReportText()
-    CloseReport
-    d.Close SaveChanges:=0
-    TW_ProofDoc = s
-    Exit Function
-Bad:
-    TW_ProofDoc = s & " ## ERROR at " & stage & ": " & Err.Number & " " & Err.Description
-    On Error Resume Next
-    d.Close SaveChanges:=0
-End Function
-
-Public Function TW_ProofBook(ByVal path As String) As String
-    Dim s As String, stamp As Date, size As Long, stage As String
-    SKW_Quiet = True
-    On Error GoTo Bad
-    stage = "run"
-    stamp = FileDateTime(path)
-    size = FileLen(path)
-    s = SKW_ProofWorkbook(path)
-    s = s & " ## orig=" & (FileDateTime(path) = stamp And FileLen(path) = size) & " copies=" & Len(Dir$(Environ$("TEMP") & "\Stationkeeper proof\*.xlsx")) & " ## " & ReportText()
-    CloseReport
-    stage = "missing"
-    s = s & " ## missing: " & SKW_ProofWorkbook(path & ".nope.xlsx")
-    TW_ProofBook = s
-    Exit Function
-Bad:
-    TW_ProofBook = s & " ## ERROR at " & stage & ": " & Err.Number & " " & Err.Description
-End Function
-
-Public Function TW_ProofShared(ByVal folder As String) As String
-    Dim s As String, stage As String, f As Integer, p As String
-    SKW_Quiet = True
-    On Error GoTo Bad
-    p = folder & "\Stationkeeper proof scratch.xlsx"
-    If Len(Dir$(p)) > 0 Then Kill p
-    stage = "first"
-    s = "first: " & Replace(SKW_ProofShared(folder, ""), vbCr, " / ") & " made=" & (Len(Dir$(p)) > 0)
-    stage = "free"
-    s = s & " ## free: " & SKW_ProofShared(folder, "no") & " ## " & ReportText()
-    CloseReport
-    stage = "held"
-    f = FreeFile
-    Open p For Binary Access Read Write Lock Write As #f
-    s = s & " ## held: " & SKW_ProofShared(folder, "yes")
-    Close #f
-    CloseReport
-    stage = "no folder"
-    s = s & " ## nofolder: " & SKW_ProofShared(folder & "\no such folder", "")
-    Kill p
-    TW_ProofShared = s
-    Exit Function
-Bad:
-    TW_ProofShared = s & " ## ERROR at " & stage & ": " & Err.Number & " " & Err.Description
-    On Error Resume Next
-    Close #f
 End Function
 
 ' ---------------------------------------------------------------------
@@ -6185,4 +6096,208 @@ Private Function Designs166() As String
         "{'role':'body','height':0,'exact':false,'keep':true,'repeat':false,'cells':[{" & cell & "1,'style':'Table Text','fill':''},{" & Replace(cell, "'align':0", "'align':1") & "1,'style':'Table Text','fill':''}]}]}],"
     s = s & "'captions':[{'label':'Table','count':'Table','part':'body','chapter_level':1,'chapter_field':'STYLEREF 1 ~~s','number_field':'SEQ Table ~~* ARABIC ~~s 1','separator':'-','after':'.~t','style':'Caption','position':'above'}],'page_numbers':[]}"
     Designs166 = Replace(Replace(s, "'", Chr$(34)), "~", "\")
+End Function
+
+' ---------------------------------------------------------------------
+' 1.71.0: the second batch of faults the pressure test found (E28 to E30)
+' ---------------------------------------------------------------------
+Public Function TW_Faults171(ByVal part As String) As String
+    Dim d As Object, s As String, t As Object, lt As Object, r As Object, rd As Object, v As Variant
+    SKW_Quiet = True
+    SKW_ForgetEffort
+    On Error GoTo Bad
+    Set d = Documents.Add(Template:=ThisDocument.FullName)
+    d.TrackRevisions = False
+    d.Content.Delete
+    d.Activate
+    Select Case part
+    Case "words"
+        For Each v In Array("Table 1 - Kestrel parts|Normal", "Figure 3: New bracket|Normal", "Table 2-1" & vbTab & "Kestrel crews|Normal", "Table 4 Crew hours|Caption", _
+                            "Table 1 lists the parts.|Normal", "Table 1 - Kestrel parts" & vbTab & "7|TOC 1", "Tables 1 - 4 list them.|Normal")
+            s = s & "[" & SKW_TypedCaption(Split(v, "|")(0), Split(v, "|")(1)) & "]"
+        Next
+        s = s & " ## heads="
+        For Each v In Array("4.1.1 Test", "2. Crews", "3" & vbTab & "Hours", "2026 plan", "3 crews at work", "Overview")
+            s = s & "[" & SKW_TypedHeadingNumber(CStr(v)) & "]"
+        Next
+        s = s & " ## marks=[" & SKW_TypedMarker("o" & vbTab & "second level") & "][" & SKW_TypedMarker("o second level") & "][" & SKW_TypedMarker("o Second level") & "]"
+        s = s & " ## files=" & SKP_IsFileName("DM1-T-007_v3.png") & SKP_IsFileName("Kestrel on the pad") & SKP_IsFileName("The crew reads plan.pdf.")
+    Case "captions"
+        AddPara d, "Table 1 - Kestrel parts"
+        Set t = d.Tables.Add(AtEnd(d), 2, 2)
+        t.Cell(1, 1).Range.Text = "Part": t.Cell(2, 1).Range.Text = "Bracket"
+        d.Content.InsertParagraphAfter
+        AddPara d, "Table 1 lists the parts."
+        s = SKW_CaptionAudit() & " ## " & ReportText()
+        CloseReport
+    Case "lists"
+        AddPara d, "4.1.1 Kestrel test", "Heading 2"
+        AddPara d, "o" & vbTab & "second level"
+        s = SKW_TypedListsFinder() & " ## " & ReportText()
+        CloseReport
+    Case "total"
+        Set t = d.Tables.Add(AtEnd(d), 4, 3)
+        FillRow3 t, 1, "Item", "Hours", "Cost"
+        FillRow3 t, 2, "Engineer", "120", "$1,200"
+        FillRow3 t, 3, "Technician", "80", "$900"
+        FillRow3 t, 4, "Total", "200", "$2,100"
+        t.Cell(4, 1).Range.Text = vbCr & "Total" & vbCr
+        t.Range.ParagraphFormat.Alignment = 2
+        t.Cell(3, 2).Range.ParagraphFormat.Alignment = 0
+        s = SKW_TableRolesCheck() & " ## " & ReportText()
+        CloseReport
+    Case "refs"
+        Set lt = d.ListTemplates.Add(True)
+        lt.ListLevels(1).NumberFormat = "%1"
+        lt.ListLevels(1).NumberStyle = 0
+        lt.ListLevels(1).LinkedStyle = d.Styles(-2).NameLocal
+        AddPara d, "Overview", "Heading 1"
+        AddPara d, "See section 1.4 for the crews."
+        AddPara d, "The offeror shall meet section 1.4 as written."
+        AddPara d, "See section 7.4 for the crews."
+        AddPara d, "See section 1.4 of the Statement of Work."
+        s = "read=[" & SKW_RlRead() & "] ## rows=" & Replace(Replace(SKW_RlRows(False), vbTab, "|"), vbCr, " / ")
+    Case "tracked"
+        AddPara d, "The crew met  at noon."
+        AddPara d, "The plan holds  for nine days."
+        AddPara d, "One space here."
+        d.TrackRevisions = True
+        Set r = FindText(d, "plan")
+        r.InsertBefore "first "
+        Set r = FindText(d, "One")
+        r.Delete
+        d.TrackRevisions = False
+        s = "revisions=" & d.Revisions.Count & " ## " & SKW_TypographySweep() & " ## " & ReportText()
+        CloseReport
+    End Select
+    d.Close SaveChanges:=0
+    TW_Faults171 = part & ": " & s
+    Exit Function
+Bad:
+    TW_Faults171 = part & ": " & s & " ## ERROR " & Err.Number & " " & Err.Description
+    On Error Resume Next
+    CloseReport
+    d.Close SaveChanges:=0
+End Function
+
+Private Sub FillRow3(ByVal t As Object, ByVal r As Long, ByVal a As String, ByVal b As String, ByVal c As String)
+    t.Cell(r, 1).Range.Text = a: t.Cell(r, 2).Range.Text = b: t.Cell(r, 3).Range.Text = c
+End Sub
+
+' A deck of three slides: two text boxes over each other, a picture whose alt text is its file's name; the limit is two slides.
+Public Function TW_Deck171(ByVal path As String) As String
+    Dim p As Object, s As Object, tb As Object, out As String, was As Object, c As Collection, e As Object, i As Long
+    SKW_Quiet = True
+    Set was = SKP_TestDeck
+    On Error GoTo Bad
+    Set mPP = CreateObject("PowerPoint.Application")
+    mPPMine = (mPP.Presentations.Count = 0)
+    Set p = mPP.Presentations.Add(0)
+    For i = 1 To 3
+        p.Slides.Add i, 12
+    Next
+    Set s = p.Slides(1)
+    For i = 0 To 1
+        Set tb = s.Shapes.AddTextbox(1, 72 + 144 * i, 200 + 36 * i, 400, 100)
+        tb.TextFrame.AutoSize = 0
+        tb.Height = 100
+        tb.TextFrame.TextRange.Text = "Kestrel words " & (i + 1)
+        tb.Name = "Words " & (i + 1)
+    Next
+    Set tb = s.Shapes.AddTextbox(1, 72, 400, 200, 40)
+    tb.TextFrame.TextRange.Text = "On its own"
+    Set tb = s.Shapes.AddPicture(TinyBmp(), 0, -1, 600, 20, 40, 40)
+    tb.AlternativeText = "DM1-T-007_v3.png"
+    p.SaveAs path
+    Set SKP_TestDeck = p
+    out = "over=" & SKP_DeckOverlapCheck("-") & " ## " & ReportText()
+    CloseReport
+    out = out & " ## alt=" & SKP_DeckAltTextAudit() & " ## " & ReportText()
+    CloseReport
+    out = out & " ## none=" & SKP_DeckSlideLimit() & " report=" & (Not SKW_LastReport Is Nothing)
+    Set c = SKW_Rows("Page limits")
+    Set e = CreateObject("Scripting.Dictionary")
+    e("heading") = "Volume IV Oral Presentation": e("max pages") = "2"
+    c.Add e
+    out = out & " ## limit=" & SKP_DeckSlideLimit() & " ## " & ReportText()
+    CloseReport
+    c.Remove c.Count
+    p.Close
+    Set SKP_TestDeck = was
+    If mPPMine Then mPP.Quit
+    TW_Deck171 = out
+    Exit Function
+Bad:
+    TW_Deck171 = out & " ## ERROR " & Err.Number & " " & Err.Description
+    On Error Resume Next
+    CloseReport
+    p.Close
+    Set SKP_TestDeck = was
+    If mPPMine Then mPP.Quit
+End Function
+
+' A cost workbook with the slips no cell shows, and the customer's blank form beside it. Run while TW_MakeBook's Excel is open.
+Public Function TW_Book171() As String
+    Dim wb As Object, fm As Object, ws As Object, was As Object, out As String, i As Long
+    SKW_Quiet = True
+    Set was = SKX_TestBook
+    On Error GoTo Bad
+    out = "alone=" & SKX_BookAgainstForm()
+    CloseReport
+    Set wb = mXL.Workbooks.Add
+    Set ws = wb.Worksheets(1)
+    ws.Name = "Schedule B"
+    ws.Range("A1").Value = "CLIN": ws.Range("B1").Value = "Description": ws.Range("C1").Value = "Hours": ws.Range("D1").Value = "Rate": ws.Range("E1").Value = "Amount"
+    For i = 2 To 7
+        ws.Cells(i, 1).Value = "000" & (i - 1) & "A": ws.Cells(i, 2).Value = "Kestrel item " & (i - 1): ws.Cells(i, 3).Value = 10 * i: ws.Cells(i, 4).Value = 5
+        ws.Cells(i, 5).Formula = "=C" & i & "*D" & i
+    Next
+    ws.Range("E7").Value = 999
+    ws.Range("E8").Formula = "=SUM(E2:E7)"
+    ws.Range("E9").Formula = "=E8+Z99+LOG10(100)"
+    ws.Range("E10").Formula = "=IF(D8="""",0,1)"
+    Set fm = mXL.Workbooks.Add
+    fm.Worksheets(1).Name = "Schedule B"
+    For i = 1 To 5
+        fm.Worksheets(1).Cells(1, i).Value = ws.Cells(1, i).Value
+    Next
+    For i = 2 To 8
+        If i <> 5 Then fm.Worksheets(1).Cells(i, 1).Value = "000" & (i - 1) & "A"
+    Next
+    Set SKX_TestBook = wb
+    out = out & " ## slips=" & SKX_BookFormulaSlips() & " ## " & ReportText()
+    CloseReport
+    out = out & " ## form=" & SKX_BookAgainstForm() & " ## " & ReportText()
+    CloseReport
+    fm.Close False
+    wb.Close False
+    Set SKX_TestBook = was
+    TW_Book171 = out
+    Exit Function
+Bad:
+    TW_Book171 = out & " ## ERROR " & Err.Number & " " & Err.Description
+    On Error Resume Next
+    CloseReport
+    fm.Close False
+    wb.Close False
+    Set SKX_TestBook = was
+End Function
+
+' 1.71.0 (E30): Banned Phrases Review says "starter list" only when no workbook gives a phrase.
+Public Function TW_Starter171(ByVal arg As String) As String
+    Dim prev As String, d As Object, s As String, v As Variant
+    SKW_Quiet = True
+    prev = SKW_StandardsPath()
+    Set d = Documents.Add(Template:=ThisDocument.FullName)
+    d.Content.Text = "Nothing to find."
+    For Each v In Split(arg, "|")
+        SKW_SetStandardsPath CStr(v)
+        d.Activate
+        d.Range(0, 0).Select
+        s = s & " ## " & IIf(Len(v) > 0, "book", "none") & "=" & InStr(SKW_BannedPhrasesReview() & ReportText(), "starter list")
+        CloseReport
+    Next
+    SKW_SetStandardsPath prev
+    d.Close SaveChanges:=0
+    TW_Starter171 = s
 End Function

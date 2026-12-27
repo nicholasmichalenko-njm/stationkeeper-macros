@@ -20,6 +20,7 @@ End Sub
 Public Function SKW_TypographySweep() As String
     Dim d As Object, msg As String, rows As New Collection, rules As Variant, ru As Variant, r As Object, n As Long, x As Object
     Dim summary As String, story As Object, it As Object, per As Object, more As Object, nm As String, fnd As String, k As Variant
+    Dim had As Object, tracked As Boolean, missed As Long
     Set per = CreateObject("Scripting.Dictionary")
     Set more = CreateObject("Scripting.Dictionary")
     Set SKW_LastReport = Nothing
@@ -28,7 +29,7 @@ Public Function SKW_TypographySweep() As String
     Set d = ActiveDocument
     ' find text, wildcards, name, finding, True when the scan above reads it in the body and notes (so: text boxes only)
     rules = Array( _
-        Array("[! ]  [! ]", True, "Double space", "Two or more spaces between words", True), _
+        Array("[! ][ ]{2,}[! ]", True, "Double space", "Two or more spaces between words", True), _
         Array("""", False, "Straight quote", "Straight double quote (use curly quotes)", True), _
         Array(" [,.;:\?\!\)]", True, "Space before punctuation", "A space before punctuation", False), _
         Array("--", False, "Double hyphen", "Two hyphens (use an en or em dash)", False), _
@@ -37,7 +38,14 @@ Public Function SKW_TypographySweep() As String
         Array("[ ]{1,}^13", True, "Space at paragraph end", "Space before the paragraph mark", False))
     ' 1.59.0: double spaces and quotation marks from the Technical Edit window's own scan, so the two agree. A space before
     ' punctuation stays the sweep's own: it also lists one with no space after ("here ,and"), which the window leaves alone
+    ' 1.71.0 (E29): in a document with tracked changes Word can put a place elsewhere than the scan counts it, and the scan then
+    ' leaves it out; Word's own Find looks for double spaces there too, and what was left out is said.
+    Set had = CreateObject("Scripting.Dictionary")
+    On Error Resume Next
+    tracked = d.Revisions.Count > 0
+    On Error GoTo 0
     For Each it In SKW_TtScan(d, "spaces|quotes")
+        had(it("rule") & "|" & it("st") & "|" & it("at")) = True
         Set r = StoryOf(d, it("st"))
         r.SetRange it("at"), it("at") + Len(it("raw"))
         Select Case it("rule")
@@ -54,17 +62,22 @@ Public Function SKW_TypographySweep() As String
             rows.Add SKW_Row(nm, fnd, SKW_StoryName(it("st")), SKW_Page(r), Replace(x.Text, " ", ChrW(183)))
         End If
     Next
+    missed = SKW_TeMissed()
     For Each story In SKW_Stories(d)
         If story.StoryType = wdMainTextStory Or story.StoryType = wdFootnotesStory Or story.StoryType = wdEndnotesStory Or story.StoryType = wdTextFrameStory Then
             For Each ru In rules
-                If ru(4) And story.StoryType <> wdTextFrameStory Then GoTo NextRule
+                If ru(4) And story.StoryType <> wdTextFrameStory And Not (tracked And ru(2) = "Double space") Then GoTo NextRule
                 n = 0
                 For Each r In SKW_TextRanges(story, CStr(ru(0)), False, False, CBool(ru(1)), 500)
+                    If ru(2) = "Double space" Then
+                        If had.Exists("spaces|" & story.StoryType & "|" & (r.Start + 1)) Then GoTo NextPlace
+                    End If
                     n = n + 1
                     Set x = r.Duplicate
                     x.MoveStart wdCharacter, -25
                     x.MoveEnd wdCharacter, 25
                     rows.Add SKW_Row(ru(2), ru(3), SKW_StoryName(story.StoryType), SKW_Page(r), Replace(x.Text, " ", ChrW(183)))
+NextPlace:
                 Next
                 If n > 0 Then per(ru(2)) = per(ru(2)) + n
                 If n >= 500 Then more(ru(2)) = "+"             ' the search stops at 500 in one part of the document
@@ -77,7 +90,8 @@ NextRule:
         summary = summary & k & " " & per(k) & more(k) & ", "
     Next
     If Len(summary) = 0 Then summary = "Nothing found." Else summary = Left$(summary, Len(summary) - 2) & "."
-    SKW_Report "Typography Sweep", summary & " In the Text column a middle dot stands for each space. Changes nothing.", _
+    If missed > 0 And tracked Then fnd = " " & missed & " more run through a tracked change or a field and are not listed; accept or reject the changes and run it again." Else fnd = ""
+    SKW_Report "Typography Sweep", summary & fnd & " In the Text column a middle dot stands for each space. Changes nothing.", _
         Array("Rule", "Finding", "Where", "Page", "Text"), rows
     SKW_TypographySweep = summary
 End Function
