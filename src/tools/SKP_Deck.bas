@@ -324,7 +324,7 @@ Public Function SKP_DeckFontAudit() As String
     Set allowed = SKP_AllowedFonts()
     Set rows = SKP_FontRows(p, allowed, nBad)
     SKW_Status ""
-    SKW_ReportFor "Deck Font Audit", rows.Count & " font(s) found, " & nBad & " not on the Global list" & IIf(allowed.Count = 0, " (no Fonts list, so none are flagged)", "") & _
+    SKW_ReportFor "Deck Font Audit", rows.Count & " font(s) found, " & nBad & " not on the Global list" & IIf(allowed.Count = 0, " (no Fonts allowed list, so none are flagged)", "") & _
         ". Reads slides, speaker notes, layouts and masters, tables, groups and SmartArt, bullet fonts, and the East Asian and complex-script font slots " & _
         "(listed only when not allowed). Theme fonts show by their real names. Deck Font Fix sets the ones not allowed back to the theme font. Changes nothing.", _
         Array("Rule", "Font", "Text runs", "First place", "Text", "Slot"), rows, DeckName(p)

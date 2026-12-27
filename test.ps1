@@ -459,8 +459,11 @@ try {
     # 11. 0.6.0: batch 3 on a saved defect document (clean copy and PDF need a file).
     [string]$d6 = Join-Path $work 'Defects 0.6.docx'
     [string]$c6 = Join-Path $work 'Defects 0.6 - clean.docx'
+    [string]$c62 = Join-Path $work 'Defects 0.6 - clean (2).docx'
+    [string]$heron = Join-Path $work 'Heron fonts.xlsx'
+    Copy-Item (Join-Path $Root 'test\fixtures\Heron Standards (new names).xlsx') $heron -Force
     [string]$p6 = Join-Path $work 'Defects 0.6.pdf'
-    Remove-Item $d6, $c6, $p6 -Force -ErrorAction SilentlyContinue
+    Remove-Item $d6, $c6, $c62, $p6 -Force -ErrorAction SilentlyContinue
     Invoke-WordJob -Root $Root -Job {
         param($word)
         $doc = NewFrom $word $sample
@@ -482,6 +485,8 @@ try {
         Check 'team dictionaries: says the list is empty' ($r -match 'lists no dictionaries') $r
         $r = RunW $word 'SKW_Test.TW_Report' 'SKW_FontNotAllowed'
         Check 'fonts: Arial and Courier New not allowed' (($r -match 'Not allowed \| Arial') -and ($r -match 'Not allowed \| Courier New')) ($r.Substring(0, [Math]::Min(300, $r.Length)))
+        $r = RunW $word 'SKW_Test.TW_FontsWith' "$heron|SKW_FontNotAllowed"
+        Check '1.70.0 (E22): fonts in Word, with the app''s own workbook: the Fonts allowed tab is read' (($r -match '(?<!Not )[Aa]llowed \| Arial') -and ($r -match 'Not allowed \| Courier New') -and ($r -notmatch 'no Fonts allowed list')) ($r.Substring(0, [Math]::Min(400, $r.Length)))
         $r = RunW $word 'SKW_Test.TW_Entry' 'NonAllowedStyleReport'
         Check '1.7.0: Styles and Fonts Check is one report with both parts' (($r -match '## Styles and Fonts Check / ') -and ($r -match '2 check\(s\) run') -and ($r -match '\| Styles \|') -and ($r -match '\| Fonts \|') -and ($r -match 'Not allowed \| Arial')) ($r.Substring(0, [Math]::Min(500, $r.Length)))
         $r = RunW $word 'SKW_Test.TW_Entry' 'KeepWithNextAudit'
@@ -501,6 +506,9 @@ try {
         $r = RunW $word 'SKW_Test.TW_Clean' $c6
         Check 'metadata clean copy: author and company gone, the open document untouched' ((Test-Path $c6) -and ($r -match 'props=\[\|\]') -and ($r -match 'active=Defects 0\.6\.docx') -and ($r -match 'comment')) $r
         Check '1.69.0 (HT-1): the clean copy has none of Stationkeeper''s hidden tags, in the text or the header, and keeps Word''s own; the open document keeps them all' (($r -match '## copy: tags=0 sk=0 ref=True') -and ($r -match '## open: tags=3 sk=3 ref=True') -and ($r -notmatch 'could not be taken out')) $r
+        $r = RunW $word 'SKW_Test.TW_CleanTwice' $c6
+        Check '1.70.0 (E23): a second clean copy is "(2)", and the first, worked in since, is left as it was' (($r -match 'Saved a clean copy: [^/]*Defects 0\.6 - clean \(2\)\.docx') -and ($r -match 'The earlier copy, Defects 0\.6 - clean\.docx, is left as it was') -and ($r -match '## first: worked=True second: unsaved=\w+ worked=False')) $r
+        Check '1.70.0 (E23): words not saved yet are in the copy and it says so; the open document is put back' (($r -match 'not saved yet\. The copy has them too') -and ($r -match 'second: unsaved=True') -and ($r -match '## open: words=False') -and ($r -notmatch 'last saved version')) $r
         $r = RunW $word 'SKW_Test.TW_Leftovers'
         Check '1.69.0 (HT-1): Pre-Delivery Leftovers lists them, a row for each kind' (($r -match 'Stationkeeper tags 3') -and ($r -match '2 hidden tags that say which Quick Part') -and ($r -match '1 hidden tag that says that a table') -and ($r -match 'File property SK Template')) ($r.Substring(0, [Math]::Min(400, $r.Length)))
         $r = RunW $word 'SKW_Test.TW_Pdf' $p6
@@ -1134,6 +1142,8 @@ try {
             Check 'deck acronyms: RFP spelled out on slide 1 and on the team list' (($r -match 'text only') -and ($r -match '\| RFP \| 2 \| 1 \| slide 1 \| Yes \| Request for Proposal \|')) ($r.Substring(0, [Math]::Min(500, $r.Length)))
             $r = RunW $word 'SKW_Test.TW_Deck' 'SKP_DeckFontAudit'
             Check 'deck fonts: Arial not allowed' ($r -match 'Not allowed \| Arial') ($r.Substring(0, [Math]::Min(300, $r.Length)))
+            $r = RunW $word 'SKW_Test.TW_FontsWith' "$heron|SKP_DeckFontAudit"
+            Check '1.70.0 (E22): fonts in a deck, with the app''s own workbook: the Fonts allowed tab is read' (($r -match '(?<!Not )[Aa]llowed \| Arial') -and ($r -match 'Not allowed \| (?!Arial|Georgia)\w') -and ($r -notmatch 'no Fonts allowed list')) ($r.Substring(0, [Math]::Min(400, $r.Length)))
             $r = RunW $word 'SKW_Test.TW_Deck' 'SKP_DeckSmallText'
             Check 'deck small text: the 8 pt footnote' (($r -like '1 piece(s) of text under 10 pt*') -and ($r -match 'Tiny Arial footnote')) ($r.Substring(0, [Math]::Min(300, $r.Length)))
             $r = RunW $word 'SKW_Test.TW_Deck' 'SKP_DeckAltTextAudit'
@@ -1179,6 +1189,8 @@ try {
             Check 'book acronyms: RFP spelled out and on the team list' (($r -match 'text only') -and ($r -match '\| RFP \| 1 \| Pricing!A2 \| Yes \| Yes \| Request for Proposal \|')) ($r.Substring(0, [Math]::Min(400, $r.Length)))
             $r = RunW $word 'SKW_Test.TW_Book' 'SKX_BookFontAudit'
             Check 'book fonts: Arial not allowed' ($r -match 'Not allowed \| Arial') ($r.Substring(0, [Math]::Min(300, $r.Length)))
+            $r = RunW $word 'SKW_Test.TW_FontsWith' "$heron|SKX_BookFontAudit"
+            Check '1.70.0 (E22): fonts in a workbook, with the app''s own workbook: the Fonts allowed tab is read' (($r -match '(?<!Not )[Aa]llowed \| Arial') -and ($r -match 'Not allowed \| (?!Arial|Georgia)\w') -and ($r -notmatch 'no Fonts allowed list')) ($r.Substring(0, [Math]::Min(400, $r.Length)))
             $r = RunW $word 'SKW_Test.TW_Book' 'SKX_BookMergedCells'
             Check 'book merged cells: A10:B10' (($r -like '1 merged area*') -and ($r -match 'A10:B10')) ($r.Substring(0, [Math]::Min(300, $r.Length)))
             $r = RunW $word 'SKW_Test.TW_Book' 'SKX_BookCheck'

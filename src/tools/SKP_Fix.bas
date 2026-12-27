@@ -388,20 +388,9 @@ End Function
 ' ---------------------------------------------------------------------
 ' Fonts: every text range in slides, notes, layouts and masters.
 ' ---------------------------------------------------------------------
+' The one list every font check reads (1.70.0, E22): the workbook's Fonts allowed tab, and the tools' older Fonts tab.
 Public Function SKP_AllowedFonts() As Collection
-    Dim allowed As New Collection, r As Object
-    For Each r In SKW_Rows("Fonts")
-        If r.Exists("font") Then
-            If Len(r("font")) > 0 Then
-                If Not r.Exists("allowed") Then
-                    allowed.Add r("font")
-                ElseIf SKW_IsYes(r("allowed")) Or Len(r("allowed")) = 0 Then
-                    allowed.Add r("font")
-                End If
-            End If
-        End If
-    Next
-    Set SKP_AllowedFonts = allowed
+    Set SKP_AllowedFonts = SKW_ValAllowed()
 End Function
 
 ' Every text-bearing place: each item is Array(where, text range, is a title).
@@ -514,7 +503,7 @@ Public Function SKP_DeckFontFix(ByVal target As String) As String
     Set p = SKP_Deck.SKP_Deck()
     If p Is Nothing Then SKP_DeckFontFix = SKP_Why(): Exit Function
     Set allowed = SKP_AllowedFonts()
-    If allowed.Count = 0 Then SKP_DeckFontFix = "No Fonts list in the Global Standards, so there is nothing to fix against. Run Deck Font Audit to see the fonts.": Exit Function
+    If allowed.Count = 0 Then SKP_DeckFontFix = "No Fonts allowed list in the standards workbook, so there is nothing to fix against. Run Deck Font Audit to see the fonts.": Exit Function
     msg = FixCopy(p, "fixed", target, c)
     If Len(msg) > 0 Then SKP_DeckFontFix = msg: Exit Function
     On Error GoTo Fail

@@ -501,6 +501,46 @@ Public Function TW_Clean(ByVal target As String) As String
     TW_Clean = s & " ## props=[" & a & "] active=" & ActiveDocument.Name & " ## open: tags=" & SKW_TagRows(ActiveDocument).Count & " " & Hidden169(ActiveDocument)
 End Function
 
+' 1.70.0 (E23): a second clean copy with words not saved yet in the document. The first copy, worked in since, stays.
+Public Function TW_CleanTwice(ByVal target As String) As String
+    Dim s As String, c As Object, d As Object, nextOne As String, was As Boolean
+    SKW_Quiet = True
+    Set d = ActiveDocument
+    was = d.Saved
+    Set c = Documents.Open(FileName:=target, AddToRecentFiles:=False, Visible:=False)
+    c.Content.InsertAfter "Kestrel work in the first copy."
+    c.Close -1
+    d.Activate
+    d.Content.InsertAfter "Kestrel words not saved."
+    s = Replace(SKW_MetadataCleanCopy(target), vbCr, " / ")
+    d.Undo 1
+    d.Saved = was
+    nextOne = Left$(target, Len(target) - 5) & " (2).docx"
+    Set c = Documents.Open(FileName:=target, ReadOnly:=True, AddToRecentFiles:=False, Visible:=False)
+    s = s & " ## first: worked=" & (InStr(c.Content.Text, "Kestrel work in the first copy.") > 0)
+    c.Close 0
+    Set c = Documents.Open(FileName:=nextOne, ReadOnly:=True, AddToRecentFiles:=False, Visible:=False)
+    s = s & " second: unsaved=" & (InStr(c.Content.Text, "Kestrel words not saved.") > 0) & " worked=" & (InStr(c.Content.Text, "Kestrel work in the first copy.") > 0)
+    c.Close 0
+    d.Activate
+    TW_CleanTwice = s & " ## open: words=" & (InStr(d.Content.Text, "Kestrel words not saved.") > 0)
+End Function
+
+' 1.70.0 (E22): a font report with the app's own workbook (its tab is Fonts allowed). arg: "<workbook>|<report>"
+Public Function TW_FontsWith(ByVal arg As String) As String
+    Dim prev As String, prevE As String, p As Variant
+    p = Split(arg, "|")
+    prev = SKW_StandardsPath(): prevE = SKW_EffortStdPath()
+    On Error GoTo Bad
+    SKW_SetEffortStdPath ""
+    SKW_SetStandardsPath CStr(p(0))
+    TW_FontsWith = TW_Report(CStr(p(1)))
+Bad:
+    If Err.Number <> 0 Then TW_FontsWith = "ERROR " & Err.Description
+    SKW_SetStandardsPath prev
+    SKW_SetEffortStdPath prevE
+End Function
+
 ' The hidden bookmarks of ours, counted, and whether Word's own is there.
 Private Function Hidden169(ByVal d As Object) As String
     Dim st As Object, b As Object, n As Long, own As Boolean, was As Boolean

@@ -538,7 +538,7 @@ Public Function SKW_ToolList() As String
         "Report of every picture, chart and shape: inline or floating, size, too wide, scaled up, no alt text, linked file missing. Changes nothing.", _
         "graphics, pictures, images, alt text, accessibility, figures", "Figures", "Whole document", "No, it only reports")
     s = s & "," & T("SKW_Output.MetadataCleanCopy", "Metadata Clean Copy", "Before delivery", _
-        "Saves a copy beside the document without author, company, template path, document variables, Stationkeeper's hidden tags and other personal details. The open document is not changed.", _
+        "Saves a copy beside the document without author, company, template path, document variables, Stationkeeper's hidden tags and other personal details. An earlier copy is kept: the new one gets a number. The open document is not changed.", _
         "metadata, clean, properties, author, personal information, delivery", "Whole document", "Whole document", "No, it saves a clean copy")
     s = s & "," & T("SKW_Output.PDFWithBookmarks", "PDF with Bookmarks", "Before delivery", _
         "Saves a PDF beside the document with bookmarks from the headings and tags for screen readers, without the file's personal details.", _

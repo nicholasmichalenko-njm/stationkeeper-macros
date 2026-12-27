@@ -287,21 +287,11 @@ Public Function SKX_Tokens(ByVal t As String) As Collection
 End Function
 
 Public Function SKX_BookFontAudit() As String
-    Dim wb As Object, msg As String, rows As New Collection, ws As Object, cel As Object, r As Object, fonts As Object, allowed As New Collection
+    Dim wb As Object, msg As String, rows As New Collection, ws As Object, cel As Object, r As Object, fonts As Object, allowed As Collection
     Dim nm As String, k As Variant, e As Variant, nBad As Long, n As Long, t As Variant
     msg = StartBook("Workbook fonts", wb)
     If Len(msg) > 0 Then SKX_BookFontAudit = msg: Exit Function
-    For Each r In SKW_Rows("Fonts")
-        If r.Exists("font") Then
-            If Len(r("font")) > 0 Then
-                If Not r.Exists("allowed") Then
-                    allowed.Add r("font")
-                ElseIf SKW_IsYes(r("allowed")) Or Len(r("allowed")) = 0 Then
-                    allowed.Add r("font")
-                End If
-            End If
-        End If
-    Next
+    Set allowed = SKW_ValAllowed()             ' 1.70.0 (E22)
     Set fonts = CreateObject("Scripting.Dictionary")
     For Each ws In wb.Worksheets
         For Each t In Array(2, -4123)   ' constants, formulas
@@ -335,7 +325,7 @@ Public Function SKX_BookFontAudit() As String
         End If
     Next
     SKW_Status ""
-    SKW_ReportFor "Book Font Audit", fonts.Count & " font(s) in filled cells, " & nBad & " not on the Global list" & IIf(allowed.Count = 0, " (no Fonts list, so none are flagged)", "") & _
+    SKW_ReportFor "Book Font Audit", fonts.Count & " font(s) in filled cells, " & nBad & " not on the Global list" & IIf(allowed.Count = 0, " (no Fonts allowed list, so none are flagged)", "") & _
         IIf(n > MAXCELLS, ". The first " & MAXCELLS & " cells were checked", "") & ". Changes nothing.", Array("Rule", "Font", "Cells", "First cell"), rows, wb.Name
     SKX_BookFontAudit = fonts.Count & " font(s) used, " & nBad & " not allowed."
 End Function

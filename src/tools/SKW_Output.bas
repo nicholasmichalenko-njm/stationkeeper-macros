@@ -7,7 +7,7 @@ Attribute VB_Name = "SKW_Output"
 ' =====================================================================
 Option Explicit
 
-' Saves a copy beside the document ("<name> - clean.docx") with the author, company, last-saved-by, template path, document variables, Stationkeeper's hidden tags and other personal details taken out. The open document is not changed. Comments and tracked changes stay: run Pre-Delivery Leftovers first.
+' Saves a copy beside the document ("<name> - clean.docx") with the author, company, last-saved-by, template path, document variables, Stationkeeper's hidden tags and other personal details taken out. An earlier copy is never replaced: the new one is "- clean (2)", and so on. The open document is not changed. Comments and tracked changes stay: run Pre-Delivery Leftovers first.
 Public Sub MetadataCleanCopy()
     SKW_Say SKW_MetadataCleanCopy("")
 End Sub
@@ -40,17 +40,42 @@ Public Function SKW_DefaultOut(ByVal suffix As String) As String
     SKW_DefaultOut = d.Path & "\" & base & suffix
 End Function
 
+' The path, or the first free one beside it: "Volume I - clean.docx", then "Volume I - clean (2).docx" (1.70.0).
+Public Function SKW_FreePath(ByVal target As String) As String
+    Dim fso As Object, stem As String, ext As String, n As Long, p As String
+    Set fso = CreateObject("Scripting.FileSystemObject")
+    p = target
+    ext = "." & fso.GetExtensionName(target)
+    stem = Left$(target, Len(target) - Len(ext))
+    n = 1
+    Do While fso.FileExists(p)
+        n = n + 1
+        p = stem & " (" & n & ")" & ext
+    Loop
+    SKW_FreePath = p
+End Function
+
 Public Function SKW_MetadataCleanCopy(ByVal target As String) As String
-    Dim d As Object, c As Object, tmp As String, v As Variant, n As Long, warn As String, i As Long
+    Dim d As Object, c As Object, v As Variant, n As Long, warn As String, note As String, first As String, i As Long
     If Documents.Count = 0 Then SKW_MetadataCleanCopy = "Open a document first.": Exit Function
     Set d = ActiveDocument
     If Len(target) = 0 Then target = SKW_DefaultOut(" - clean.docx")
     If Len(target) = 0 Then SKW_MetadataCleanCopy = "Save the document first, so the copy has a folder to go in.": Exit Function
     On Error GoTo Fail
+    first = target                             ' 1.70.0 (E23): someone may have worked in the earlier copy
+    target = SKW_FreePath(first)
+    If target <> first Then note = "The earlier copy, " & Mid$(first, InStrRev(first, "\") + 1) & ", is left as it was." & vbCr
     SKW_Status "Making a clean copy..."
-    ' A new document from the saved file, so the open one is never touched.
-    If Not d.Saved Then warn = "The document had unsaved changes; the copy is made from the last saved version." & vbCr
+    ' A new document from this one, so the open one is never touched. Word takes an open document as it is on the screen,
+    ' the words not saved yet too; what is said is what the copy holds (1.70.0, E23).
     Set c = Documents.Add(Template:=d.FullName, Visible:=False)
+    If Not d.Saved Then
+        If c.Content.End = d.Content.End Or c.Content.Text = d.Content.Text Then
+            note = note & "The document has changes that are not saved yet. The copy has them too." & vbCr
+        Else
+            note = note & "The document has changes that are not saved yet, and the copy may not have them. Save the document and make the copy again." & vbCr
+        End If
+    End If
     For Each v In Array(4, 8, 9, 14, 15, 16)   ' personal info, properties, template, server properties, policy, content type
         On Error Resume Next
         c.RemoveDocumentInformation v
@@ -73,7 +98,7 @@ Public Function SKW_MetadataCleanCopy(ByVal target As String) As String
     d.Activate
     SKW_Status ""
     SKW_MetadataCleanCopy = "Saved a clean copy: " & target & vbCr & _
-        "Taken out: author, last saved by, company, manager and other properties, the template path, document variables, Stationkeeper's hidden tags and personal details." & vbCr & _
+        "Taken out: author, last saved by, company, manager and other properties, the template path, document variables, Stationkeeper's hidden tags and personal details." & vbCr & note & _
         IIf(Len(warn) > 0, vbCr & warn & "Run Pre-Delivery Leftovers to see them.", "No comments or tracked changes were in it.")
     Exit Function
 Fail:
