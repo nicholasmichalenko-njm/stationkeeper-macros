@@ -6185,9 +6185,13 @@ Private Sub FillRow3(ByVal t As Object, ByVal r As Long, ByVal a As String, ByVa
 End Sub
 
 ' A deck of three slides: two text boxes over each other, a picture whose alt text is its file's name; the limit is two slides.
-Public Function TW_Deck171(ByVal path As String) As String
-    Dim p As Object, s As Object, tb As Object, out As String, was As Object, c As Collection, e As Object, i As Long
+' arg: where the deck is saved | the standards workbook (a limit is put on it in memory only).
+Public Function TW_Deck171(ByVal arg As String) As String
+    Dim p As Object, s As Object, tb As Object, out As String, was As Object, c As Collection, e As Object, i As Long, path As String, prev As String
     SKW_Quiet = True
+    path = Split(arg, "|")(0)
+    prev = SKW_StandardsPath()
+    SKW_SetStandardsPath CStr(Split(arg, "|")(1))
     Set was = SKP_TestDeck
     On Error GoTo Bad
     Set mPP = CreateObject("PowerPoint.Application")
@@ -6215,6 +6219,7 @@ Public Function TW_Deck171(ByVal path As String) As String
     out = out & " ## alt=" & SKP_DeckAltTextAudit() & " ## " & ReportText()
     CloseReport
     out = out & " ## none=" & SKP_DeckSlideLimit() & " report=" & (Not SKW_LastReport Is Nothing)
+    If Not SKW_Std().Exists("page limits") Then SKW_Std().Add "page limits", New Collection
     Set c = SKW_Rows("Page limits")
     Set e = CreateObject("Scripting.Dictionary")
     e("heading") = "Volume IV Oral Presentation": e("max pages") = "2"
@@ -6222,6 +6227,7 @@ Public Function TW_Deck171(ByVal path As String) As String
     out = out & " ## limit=" & SKP_DeckSlideLimit() & " ## " & ReportText()
     CloseReport
     c.Remove c.Count
+    SKW_SetStandardsPath prev
     p.Close
     Set SKP_TestDeck = was
     If mPPMine Then mPP.Quit
@@ -6231,6 +6237,7 @@ Bad:
     TW_Deck171 = out & " ## ERROR " & Err.Number & " " & Err.Description
     On Error Resume Next
     CloseReport
+    SKW_SetStandardsPath prev
     p.Close
     Set SKP_TestDeck = was
     If mPPMine Then mPP.Quit

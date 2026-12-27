@@ -803,7 +803,7 @@ try {
         Check '1.71.0 (E28): "See section 1.4" with no 1.4 here is listed; the customer''s sections are not' (($f1 -match '1\|Typed\|section 1\.4\|Points nowhere$') -and ($f1 -notmatch 'ERROR')) $f1
         $f1 = RunW $word 'SKW_Test.TW_Faults171' 'tracked'
         Check '1.71.0 (E29): Typography Sweep finds double spaces in a document with tracked changes, each once' (($f1 -match 'revisions=2 ') -and ($f1 -match 'Double space 2(\D|$)')) $f1
-        $f1 = RunW $word 'SKW_Test.TW_Deck171' (Join-Path $env:TEMP 'SK deck 171.pptx')
+        $f1 = RunW $word 'SKW_Test.TW_Deck171' ((Join-Path $env:TEMP 'SK deck 171.pptx') + "|$capStd")
         Write-Output "DECK171: $f1"
         Check '1.71.0 (E28): Deck Overlap Check lists the two texts over each other, once' (($f1 -match '^over=1 overlap\(s\), 0 high\.') -and ($f1 -match '\| Words 2 \| The text of Words 1 \| Medium \|')) $f1
         Check '1.71.0 (E28): alt text that is only a file name is listed, and the slides are held to the limit when there is one' (($f1 -match 'alt=1 graphic\(s\), 0 without alt text, 1 with only a file''s name\.') -and ($f1 -match 'none=3 slide\(s\); no slide limit is set .* report=False') -and ($f1 -match 'limit=3 slide\(s\) against a limit of 2: 1 over\.')) $f1
