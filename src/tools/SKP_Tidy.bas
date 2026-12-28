@@ -813,10 +813,10 @@ Private Function LangRows(ByVal p As Object, ByVal want As Long, ByVal rows As C
 End Function
 
 ' The languages of a text range other than the one wanted, named; "" when there is none.
+' Run by run: asked for a whole box, PowerPoint gives one language even when another is mixed in.
 Private Function LangsIn(ByVal tr As Object, ByVal want As Long) As String
     Dim rn As Object, id As Long, seen As Object
     On Error Resume Next
-    If tr.LanguageID = want Then Exit Function               ' all of it: no need to go run by run
     Set seen = CreateObject("Scripting.Dictionary")
     For Each rn In tr.Runs
         id = 0

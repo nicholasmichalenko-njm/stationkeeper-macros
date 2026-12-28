@@ -317,7 +317,7 @@ try {
         param($word)
         $k = OpenDoc $word $kit $true
         $msg = RunW $word 'SK_Install.SK_InstallToolsInto' $sample
-        Check 'tools install via Organizer' ($msg -like 'Stationkeeper Tools are in*(48 modules and 23 forms)*') ($msg -replace "`r", ' / ')
+        Check 'tools install via Organizer' ($msg -like 'Stationkeeper Tools are in*(53 modules and 23 forms)*') ($msg -replace "`r", ' / ')
         $k.Close([ref]0)
     }
     Invoke-WordJob -Root $Root -Job {
@@ -1735,8 +1735,9 @@ try {
             $df = RunW $word 'SKW_Test.TW_DeckFormat172'
             Write-Output "DECKFORMAT172: $df"
             Check '1.72.0 (LD-4): the format checks wait to be asked, and one is read by itself' (($df -match '^open: [^#]*Format is not checked yet') -and ($df -match '## first=[^#]*\[deck:pictures //\][^#]* word=Check ##') -and ($df -match '## one=[^#]*\[deck:pictures 1/0/1\]') -and ($df -match '## one=[^#]*\[deck:tables //\]') -and ($df -notmatch 'ERROR')) $df
-            Check '1.72.0 (LD-4): all of them read: what has a fix, and what the checks only report' (($df -match '## all=[^#]*\[deck:footer 4/0/4\]') -and ($df -match '## all=[^#]*\[deck:places 1/0/1\]') -and ($df -match '## all=[^#]*\[deck:tables 1/0/1\]') -and ($df -match '## all=[^#]*\[deck:pictures# 2/0/2\]') -and ($df -match '## all=[^#]*\[deck:tables# 1/0/1\]') -and ($df -match '## all=[^#]*\[deck:overflow# 1/0/1\]') -and ($df -match '## all=[^#]*\[deck:colors# [1-9]') -and ($df -notmatch '## all=[^#]*deck:all')) $df
-            Check '1.72.0 (LD-4): five kinds fixed in one copy, none with a copy of its own, no comment for a format fix' (($df -match '## fix: Fixed (\d+) of \1: \1 format places') -and ($df -match '## after=[^#]*\[deck:footer 4/4/0\]') -and ($df -match '## after=[^#]*\[deck:pictures 1/1/0\]') -and ($df -match ' copies=1 comments=0 test=True ##')) $df
+            $dfa = ($df -split ' ## fix: ')[0]
+            Check '1.72.0 (LD-4): all of them read: what has a fix, and what the checks only report' (($dfa -match '## all=.*?\[deck:footer 4/0/4\]') -and ($dfa -match '## all=.*?\[deck:places 1/0/1\]') -and ($dfa -match '## all=.*?\[deck:tables 1/0/1\]') -and ($dfa -match '## all=.*?\[deck:language 1/0/1\]') -and ($dfa -match '## all=.*?\[deck:pictures# 2/0/2\]') -and ($dfa -match '## all=.*?\[deck:tables# 1/0/1\]') -and ($dfa -match '## all=.*?\[deck:overflow# 1/0/1\]') -and ($dfa -match '## all=.*?\[deck:colors# [1-9]') -and ($dfa -notmatch '## all=.*?deck:all')) $df
+            Check '1.72.0 (LD-4): five kinds fixed in one copy, none with a copy of its own, no comment for a format fix' (($df -match '## fix: Fixed (\d+) of \1: \1 format places') -and ($df -match '## after=[^#]*\[deck:footer 4/4/0\]') -and ($df -match '## after=[^#]*\[deck:pictures 1/1/0\]') -and ($df -match '## after=[^#]*\[deck:language 1/1/0\]') -and ($df -match ' copies=1 comments=0 test=True ##')) $df
             $dfc = ($df -split '## copy=')[-1]
             $i = RunW $word 'SKW_Test.TW_Inspect3' $dfc
             Check '1.72.0 (LD-4): the copy has them: footers, title back, picture 2:1, table style, language' (($i -match 'footers=\[CUI // Proprietary\]\[CUI // Proprietary\]\[CUI // Proprietary\]\[CUI // Proprietary\]') -and ($i -match 'titleDy=0 ') -and ($i -match 'pic=100x50') -and ($i -match 'tables=\{5C22544A-7EE6-4342-B048-85BDC9FD1C3A\},\{5C22544A-7EE6-4342-B048-85BDC9FD1C3A\}') -and ($i -match 'lang2=1033')) (Short $i 500)
