@@ -50,6 +50,7 @@ try {
                 T 'TL_ReadSmartArt'
                 T 'TL_ReadXml' (Join-Path $dir "Kestrel $n.xml")
                 T 'TL_ReadZip' $zipDir
+                T 'TL_WordScan'
                 if (-not $NoChecks) { foreach ($k in $checks) { T 'TL_Check' "SKP_Deck$k" } }
                 T 'TL_Show'
                 T 'TL_Change'

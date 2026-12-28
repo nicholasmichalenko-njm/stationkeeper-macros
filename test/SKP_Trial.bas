@@ -316,6 +316,79 @@ Private Function SlideFiles(ByVal folder As String) As Long
 End Function
 
 ' ---------------------------------------------------------------------
+' The Word window's own scans on the deck's words: every paragraph goes into a Word document made for it, titles as Heading 1 and
+' bulleted ones as list items, so the deck's window could use the same rules without a second copy of them (LD-3).
+' ---------------------------------------------------------------------
+Private Function PartTime(ByVal nm As String, ByVal n As Long, ByVal t0 As Double) As String
+    PartTime = vbCr & "  " & nm & ": " & n & " place(s), " & Secs(t0)
+End Function
+
+Public Function TL_WordScan(ByVal arg As String) As String
+    Dim t0 As Double, tAll As Double, sld As Object, sh As Object, tr As Object, d As Object, was As Object, buf() As String, how() As Byte
+    Dim n As Long, i As Long, v As Variant, s As String, isT As Boolean, part As String, p As Object, one As String, nb As Long
+    On Error GoTo Bad
+    tAll = Timer: t0 = Timer
+    part = "reading"
+    ReDim buf(0 To 999): ReDim how(0 To 999)
+    For Each sld In mDeck.Slides
+        For Each sh In SKP_Shapes(sld)
+            isT = False
+            If sh.Type = 14 Then isT = (sh.PlaceholderFormat.Type = 1 Or sh.PlaceholderFormat.Type = 3)
+            For Each tr In SKP_TextRanges(sh)
+                nb = 0
+                If Not isT Then nb = IIf(tr.ParagraphFormat.Bullet.Visible <> 0, 2, 0)
+                For Each v In Split(tr.Text, vbCr)
+                    If n + 1 > UBound(buf) Then ReDim Preserve buf(0 To n * 2): ReDim Preserve how(0 To n * 2)
+                    buf(n) = v: how(n) = IIf(isT, 1, nb): n = n + 1
+                Next
+                buf(n) = "": n = n + 1                        ' a list ends with its shape
+                If n + 1 > UBound(buf) Then ReDim Preserve buf(0 To n * 2): ReDim Preserve how(0 To n * 2)
+            Next
+        Next
+    Next
+    ReDim Preserve buf(0 To n - 1)
+    s = PartTime("words read, with title and bullet", n, t0)
+    t0 = Timer
+    part = "the Word document"
+    Set was = ActiveDocument
+    Set d = Documents.Add(Visible:=True)
+    Application.ScreenUpdating = False
+    d.Content.Text = Join(buf, vbCr)
+    i = 0
+    For Each p In d.Paragraphs
+        If i < n Then
+            If how(i) = 1 Then p.Style = wdStyleHeading1
+            If how(i) = 2 Then p.Style = wdStyleListBullet
+        End If
+        i = i + 1
+    Next
+    s = s & PartTime("put into a Word document, " & d.Paragraphs.Count & " paragraphs", i, t0)
+    d.Activate
+    part = "text rules": t0 = Timer
+    s = s & PartTime(part, SKW_TtScan(d).Count, t0)
+    part = "dashes, numbers and units": t0 = Timer
+    one = SKW_TfScan()
+    s = s & PartTime(part, SKW_TfAll().Count, t0)
+    part = "lists": t0 = Timer
+    s = s & PartTime(part, SKW_TeListEdits(d).Count, t0)
+    part = "title case": t0 = Timer
+    s = s & PartTime(part, SKW_TeHeadEdits(d).Count, t0)
+    part = "capitals": t0 = Timer
+    s = s & PartTime(part, SKW_TeCapitals(d).Count, t0)
+    d.Close False
+    Set d = Nothing
+    was.Activate
+    Application.ScreenUpdating = True
+    TL_WordScan = "the Word window's scans on the deck's words, " & Secs(tAll) & " in all:" & s
+    Exit Function
+Bad:
+    TL_WordScan = "the Word window's scans:" & s & vbCr & "  " & Failed(part)
+    On Error Resume Next
+    If Not d Is Nothing Then d.Close False
+    Application.ScreenUpdating = True
+End Function
+
+' ---------------------------------------------------------------------
 ' One of the deck checks, by its function's name; its report is kept, not opened.
 ' ---------------------------------------------------------------------
 Public Function TL_Check(ByVal fn As String) As String
