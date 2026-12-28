@@ -302,7 +302,9 @@ Public Function SKP_DeckMarkingFix(ByVal target As String) As String
     SKW_Status "Putting the footer on every slide..."
     For Each d In c.Designs
         Set mph = PhOfType(d.SlideMaster.Shapes, TPH_FOOTER)
-        If mph Is Nothing Then
+        putBack = mph Is Nothing
+        If putBack Then putBack = SKP_WantMaster(c, d)
+        If putBack Then
             On Error Resume Next
             Set mph = d.SlideMaster.Shapes.AddPlaceholder(TPH_FOOTER, c.PageSetup.SlideWidth * 0.33, c.PageSetup.SlideHeight - 40, c.PageSetup.SlideWidth * 0.34, 28)
             If Err.Number = 0 Then nAdded = nAdded + 1: rows.Add SKW_Row("", "Master " & d.Name, "Footer placeholder put back", "")

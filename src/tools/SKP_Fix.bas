@@ -119,6 +119,16 @@ Public Function SKP_WantLayout(ByVal c As Object, ByVal lay As Object) As Boolea
     Next
 End Function
 
+' Is this master one to add to: a layout to fix is on it.
+Public Function SKP_WantMaster(ByVal c As Object, ByVal d As Object) As Boolean
+    Dim lay As Object
+    SKP_WantMaster = (SKP_Only Is Nothing)
+    If SKP_WantMaster Then Exit Function
+    For Each lay In d.SlideMaster.CustomLayouts
+        If SKP_WantLayout(c, lay) Then SKP_WantMaster = True: Exit Function
+    Next
+End Function
+
 Private Function BaseName(ByVal nm As String) As String
     Dim i As Long
     i = InStr(nm, "_")
@@ -956,7 +966,9 @@ Public Function SKP_DeckSlideNumberFix(ByVal target As String) As String
     ' 1. The placeholder on every master and layout.
     For Each d In c.Designs
         Set mph = NumberPh(d.SlideMaster.Shapes)
-        If mph Is Nothing Then
+        putBack = mph Is Nothing
+        If putBack Then putBack = SKP_WantMaster(c, d)
+        If putBack Then
             On Error Resume Next
             Set mph = d.SlideMaster.Shapes.AddPlaceholder(PH_NUMBER, c.PageSetup.SlideWidth - 120, c.PageSetup.SlideHeight - 40, 96, 28)
             If Err.Number = 0 Then nAdded = nAdded + 1: rows.Add SKW_Row("", "Master " & d.Name, "Slide number placeholder put back", "")
