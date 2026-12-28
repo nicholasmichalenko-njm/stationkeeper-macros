@@ -463,14 +463,17 @@ Private Function Minor(ByVal forms As String, ByVal a As String, ByVal b As Stri
     End If
 End Function
 
-' Reads the body, footnotes and endnotes. Returns a line for the window.
-Public Function SKW_TfScan() As String
+' Reads the body, footnotes and endnotes of d, or of the document in front. Returns a line for the window.
+Public Function SKW_TfScan(Optional ByVal d As Object = Nothing) As String
     Dim st As Object, p As Object, t As String, sIdx As Long, txt As String, usMinor As String, rateMinor As String
     Dim dashWay As String, prefWay As String, doPow As Boolean
     Dim doDash As Boolean, doFrom As Boolean, doRange As Boolean, doEg As Boolean, doQuote As Boolean, doPref As Boolean, quoteWay As String
     Dim doLy As Boolean, doComp As Boolean, doSym As Boolean, doNum As Boolean, base As Long
-    If Documents.Count = 0 Then SKW_TfScan = "Open a document first.": Exit Function
-    Set mDoc = ActiveDocument
+    If d Is Nothing Then
+        If Documents.Count = 0 Then SKW_TfScan = "Open a document first.": Exit Function
+        Set d = ActiveDocument
+    End If
+    Set mDoc = d
     Set mItems = New Collection
     Set mStories = New Collection
     Set mClaimed = CreateObject("Scripting.Dictionary")

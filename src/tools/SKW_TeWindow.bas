@@ -17,10 +17,8 @@ Attribute VB_Name = "SKW_TeWindow"
 ' =====================================================================
 Option Explicit
 
-Private Const OPEN_FILE As String = "tech_edit_open.json"
-Private Const WORD_FILE As String = "tech_edit_word.json"
 Private Const SHOWN As Long = 300
-Private Const KINDS As String = "doubled=Doubled words|spaces=Extra spaces|space_punct=Spaces before punctuation|" & _
+Public Const SKW_TE_KINDS As String = "doubled=Doubled words|spaces=Extra spaces|space_punct=Spaces before punctuation|" & _
     "quotes=Quotation marks and apostrophes|feet_inches=Feet and inches|quote_punct=Periods and commas with quotation marks|eg_comma=e.g. and i.e.|us_form=US or U.S.|" & _
     "dash_break=Dashes in a sentence|range_from=Ranges with from or between|range_dash=Number ranges|numbers_small=Numbers one to nine|" & _
     "numbers_large=Numbers 10 and up|serial_comma=Serial commas|capitals=Capitals mid-sentence|heading_case=Heading case|" & _
@@ -64,7 +62,7 @@ End Sub
 
 Private Function KindName(ByVal rule As String) As String
     Dim v As Variant
-    For Each v In Split(KINDS, "|")
+    For Each v In Split(SKW_TE_KINDS, "|")
         If Left$(v, Len(rule) + 1) = rule & "=" Then KindName = Mid$(v, Len(rule) + 2): Exit Function
     Next
     KindName = rule
@@ -126,8 +124,8 @@ Public Function SKW_TwOpen() As String
 End Function
 
 Private Function Scan() As String
-    Dim v As Variant, x As Object, it As Object, ru As Object, r As Object, h As Variant, repl As String, note As String, msg As String
-    Dim body As String, k As Variant, left1 As Long
+    Dim v As Variant, x As Object, it As Object, r As Object, msg As String
+    Dim k As Variant, left1 As Long
     Set mItems = New Collection
     Set mNames = CreateObject("Scripting.Dictionary")
     Set mLeft = CreateObject("Scripting.Dictionary")
@@ -138,21 +136,16 @@ Private Function Scan() As String
     If Len(msg) > 0 Then Scan = msg: Exit Function
     On Error GoTo Fail
     KeepText
-    For Each v In Split(KINDS, "|")
+    For Each v In Split(SKW_TE_KINDS, "|")
         If Left$(v, 5) <> "xref_" Then
             If SKW_TeRuleOn(Split(v, "=")(0)) Then AddKind Split(v, "=")(0), Split(v, "=")(1)
         End If
     Next
-    For Each it In SKW_TtScan(mDoc)
-        AddItem "text", it("rule"), False, it("st"), it("at"), it("raw"), it("fix"), it("words"), it("tracked"), it("note")
+    For Each it In SKW_TeFind(mDoc, mMissedN)
+        If it("hand") Then AddKind it("rule") & "#", "Banned phrases to reword"
+        Set x = AddItem(it("src"), it("rule"), it("hand"), it("st"), it("at"), it("raw"), it("fix"), it("words"), it("tracked"), it("note"))
+        If it("src") = "fix" Then x("sup") = it("sup")
     Next
-    mMissedN = mMissedN + SKW_TeMissed()
-    SKW_TfScan
-    For Each it In SKW_TfAll()
-        Set x = AddItem("fix", it("rule"), False, it("st"), it("at"), it("raw"), it("fix"), it("words"), False, "")
-        x("sup") = it("sup")
-    Next
-    mMissedN = mMissedN + SKW_TeMissed()
     If mNames.Exists("keep_together") Then
         SKW_KtScan
         For Each it In SKW_KtAll()
@@ -161,22 +154,6 @@ Private Function Scan() As String
         Next
         mMissedN = mMissedN + SKW_TeMissed()
     End If
-    If mNames.Exists("capitals") Then
-        For Each it In SKW_TeCapitals(mDoc)
-            AddItem "caps", "capitals", False, wdMainTextStory, it("start"), it("word"), LCase$(it("word")), it("words") & "  ->  " & LCase$(it("word")), True, ""
-        Next
-        mMissedN = mMissedN + SKW_TeMissed()
-    End If
-    For Each it In SKW_TeListEdits(mDoc)
-        AddItem "list", it("rule"), False, wdMainTextStory, it("at"), it("raw"), it("fix"), it("words"), it("tracked"), it("note")
-    Next
-    mMissedN = mMissedN + SKW_TeMissed()
-    For Each it In SKW_TeHeadEdits(mDoc)
-        If Len(it("words")) > 0 Then
-            AddItem "head", "heading_case", False, wdMainTextStory, CLng(Split(it("head"), "|")(0)), it("body"), it("want"), it("words"), True, it("note")
-        End If
-    Next
-    mMissedN = mMissedN + SKW_TeMissed()
     For Each it In SKW_XrFixes(mDoc)
         v = Split(SKW_XrGet(it, "key") & "|", "|")(0)
         If Left$(v, 5) = "xref_" Then
@@ -189,19 +166,6 @@ Private Function Scan() As String
             End If
         End If
     Next
-    If mNames.Exists("banned") Then
-        For Each ru In SKW_BannedPhrases()
-            For Each r In SKW_BpHits(mDoc.Content, ru)
-                SKW_BpWords ru, r.Text, repl, note
-                If Len(repl) > 0 Then
-                    AddItem "ban", "banned", False, wdMainTextStory, r.Start, r.Text, repl, NearBy(r) & "  ->  " & repl, True, note
-                Else
-                    AddKind "banned#", "Banned phrases to reword"
-                    AddItem "hand", "banned", True, wdMainTextStory, r.Start, r.Text, "", NearBy(r) & "  (" & note & ")", False, ""
-                End If
-            Next
-        Next
-    End If
     ByHand
     SKW_Finish
     For Each k In mOrder
@@ -224,37 +188,9 @@ Private Function KindsLeft() As Long
     Next
 End Function
 
-Private Function NearBy(ByVal r As Object) As String
-    Dim x As Object, a As String, b As String
-    On Error Resume Next
-    Set x = r.Duplicate
-    x.SetRange IIf(r.Start > 25, r.Start - 25, 0), r.Start
-    a = x.Text
-    x.SetRange r.End, r.End + 25
-    If Err.Number = 0 Then b = x.Text
-    NearBy = SKW_TeOneLine(a & "[" & r.Text & "]" & b)
-End Function
-
 ' ---------------------------------------------------------------------
 ' By Hand: the app's findings, found again by their words
 ' ---------------------------------------------------------------------
-' Words compared loosely: straight marks, one kind of dash, one space, no marks that are no letter.
-Private Function Norm(ByVal s As String) As String
-    Dim i As Long
-    s = Replace(Replace(s, ChrW(8216), "'"), ChrW(8217), "'")
-    s = Replace(Replace(s, ChrW(8220), """"), ChrW(8221), """")
-    s = Replace(Replace(Replace(Replace(s, ChrW(8211), "-"), ChrW(8212), "-"), ChrW(8209), "-"), ChrW(30), "-")
-    s = Replace(Replace(Replace(s, ChrW(160), " "), vbTab, " "), Chr$(11), " ")
-    s = Replace(Replace(Replace(s, ChrW(8205), ""), ChrW(173), ""), ChrW(31), "")
-    For i = 1 To 14
-        If i <> 9 And i <> 11 Then s = Replace(s, ChrW(i), "")
-    Next
-    Do While InStr(s, "  ") > 0
-        s = Replace(s, "  ", " ")
-    Loop
-    Norm = LCase$(Trim$(s))
-End Function
-
 Private Sub ReadParas()
     Dim p As Object
     mParas = 0
@@ -267,7 +203,7 @@ Private Sub ReadParas()
             ReDim Preserve mNorm(0 To mParas * 2)
         End If
         mWhere(mParas) = p.Range.Start
-        mNorm(mParas) = Norm(SKW_TeParaText(p))
+        mNorm(mParas) = SKW_TeNorm(SKW_TeParaText(p))
         mParas = mParas + 1
     Next
 End Sub
@@ -293,7 +229,7 @@ End Function
 
 Private Function FindPara(ByVal o As Object) As Long
     Dim s As String, hit As String, near1 As Long, i As Long
-    s = Norm(SKW_TeGet(o, "sentence")): hit = Norm(SKW_TeGet(o, "hit"))
+    s = SKW_TeNorm(SKW_TeGet(o, "sentence")): hit = SKW_TeNorm(SKW_TeGet(o, "hit"))
     near1 = Val(SKW_TeGet(o, "para"))
     i = ParaWith(s, near1)
     If i < 0 And Len(s) > 50 Then
@@ -362,29 +298,10 @@ End Sub
 ' ---------------------------------------------------------------------
 ' The two files the app and Word share (their shape: claude/stationkeeper-column-lists-for-both-tools.md)
 ' ---------------------------------------------------------------------
-Private Function ReadDrafts(ByVal file As String, ByRef newer As Boolean) As Object
-    Dim data As Object, p As String
-    newer = False
-    If Len(mData) = 0 Then Exit Function
-    p = mData & "\" & file
-    On Error GoTo Done
-    If Len(Dir$(p)) = 0 Then Exit Function
-    newer = True                                          ' until it reads as this format, it is not ours to write over
-    Set data = SKW_Json(SKW_ReadUtf8(p))
-    If data Is Nothing Then newer = False: Exit Function  ' damaged: a new one takes its place
-    If Val(SKW_TeGet(data, "format")) > 1 Then Exit Function
-    newer = False
-    If data.Exists("drafts") Then
-        If TypeName(data("drafts")) = "Dictionary" Then Set ReadDrafts = data("drafts")
-    End If
-    Exit Function
-Done:
-End Function
-
 Private Sub ReadEntries()
     Dim drafts As Object, k As Variant, newer As Boolean, e As Object, x As Object
     mReported = False
-    Set drafts = ReadDrafts(OPEN_FILE, newer)
+    Set drafts = SKW_TeDrafts(mData, SKW_TE_OPEN, newer)
     If Not drafts Is Nothing Then
         For Each k In drafts.Keys
             If TypeName(drafts(k)) = "Dictionary" Then
@@ -393,7 +310,7 @@ Private Sub ReadEntries()
         Next
     End If
     ' What was found before this window was opened, so fixes made last time still count
-    Set drafts = ReadDrafts(WORD_FILE, newer)
+    Set drafts = SKW_TeDrafts(mData, SKW_TE_WORD, newer)
     If drafts Is Nothing Then Exit Sub
     For Each k In drafts.Keys
         If StrComp(CStr(k), mDoc.Name, vbTextCompare) = 0 And TypeName(drafts(k)) = "Dictionary" Then Set e = drafts(k)
@@ -412,59 +329,15 @@ Private Function DraftId() As String
     If Not mEntry Is Nothing Then DraftId = SKW_TeGet(mEntry, "draft")
 End Function
 
-' Any value read by SKW_Json, written back.
-Private Function ToJson(ByVal v As Variant) As String
-    Dim s As String, k As Variant
-    If IsObject(v) Then
-        If v Is Nothing Then ToJson = "null": Exit Function
-        If TypeName(v) = "Dictionary" Then
-            For Each k In v.Keys
-                s = s & IIf(Len(s) > 0, ", ", "") & SKW_TeQ(CStr(k)) & ": " & ToJson(v(k))
-            Next
-            ToJson = "{" & s & "}"
-        Else
-            For Each k In v
-                s = s & IIf(Len(s) > 0, ", ", "") & ToJson(k)
-            Next
-            ToJson = "[" & s & "]"
-        End If
-        Exit Function
-    End If
-    Select Case VarType(v)
-        Case vbBoolean: ToJson = IIf(v, "true", "false")
-        Case vbNull, vbEmpty: ToJson = "null"
-        Case vbString: ToJson = SKW_TeQ(CStr(v))
-        Case Else: ToJson = Trim$(Str$(v))
-    End Select
-End Function
-
 ' What this window found, fixed and left, for the app. No words of the document. Other drafts' entries are kept.
 Private Sub WriteReport()
-    Dim drafts As Object, newer As Boolean, s As String, k As Variant, e As String, p As String, tmp As String, f1 As Long, l1 As Long, kinds1 As String
-    If Len(mData) = 0 Then Exit Sub
-    Set drafts = ReadDrafts(WORD_FILE, newer)
-    If newer Then Exit Sub
+    Dim k As Variant, f1 As Long, l1 As Long, kinds1 As String
     For Each k In mOrder
         f1 = mSeen(k): l1 = mLeft(k)
         kinds1 = kinds1 & IIf(Len(kinds1) > 0, ", ", "") & "{""rule"": " & SKW_TeQ(Replace(k, "#", "")) & ", ""found"": " & f1 & ", ""fixed"": " & (f1 - l1) & _
             ", ""left"": " & l1 & ", ""hand"": " & IIf(Right$(k, 1) = "#", "true", "false") & "}"
     Next
-    e = SKW_TeQ(mDoc.Name) & ": {""draft"": " & SKW_TeQ(DraftId()) & ", ""at"": " & SKW_TeQ(Format$(Now, "yyyy-mm-dd") & "T" & Format$(Now, "hh:nn:ss")) & _
-        ", ""by"": " & SKW_TeQ(Application.UserName) & ", ""kinds"": [" & kinds1 & "]}"
-    s = e
-    If Not drafts Is Nothing Then
-        For Each k In drafts.Keys
-            If StrComp(CStr(k), mDoc.Name, vbTextCompare) <> 0 Then s = s & ", " & SKW_TeQ(CStr(k)) & ": " & ToJson(drafts(k))
-        Next
-    End If
-    p = mData & "\" & WORD_FILE
-    tmp = p & ".tmp"
-    On Error Resume Next                                  ' a folder that cannot be written: the edit stands, the app is told next time
-    SKW_WriteUtf8 tmp, "{""format"": 1, ""drafts"": {" & s & "}}"
-    If Err.Number <> 0 Then Exit Sub
-    If Len(Dir$(p)) > 0 Then Kill p
-    Name tmp As p
-    mReported = True
+    If SKW_TeWriteEntry(mData, mDoc.Name, DraftId(), "", kinds1) Then mReported = True
 End Sub
 
 ' ---------------------------------------------------------------------
@@ -593,7 +466,7 @@ Public Function SKW_TwNotes() As String
         End If
     Next
     If Not some Then
-        For Each v In Split(KINDS, "|")
+        For Each v In Split(SKW_TE_KINDS, "|")
             If Not SKW_TeRuleOn(Split(v, "=")(0)) Then off = off + 1
         Next
     End If
@@ -715,7 +588,7 @@ Public Function SKW_TwFix() As String
     SKW_Steps was, "Place"
     If n > 0 Then
         ReDim Preserve arr(1 To n)
-        SortDown arr, 1, n
+        SKW_TeSortDown arr, 1, n
         For i = 1 To n
             SKW_Step
             Set x = mItems(CLng(Split(arr(i), "|")(1)))
@@ -751,24 +624,6 @@ Fail:
     SKW_TwAgain
     SKW_TwFix = "Word stopped the fix (" & msg & "). One Ctrl+Z puts back what was done."
 End Function
-
-' Largest first (story, then position).
-Private Sub SortDown(arr() As String, ByVal lo As Long, ByVal hi As Long)
-    Dim i As Long, j As Long, piv As String, tmp As String
-    If lo >= hi Then Exit Sub
-    i = lo: j = hi
-    piv = arr((lo + hi) \ 2)
-    Do While i <= j
-        Do While arr(i) > piv: i = i + 1: Loop
-        Do While arr(j) < piv: j = j - 1: Loop
-        If i <= j Then
-            tmp = arr(i): arr(i) = arr(j): arr(j) = tmp
-            i = i + 1: j = j - 1
-        End If
-    Loop
-    If lo < j Then SortDown arr, lo, j
-    If i < hi Then SortDown arr, i, hi
-End Sub
 
 ' ---------------------------------------------------------------------
 ' The tool

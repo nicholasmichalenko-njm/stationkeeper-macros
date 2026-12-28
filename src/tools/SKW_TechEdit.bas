@@ -28,6 +28,8 @@ Private Const TE_PARTS As String = "|section|volume|vol|figure|table|attachment|
 Private Const TE_SMALL As String = "|of|and|the|for|"
 Private Const TE_LEAD As String = "|the|a|an|this|that|these|those|our|their|its|each|every|all|any|no|we|it|in|on|for|to|with|by|as|at|if|when|"
 Private Const TE_RULE_NOTE As String = "Capitals: lower case mid-sentence. Not a proper noun on this effort's lists (Chicago 8.1; numbered parts such as Section L.4 keep their capital)."
+Private Const NOT_SLIDES As String = "|numbers_small|num_start|long_sentence|list_lead|short_last|blank_paras|captions|"     ' off for slides unless Rules says Yes
+Public SKW_TeDeck As Object          ' the deck a scan is for (the Technical Edit window for PowerPoint), or Nothing for a document
 Private mAdded As Object             ' proper nouns added from Word in this session (lower case key)
 Private mSpell As Object             ' lower-case word -> Word spells it (True/False)
 
@@ -182,7 +184,11 @@ Public Function SKW_TeProper() As Object
         Next
     Next
     On Error Resume Next
-    If Documents.Count > 0 Then dd = SKW_XsDataDir(ActiveDocument)
+    If Not SKW_TeDeck Is Nothing Then
+        dd = SKW_XsDataDir(SKW_TeDeck)
+    ElseIf Documents.Count > 0 Then
+        dd = SKW_XsDataDir(ActiveDocument)
+    End If
     If Len(dd) > 0 Then
         If Len(Dir$(dd & "\" & TE_WORD_FILE)) > 0 Then Set data = SKW_Json(SKW_ReadUtf8(dd & "\" & TE_WORD_FILE))
         If Not data Is Nothing Then
@@ -222,18 +228,37 @@ End Sub
 
 ' False when the rule is not in use: off on the Rules tab (1.45.0, Stationkeeper 4.246.0: for every effort or this
 ' one, or a fixed rule set aside as the customer asks), else off on the effort's style sheet.
-Public Function SKW_TeRuleOn(ByVal ruleId As String) As Boolean
+Private Function RuleOn(ByVal ruleId As String) As Boolean
     Dim r As Object
-    SKW_TeRuleOn = True
+    RuleOn = True
     For Each r In SKW_Rows("Rules")
         If LCase$(Fld(r, "id")) = LCase$(ruleId) Then
-            If Len(Fld(r, "on")) > 0 Then SKW_TeRuleOn = SKW_IsYes(Fld(r, "on")): Exit Function
+            If Len(Fld(r, "on")) > 0 Then RuleOn = SKW_IsYes(Fld(r, "on")): Exit Function
             Exit For
         End If
     Next
     For Each r In SKW_Rows("Edit rules")
         If LCase$(Fld(r, "rule")) = LCase$(ruleId) Then
-            If Len(Fld(r, "on")) > 0 Then SKW_TeRuleOn = SKW_IsYes(Fld(r, "on"))
+            If Len(Fld(r, "on")) > 0 Then RuleOn = SKW_IsYes(Fld(r, "on"))
+            Exit Function
+        End If
+    Next
+End Function
+
+' Whether a rule is in use for the document, or for the deck while SKW_TeDeck is one: there its Slides must be Yes too.
+Public Function SKW_TeRuleOn(ByVal ruleId As String) As Boolean
+    SKW_TeRuleOn = RuleOn(ruleId)
+    If SKW_TeRuleOn And Not SKW_TeDeck Is Nothing Then SKW_TeRuleOn = SKW_TeSlidesOn(ruleId)
+End Function
+
+' The rule's Slides column (Stationkeeper 4.367.0): Yes, or No and blank for a rule that is not for slides. With no such
+' column, written by an older app, the seven that start at No there are off here too.
+Public Function SKW_TeSlidesOn(ByVal ruleId As String) As Boolean
+    Dim r As Object
+    SKW_TeSlidesOn = InStr(NOT_SLIDES, "|" & LCase$(ruleId) & "|") = 0
+    For Each r In SKW_Rows("Rules")
+        If LCase$(Fld(r, "id")) = LCase$(ruleId) Then
+            If r.Exists("slides") Then SKW_TeSlidesOn = SKW_IsYes(Fld(r, "slides"))
             Exit Function
         End If
     Next
