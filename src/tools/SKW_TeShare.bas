@@ -185,6 +185,6 @@ Public Function SKW_TeWriteEntry(ByVal data1 As String, ByVal name1 As String, B
     SKW_WriteUtf8 tmp, "{""format"": 1, ""drafts"": {" & s & "}}"
     If Err.Number <> 0 Then Exit Function
     If Len(Dir$(p)) > 0 Then Kill p
-    Name tmp As p
-    SKW_TeWriteEntry = True
+    If Err.Number = 0 Then Name tmp As p
+    SKW_TeWriteEntry = (Err.Number = 0)                   ' the file was held open: the one before stands
 End Function

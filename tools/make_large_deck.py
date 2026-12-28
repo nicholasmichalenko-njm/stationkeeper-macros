@@ -1,6 +1,6 @@
 """Makes a large made-up deck for trying the PowerPoint tools (open item 300, LD-1). Kestrel is fictional; nothing real is in it.
 
-    python tools/make_large_deck.py work/large-deck/Kestrel 400.pptx --slides 400
+    python tools/make_large_deck.py "work/large-deck/Kestrel 400.pptx" --slides 400
 
 Needs python-pptx (the app's own venv has it). The same call always makes the same slides. Beside the deck it writes
 "<deck>.json": how many of each thing are in it and every fault put in, by slide, so a check can be held to it.

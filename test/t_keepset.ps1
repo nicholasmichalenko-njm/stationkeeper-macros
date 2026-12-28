@@ -41,6 +41,12 @@ $k = Save-PersonSettings $file $work $set
 [void](Restore-PersonSettings $file $k)
 Check 'the tests'' own folder is never taken for the person''s' (-not $reg.ContainsKey('M|backupDir'))
 
+$near = "$work-old"
+$reg['M|backupDir'] = $near
+$k = Save-PersonSettings $file $work $set
+[void](Restore-PersonSettings $file $k)
+Check 'a folder whose name only begins like the tests'' own is the person''s' ($reg['M|backupDir'] -eq $near)
+
 $reg['M|backupDir'] = 'D:\Mine'
 $k = Save-PersonSettings $file $work $set
 $reg['M|backupDir'] = $tests; $reg['L|folder'] = $tests; $broken = 'backupDir'

@@ -34,6 +34,14 @@ Public Function SKP_TcWhyNot(ByVal p As Object) As String
     If LCase$(Left$(p.FullName, 4)) = "http" Then SKP_TcWhyNot = "The deck is opened from the web. Open it from the synced folder (or save a local copy) first."
 End Function
 
+' A copy's day and its number that day (none is 1), to put copies in the order they were made.
+Private Function DayKey(ByVal nm As String) As String
+    Dim t As String
+    If Not SKP_TcIsCopy(nm) Then Exit Function
+    t = Mid$(nm, Len(SKP_TcStem(nm)) + 11)                 ' after " - edited "
+    DayKey = Left$(t, 10) & Format$(IIf(Mid$(t, 11, 2) = " (", Val(Mid$(t, 13)), 1), "00000")
+End Function
+
 ' The edited copy of this deck saved last, beside it: its name, or "".
 Public Function SKP_TcEarlier(ByVal p As Object) As String
     Dim f As String, st As String
@@ -42,7 +50,7 @@ Public Function SKP_TcEarlier(ByVal p As Object) As String
     f = Dir$(p.Path & "\" & st & " - edited *.pptx")
     Do While Len(f) > 0
         If SKP_TcIsCopy(f) And StrComp(f, p.Name, vbTextCompare) <> 0 And StrComp(SKP_TcStem(f), st, vbTextCompare) = 0 Then
-            If f > SKP_TcEarlier Then SKP_TcEarlier = f
+            If DayKey(f) > DayKey(SKP_TcEarlier) Then SKP_TcEarlier = f
         End If
         f = Dir$
     Loop

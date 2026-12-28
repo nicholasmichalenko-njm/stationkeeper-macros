@@ -30,7 +30,9 @@ try {
     foreach ($n in $Slides) {
         [string]$deck = Join-Path $dir "Kestrel $n.pptx"
         Say "===== $n slides"
+        $ErrorActionPreference = 'Continue'       # a warning from Python is words here, not a stop
         $made = & $Python (Join-Path $PSScriptRoot 'make_large_deck.py') $deck --slides $n 2>&1 | Out-String
+        $ErrorActionPreference = 'Stop'
         if (-not (Test-Path $deck)) { throw "The deck was not made: $made" }
         Say $made.Trim()
         [string]$zipDir = Join-Path $dir "zip $n"

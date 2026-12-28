@@ -14,7 +14,7 @@ function Set-PersonValue([string]$Key, [string]$Name, [string]$Value) {
     elseif (Get-PersonValue $Key $Name) { Remove-ItemProperty $Key -Name $Name }
 }
 function Test-InWork([string]$Value, [string]$Work) {
-    $Value.TrimEnd('\', '/').StartsWith($Work.TrimEnd('\', '/'), [StringComparison]::OrdinalIgnoreCase)
+    ($Value.Replace('/', '\').TrimEnd('\') + '\').StartsWith($Work.Replace('/', '\').TrimEnd('\') + '\', [StringComparison]::OrdinalIgnoreCase)
 }
 
 # Reads each setting, writes them all to $File and returns them. A file left by a stopped run gives the value of a setting

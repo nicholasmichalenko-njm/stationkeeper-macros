@@ -130,11 +130,7 @@ Private Function Scan() As String
     Next
     ByHand
     Set SKW_TeDeck = Nothing
-    If Not was Is Nothing Then                            ' the format checks read before are not read again here
-        For Each x In was
-            If Len(x("src")) > 0 Then KeepItem x
-        Next
-    End If
+    KeepFormat was
     SKW_Status ""
     SKW_ProgressDone
     For Each kk In mSeen.Keys                             ' fixed in the notes before this window was opened: their line stays
@@ -146,10 +142,22 @@ Private Function Scan() As String
 Fail:
     Scan = "The deck could not be read to its end (" & Err.Description & "), so this list is not complete."
     On Error Resume Next
+    KeepFormat was                                        ' what the format checks found is not lost with the words
     Set SKW_TeDeck = Nothing
     SKW_Status ""
     SKW_ProgressDone
 End Function
+
+' The places the format checks read before are not read again with the words: they go back on the list, once.
+Private Sub KeepFormat(ByRef was As Collection)
+    Dim x As Object, from1 As Collection
+    If was Is Nothing Then Exit Sub
+    Set from1 = was
+    Set was = Nothing
+    For Each x In from1
+        If Len(x("src")) > 0 Then KeepItem x
+    Next
+End Sub
 
 Private Function LeftLine() As String
     Dim k As Variant, n As Long, left1 As Long, t As Long
@@ -764,7 +772,11 @@ Private Sub FixBox(ByVal b As Object, ByVal its As Collection, ByVal all1 As Col
             If b("text") = t Then
                 refused = refused + 1
             Else
-                If b("text") <> want Then refused = refused + 1: Exit Sub    ' PowerPoint did something else: this box is left for Check Again
+                If b("text") <> want Then                    ' PowerPoint did something else: this box is left for Check Again
+                    refused = refused + 1
+                    skipped = skipped + its.Count - i
+                    Exit Sub
+                End If
                 x("done") = True: x("ticked") = False
                 mLeft(x("kind")) = mLeft(x("kind")) - 1
                 done = done + 1
