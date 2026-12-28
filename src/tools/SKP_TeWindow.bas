@@ -20,7 +20,6 @@ Private Const SHOWN As Long = 300
 
 Private mDeck As Object             ' the deck the list is for: the one opened, then its copy
 Private mIsCopy As Boolean          ' mDeck is the copy the fixes go into
-Private mStem As String             ' the opened deck's name without its ending
 Private mItems As Collection        ' each a Dictionary: kind, rule, hand, box, at, raw, fix, words, sup, ticked, gone, done
 Private mSeen As Object             ' kind -> the most places seen of it
 Private mNames As Object            ' kind -> its name. "n:" & rule in the notes, rule & "#" by hand
@@ -36,6 +35,7 @@ Private mRead As Object             ' the checks read (SKP_TmSource) -> why one 
 Private mPrev As Object             ' what the report said of a Format kind not read yet, as it was written
 Private mPending As Collection      ' changes not in the list yet, because Excel has it open
 Private mEarlier As String
+Private mHalf As Boolean            ' the last reading stopped before its end: its counts are not told to the app
 Private mWin As Object              ' the window
 Private mBySlide As Object          ' slide id -> its boxes
 
@@ -88,7 +88,6 @@ Public Function SKP_TwOpen() As String
     ReadEntries True
     ' an edited copy that Copy Review read as a draft is a deck of its own: its fixes go into a new copy
     mIsCopy = SKP_TcIsCopy(p.Name) And Not (Not mEntry Is Nothing And StrComp(mEntryName, p.Name, vbTextCompare) = 0)
-    mStem = SKP_TcStem(p.Name)
     mEarlier = ""
     If Not mIsCopy Then mEarlier = SKP_TcEarlier(p)
     SKP_TwOpen = Scan()
@@ -103,6 +102,7 @@ Private Function Scan() As String
     Set mLeft = CreateObject("Scripting.Dictionary")
     Set mOrder = New Collection
     mMissed = 0
+    mHalf = True
     SKW_ProgressTitle "Deck technical edit"
     On Error GoTo Fail
     Set found = SKP_TdFind(mDeck, mMissed)
@@ -140,6 +140,7 @@ Private Function Scan() As String
     For Each kk In mSeen.Keys                             ' fixed in the notes before this window was opened: their line stays
         If Left$(kk, 2) = "n:" And mSeen(kk) > 0 Then AddKind CStr(kk), KindName(Mid$(kk, 3))
     Next
+    mHalf = False
     Scan = LeftLine()
     Exit Function
 Fail:
@@ -188,6 +189,7 @@ End Sub
 ' Reads one check again (or for the first time): its places before are forgotten.
 Private Sub ReadOne(ByVal src As String)
     Dim keep As Collection, x As Object, r As Variant, why As String, k As Variant, byKey As Object, id As String, sld As Object, n As Long
+    If mRead.Exists(src) Then mRead.Remove src             ' were it to stop here, it is not checked
     Set keep = mItems
     Set mItems = New Collection
     For Each x In keep
@@ -460,6 +462,7 @@ End Sub
 ' Counts only: a rule's places on slides and in notes together, with how many of those found were in notes.
 Private Sub WriteReport()
     Dim k As Variant, s As String, n As Long, f1 As Long, l1 As Long
+    If mHalf Then Exit Sub
     For Each k In mOrder
         If IsFormat(k) And Not mRead.Exists(SKP_TmSource(k)) Then
             If mPrev.Exists(k) Then s = s & IIf(Len(s) > 0, ", ", "") & mPrev(k)     ' not read this time: as it was

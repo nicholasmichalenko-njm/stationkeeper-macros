@@ -942,7 +942,7 @@ Private Function FontOf(ByVal sh As Object) As String
 End Function
 
 Public Function SKP_DeckSlideNumberFix(ByVal target As String) As String
-    Dim p As Object, c As Object, msg As String, rows As New Collection, d As Object, lay As Object, mph As Object, lph As Object, sld As Object, ph As Object, sh As Object
+    Dim p As Object, c As Object, msg As String, rows As New Collection, d As Object, lay As Object, putBack As Boolean, mph As Object, lph As Object, sld As Object, ph As Object, sh As Object
     Dim first As Long, onTitle As Boolean, want As Boolean, nAdded As Long, nOn As Long, nOff As Long, nTyped As Long, nReset As Long, i As Long, typed As Collection
     Set SKW_LastReport = Nothing
     Set p = SKP_Deck.SKP_Deck()
@@ -964,7 +964,9 @@ Public Function SKP_DeckSlideNumberFix(ByVal target As String) As String
             On Error GoTo Fail
         End If
         For Each lay In d.SlideMaster.CustomLayouts
-            If NumberPh(lay.Shapes) Is Nothing And Not mph Is Nothing And SKP_WantLayout(c, lay) Then
+            putBack = (NumberPh(lay.Shapes) Is Nothing And Not mph Is Nothing)
+            If putBack And Not SKP_Only Is Nothing Then putBack = SKP_WantLayout(c, lay)     ' only then: it looks at every slide
+            If putBack Then
                 On Error Resume Next
                 lay.Shapes.AddPlaceholder PH_NUMBER, mph.Left, mph.Top, mph.Width, mph.Height
                 If Err.Number = 0 Then nAdded = nAdded + 1: rows.Add SKW_Row("", "Layout " & lay.Name, "Slide number placeholder put back", "") _
