@@ -6,7 +6,9 @@ Attribute VB_Name = "SKP_TeWindow"
 '   DeckTechnicalEdit   the Word window's form (frmSKWTechEdit) for the deck open in PowerPoint: a row for each kind of edit
 '                       with how many were found, fixed and left; a row opens to its places, each with its slide.
 ' Writing: the Word window's rules (SKP_TeDeck reads the deck and runs them), those whose Slides is Yes. Speaker Notes: the
-' same, for the notes. By Hand: what Copy Review found in this deck that no macro fixes, found again by its words.
+' same, for the notes. Format: the deck checks that have a fix (SKP_TeFormat). They take minutes on a large deck, so each is
+' read when it is picked and Check is pressed, or all at once. By Hand: what Copy Review found in this deck that no macro fixes, found again by its words,
+' and what the deck checks only report.
 ' The first Fix saves one copy beside the deck and every fix goes into it (SKP_TeCopy); the deck itself is never changed.
 ' What was found, fixed and left goes back to the app in tech_edit_word.json: counts only, never the deck's words.
 ' =====================================================================
@@ -30,6 +32,8 @@ Private mDraftId As String
 Private mReported As Boolean
 Private mData As String
 Private mMissed As Long
+Private mRead As Object             ' the checks read (SKP_TmSource) -> why one has nothing to go by, or ""
+Private mPrev As Object             ' what the report said of a Format kind not read yet, as it was written
 Private mPending As Collection      ' changes not in the list yet, because Excel has it open
 Private mEarlier As String
 Private mWin As Object              ' the window
@@ -60,7 +64,7 @@ Private Function AddItem(ByVal kind As String, ByVal rule As String, ByVal hand 
     Dim x As Object
     Set x = CreateObject("Scripting.Dictionary")
     x("kind") = kind: x("rule") = rule: x("hand") = hand: x("box") = box: x("at") = at: x("raw") = raw: x("fix") = fixTo
-    x("words") = words: x("sup") = sup: x("ticked") = False: x("gone") = False: x("done") = False
+    x("words") = words: x("sup") = sup: x("src") = "": x("title") = "": x("near") = False: x("ticked") = False: x("gone") = False: x("done") = False
     mItems.Add x
     mLeft(kind) = mLeft(kind) + 1
     Set AddItem = x
@@ -77,6 +81,9 @@ Public Function SKP_TwOpen() As String
     Set mDeck = p
     Set mSeen = CreateObject("Scripting.Dictionary")
     Set mPending = New Collection
+    Set mItems = Nothing
+    Set mRead = CreateObject("Scripting.Dictionary")
+    Set mPrev = CreateObject("Scripting.Dictionary")
     mData = SKW_XsDataDir(p)
     ReadEntries True
     ' an edited copy that Copy Review read as a draft is a deck of its own: its fixes go into a new copy
@@ -89,7 +96,8 @@ Public Function SKP_TwOpen() As String
 End Function
 
 Private Function Scan() As String
-    Dim v As Variant, x As Object, k As String, rule As String, nm As String, found As Collection, kk As Variant, left1 As Long, b As Object
+    Dim v As Variant, x As Object, k As String, rule As String, nm As String, found As Collection, kk As Variant, b As Object, was As Collection
+    Set was = mItems
     Set mItems = New Collection
     Set mNames = CreateObject("Scripting.Dictionary")
     Set mLeft = CreateObject("Scripting.Dictionary")
@@ -117,18 +125,22 @@ Private Function Scan() As String
         AddKind k, nm
         AddItem k, rule, x("hand"), x("box"), x("at"), x("raw"), x("fix"), x("words"), x("sup")
     Next
+    For Each kk In Split(SKP_TM_FIX, "|")
+        AddKind CStr(Split(kk, "=")(0)), CStr(Split(kk, "=")(1))
+    Next
     ByHand
     Set SKW_TeDeck = Nothing
+    If Not was Is Nothing Then                            ' the format checks read before are not read again here
+        For Each x In was
+            If Len(x("src")) > 0 Then KeepItem x
+        Next
+    End If
     SKW_Status ""
     SKW_ProgressDone
     For Each kk In mSeen.Keys                             ' fixed in the notes before this window was opened: their line stays
         If Left$(kk, 2) = "n:" And mSeen(kk) > 0 Then AddKind CStr(kk), KindName(Mid$(kk, 3))
     Next
-    For Each kk In mOrder
-        If mLeft(kk) > mSeen(kk) Then mSeen(kk) = mLeft(kk)
-        left1 = left1 + mLeft(kk)
-    Next
-    Scan = LeftLine(left1)
+    Scan = LeftLine()
     Exit Function
 Fail:
     Scan = "The deck could not be read to its end (" & Err.Description & "), so this list is not complete."
@@ -138,12 +150,149 @@ Fail:
     SKW_ProgressDone
 End Function
 
-Private Function LeftLine(ByVal left1 As Long) As String
-    Dim k As Variant, n As Long
+Private Function LeftLine() As String
+    Dim k As Variant, n As Long, left1 As Long, t As Long
     For Each k In mOrder
+        If mLeft(k) > mSeen(k) Then mSeen(k) = mLeft(k)
+        left1 = left1 + mLeft(k)
         If mLeft(k) > 0 Then n = n + 1
     Next
-    LeftLine = IIf(left1 = 0, "Nothing left to do.", left1 & " place(s) left in " & n & " kind(s) on " & mDeck.Slides.Count & " slides. Nothing is ticked.")
+    t = SKP_TwTicked()
+    LeftLine = IIf(left1 = 0, "Nothing left to do" & IIf(Unread() > 0, " in what was checked.", "."), left1 & " place(s) left in " & n & " kind(s) on " & mDeck.Slides.Count & " slides. " & _
+        IIf(t = 0, "Nothing is ticked.", t & " ticked."))
+    If Unread() > 0 Then LeftLine = LeftLine & " Format is not checked yet: pick All Format Checks and press Check."
+End Function
+
+' ---------------------------------------------------------------------
+' Format: the deck checks, read when asked for
+' ---------------------------------------------------------------------
+Private Function IsFormat(ByVal k As String) As Boolean
+    IsFormat = (Left$(k, 5) = "deck:")
+End Function
+
+' How many Format reads are still to do.
+Private Function Unread() As Long
+    Dim v As Variant
+    For Each v In Split(SKP_TM_FIX, "|")
+        If Not mRead.Exists(Split(v, "=")(0)) Then Unread = Unread + 1
+    Next
+    If Not mRead.Exists("hand") Then Unread = Unread + 1
+End Function
+
+Private Sub KeepItem(ByVal x As Object)
+    AddKind x("kind"), SKP_TmName(x("kind"))
+    mItems.Add x
+    mLeft(x("kind")) = mLeft(x("kind")) + 1
+End Sub
+
+' Reads one check again (or for the first time): its places before are forgotten.
+Private Sub ReadOne(ByVal src As String)
+    Dim keep As Collection, x As Object, r As Variant, why As String, k As Variant, byKey As Object, id As String, sld As Object, n As Long
+    Set keep = mItems
+    Set mItems = New Collection
+    For Each x In keep
+        If x("src") <> src Then mItems.Add x
+    Next
+    For Each k In mOrder
+        If IsFormat(k) Then
+            If SKP_TmSource(k) = src Then mLeft(k) = 0
+        End If
+    Next
+    SKW_Status "Checking " & LCase$(IIf(src = "hand", "what is left by hand", SKP_TmName(src))) & "..."
+    Set byKey = CreateObject("Scripting.Dictionary")
+    For Each r In SKP_TmRead(mDeck, src, why)
+        id = r(0) & "|" & r(1) & "|" & r(2)
+        If byKey.Exists(id) And r(4) Then                  ' the fix does them together, so they are one place
+            Set x = byKey(id)
+            If Len(x("words")) < 200 And InStr(x("words"), r(3)) = 0 Then x("words") = x("words") & "; " & SKW_TeOneLine(r(3))
+        Else
+            AddKind CStr(r(0)), SKP_TmName(r(0))
+            Set x = AddItem(CStr(r(0)), CStr(r(0)), Not r(4), 0, 0, "", "", SKW_TeOneLine(CStr(r(3))), -1)
+            x("src") = src: x("where") = r(1): x("name") = r(2): x("slide") = 0: x("sid") = 0: x("shape") = 0
+            If r(1) Like "Slide #*" Or r(1) Like "Notes #*" Then
+                n = CLng(Mid$(r(1), 7))
+                Set sld = mDeck.Slides(n)
+                x("slide") = n: x("sid") = sld.SlideID
+                x("title") = SKP_SlideTitleOf(sld)
+            End If
+            Set byKey(id) = x
+        End If
+    Next
+    mRead(src) = why
+    For Each k In mOrder
+        If mLeft(k) > mSeen(k) Then mSeen(k) = mLeft(k)
+    Next
+End Sub
+
+' Reads a kind's check, or every one. Returns the window's line.
+Private Function ReadFormat(ByVal kind As String) As String
+    Dim v As Variant
+    SKW_ProgressTitle "Deck technical edit"
+    On Error GoTo Fail
+    If kind = "deck:all" Then
+        For Each v In Split(SKP_TM_FIX, "|")
+            ReadOne CStr(Split(v, "=")(0))
+        Next
+        ReadOne "hand"
+    Else
+        ReadOne SKP_TmSource(kind)
+    End If
+    ReadFormat = LeftLine()
+Finish:
+    SKW_Status ""
+    SKW_ProgressDone
+    Exit Function
+Fail:
+    ReadFormat = "PowerPoint stopped the check (" & Err.Description & "). Pick it and press Check to try again."
+    Resume Finish
+End Function
+
+' What the window's button says for the kind that is open: Check for one not read yet.
+Public Function SKP_TwAgainWord(ByVal kind As String) As String
+    SKP_TwAgainWord = "Check Again"
+    If mRead Is Nothing Or Not IsFormat(kind) Then Exit Function
+    If kind = "deck:all" Then SKP_TwAgainWord = "Check": Exit Function
+    If Not mRead.Exists(SKP_TmSource(kind)) Then SKP_TwAgainWord = "Check"
+End Function
+
+' The where a place has now: slides moved by hand since keep their own number inside PowerPoint.
+Private Function WhereNow(ByVal x As Object) As String
+    Dim sld As Object
+    WhereNow = x("where")
+    If x("sid") = 0 Then Exit Function
+    On Error Resume Next
+    Set sld = mDeck.Slides.FindBySlideID(x("sid"))
+    On Error GoTo 0
+    If Not sld Is Nothing Then WhereNow = Left$(x("where"), 6) & sld.SlideIndex
+End Function
+
+' Fixes the ticked places of every Format kind. Returns how many are gone; tried: how many were ticked. msg: what stopped.
+Private Function FixFormat(ByRef tried As Long, ByRef msg As String) As Long
+    Dim v As Variant, kind As String, x As Object, only As Object, said As String, r As Variant, n As Long, before As Long, sld As Object, sid As Long, ttl As String
+    For Each v In Split(SKP_TM_FIX, "|")
+        kind = Split(v, "=")(0)
+        Set only = CreateObject("Scripting.Dictionary")
+        n = 0
+        For Each x In mItems
+            If x("ticked") And x("kind") = kind Then only(WhereNow(x) & "|" & x("name")) = 1: n = n + 1
+        Next
+        If n > 0 Then
+            tried = tried + n
+            before = mLeft(kind)
+            SKW_Status "Fixing " & LCase$(SKP_TmName(kind)) & "..."
+            For Each r In SKP_TmFix(mDeck, kind, only, said)
+                sid = 0: ttl = ""
+                If r(0) Like "Slide #*" Or r(0) Like "Notes #*" Then
+                    Set sld = mDeck.Slides(CLng(Mid$(r(0), 7)))
+                    sid = sld.SlideID: ttl = SKP_SlideTitleOf(sld)
+                End If
+                mPending.Add Array(sid, ttl, r(0), SKP_TmName(kind), SKW_TeOneLine(CStr(r(1))), SKW_TeOneLine(CStr(r(2))), "Format")
+            Next
+            If Len(said) > 0 Then msg = msg & " " & SKP_TmName(kind) & ": " & said
+            ReadOne kind                                    ' what is left is what the check still finds
+            If before > mLeft(kind) Then FixFormat = FixFormat + IIf(before - mLeft(kind) > n, n, before - mLeft(kind))
+        End If
+    Next
 End Function
 
 ' ---------------------------------------------------------------------
@@ -294,8 +443,12 @@ Private Sub ReadEntries(ByVal first As Boolean)
         rule = SKW_TeGet(x, "rule")
         If Len(rule) > 0 Then
             n = CLng(Val(SKW_TeGet(x, "notes")))
+            If IsFormat(rule) Then mPrev(rule & IIf(LCase$(SKW_TeGet(x, "hand")) = "true", "#", "")) = "{""rule"": " & SKW_TeQ(rule) & ", ""found"": " & CLng(Val(SKW_TeGet(x, "found"))) & _
+                ", ""fixed"": " & CLng(Val(SKW_TeGet(x, "fixed"))) & ", ""left"": " & CLng(Val(SKW_TeGet(x, "left"))) & ", ""hand"": " & IIf(LCase$(SKW_TeGet(x, "hand")) = "true", "true", "false") & "}"
             If LCase$(SKW_TeGet(x, "hand")) = "true" Then
                 mSeen(rule & "#") = CLng(Val(SKW_TeGet(x, "found")))
+            ElseIf IsFormat(rule) Then
+                mSeen(rule) = CLng(Val(SKW_TeGet(x, "found")))
             Else
                 mSeen(rule) = CLng(Val(SKW_TeGet(x, "found"))) - n
                 If n > 0 Then mSeen("n:" & rule) = n
@@ -308,7 +461,9 @@ End Sub
 Private Sub WriteReport()
     Dim k As Variant, s As String, n As Long, f1 As Long, l1 As Long
     For Each k In mOrder
-        If Left$(k, 2) <> "n:" Then
+        If IsFormat(k) And Not mRead.Exists(SKP_TmSource(k)) Then
+            If mPrev.Exists(k) Then s = s & IIf(Len(s) > 0, ", ", "") & mPrev(k)     ' not read this time: as it was
+        ElseIf Left$(k, 2) <> "n:" Then
             f1 = mSeen(k): l1 = mLeft(k): n = 0
             If mNames.Exists("n:" & k) Then n = mSeen("n:" & k): f1 = f1 + n: l1 = l1 + mLeft("n:" & k)
             s = s & IIf(Len(s) > 0, ", ", "") & "{""rule"": " & SKW_TeQ(Replace(k, "#", "")) & ", ""found"": " & f1 & ", ""fixed"": " & (f1 - l1) & _
@@ -326,6 +481,8 @@ Private Function GroupOf(ByVal k As String) As String
         GroupOf = "By Hand"
     ElseIf Left$(k, 2) = "n:" Then
         GroupOf = "Speaker Notes"
+    ElseIf IsFormat(k) Then
+        GroupOf = "Format"
     Else
         GroupOf = "Writing"
     End If
@@ -333,13 +490,16 @@ End Function
 
 ' One line each, as SKW_TwKinds, with the kind's group last.
 Public Function SKP_TwKinds() As String
-    Dim k As Variant, a As String, b As String, c As String, d As String, s As String, g As String
+    Dim k As Variant, a As String, b As String, c As String, d As String, e As String, s As String, g As String
     If mOrder Is Nothing Then Exit Function
     For Each k In mOrder
         g = GroupOf(k)
         s = k & "|" & Replace(mNames(k), "|", "/") & "|" & mSeen(k) & "|" & (mSeen(k) - mLeft(k)) & "|" & mLeft(k) & "|" & IIf(g = "By Hand", "1", "0") & "|" & g & vbLf
-        If g = "By Hand" Then
-            d = d & s
+        If g = "Format" Then
+            If Not mRead.Exists(SKP_TmSource(k)) Then s = k & "|" & mNames(k) & " (not checked yet)||||0|" & g & vbLf
+            e = e & s
+        ElseIf g = "By Hand" Then
+            If mRead.Exists(SKP_TmSource(k)) Or Not IsFormat(k) Then d = d & s
         ElseIf g = "Speaker Notes" Then
             c = c & s
         ElseIf mSeen(k) > 0 Then
@@ -348,13 +508,22 @@ Public Function SKP_TwKinds() As String
             b = b & s
         End If
     Next
-    s = a & b & c & d
+    If Unread() > 0 Then e = "deck:all|All Format Checks||||0|Format" & vbLf & e
+    s = a & b & c & e & d
     If Len(s) > 0 Then SKP_TwKinds = Left$(s, Len(s) - 1)
 End Function
 
 Private Function Where1(ByVal x As Object, ByRef num As String) As String
     Dim b As Object
-    If x("box") = 0 Then num = CStr(x("slide")): Exit Function
+    If x("box") = 0 Then
+        num = IIf(x("slide") = 0, "", CStr(x("slide")))
+        If Len(x("src")) > 0 And x("slide") = 0 Then
+            Where1 = x("where") & ":  "
+        ElseIf Len(x("title")) > 0 Then
+            Where1 = SKW_TeOneLine(Left$(x("title"), 40)) & IIf(Left$(x("where"), 5) = "Notes", " (speaker notes)", "") & ":  "
+        End If
+        Exit Function
+    End If
     Set b = SKP_TdBoxes()(x("box"))
     num = CStr(b("slide"))
     Where1 = SKW_TeOneLine(Left$(b("title"), 40))
@@ -383,8 +552,13 @@ End Function
 Public Function SKP_TwHead(ByVal kind As String) As String
     Dim n As Long
     If mNames Is Nothing Then Exit Function
+    If kind = "deck:all" Then SKP_TwHead = "Every format check, one after the other: press Check. On a deck of several hundred slides it takes a few minutes.": Exit Function
     If Not mNames.Exists(kind) Then Exit Function
     n = mLeft(kind)
+    If IsFormat(kind) Then
+        If Not mRead.Exists(SKP_TmSource(kind)) Then SKP_TwHead = mNames(kind) & ": not checked yet. Press Check.": Exit Function
+        If n = 0 And Right$(kind, 1) <> "#" And Len(mRead(SKP_TmSource(kind))) > 0 Then SKP_TwHead = mNames(kind) & ": not checked, because " & mRead(SKP_TmSource(kind)): Exit Function
+    End If
     SKP_TwHead = mNames(kind) & IIf(Left$(kind, 2) = "n:", " in speaker notes", "") & ": " & IIf(n = 0, "none left", n & IIf(n = 1, " place", " places"))
     If n > SHOWN Then SKP_TwHead = SKP_TwHead & ", the first " & SHOWN & " shown" & IIf(Right$(kind, 1) = "#", "", "; Tick All ticks every one")
     If Right$(kind, 1) = "#" And n > 0 Then SKP_TwHead = SKP_TwHead & ", to change by hand"
@@ -428,6 +602,7 @@ Public Function SKP_TwShow(ByVal num As Long) As String
     On Error GoTo Fail
     If mDeck.Windows.Count = 0 Then SKP_TwShow = "The deck has no window to show it in.": Exit Function
     If x("box") > 0 Then Set b = SKP_TdBoxes()(x("box")): n = b("sid") Else n = x("sid")
+    If n = 0 And Len(x("src")) > 0 Then SKP_TwShow = x("where") & " is on no slide of its own: see View > Slide Master.": Exit Function
     On Error Resume Next
     Set sld = mDeck.Slides.FindBySlideID(n)
     On Error GoTo Fail
@@ -438,6 +613,14 @@ Public Function SKP_TwShow(ByVal num As Long) As String
     w.View.GotoSlide sld.SlideIndex
     SKP_TwShow = "Shown on slide " & sld.SlideIndex & "."
     If b Is Nothing Then
+        If Len(x("src")) > 0 Then
+            If Len(x("name")) > 0 And Left$(x("where"), 5) <> "Notes" Then
+                For Each sh In SKP_Shapes(sld)
+                    If sh.Name = x("name") Then sh.Select: Exit For
+                Next
+            End If
+            Exit Function
+        End If
         Set sh = SKP_FindShape(mDeck, n, x("shape"))
         If Not sh Is Nothing Then sh.Select
         Exit Function
@@ -511,11 +694,16 @@ Private Function CLOSED() As String
     CLOSED = "The deck this list was made for is closed. Close this window and open it again."
 End Function
 
-Public Function SKP_TwAgain() As String
+' Check Again: the words of the whole deck, or, with a Format kind open, that check. kind: the one open in the window.
+Public Function SKP_TwAgain(Optional ByVal kind As String = "") As String
     If mDeck Is Nothing Then Exit Function
     If Not DeckOpen() Then SKP_TwAgain = CLOSED(): Exit Function
-    ReadEntries False
-    SKP_TwAgain = Scan()
+    If IsFormat(kind) Then
+        SKP_TwAgain = ReadFormat(kind)
+    Else
+        ReadEntries False
+        SKP_TwAgain = Scan()
+    End If
     SKP_TwAgain = SKP_TwAgain & WriteList()
     WriteReport
 End Function
@@ -617,7 +805,7 @@ Private Function WriteList() As String
         On Error GoTo 0
         n = 0
         If Not sld Is Nothing Then n = sld.SlideIndex
-        rows.Add Array(n, r(1), r(2), r(3), r(4), r(5), r(6))
+        rows.Add Array(IIf(n = 0, "", n), r(1), r(2), r(3), r(4), r(5), r(6))
     Next
     SKW_Status "Writing the list of changes..."
     msg = SKP_TcList(SKP_TcListPath(mDeck), rows)
@@ -632,7 +820,7 @@ End Function
 
 Public Function SKP_TwFix() As String
     Dim x As Object, y As Object, by1 As Object, rest As Object, log1 As Object, k As Variant, was As Long, msg As String, c As Object, s As String, fresh As Boolean
-    Dim done As Long, skipped As Long, close1 As Long, refused As Long, nW As Long, nM As Long, sld As Object, noNote As Long, saved As String
+    Dim done As Long, skipped As Long, close1 As Long, refused As Long, nW As Long, nM As Long, sld As Object, noNote As Long, saved As String, nF As Long, tried As Long, fmtSaid As String
     If mItems Is Nothing Or mDeck Is Nothing Then SKP_TwFix = "Nothing is listed yet.": Exit Function
     was = SKP_TwTicked()
     If was = 0 Then SKP_TwFix = "Tick what to fix first.": Exit Function
@@ -656,7 +844,6 @@ Public Function SKP_TwFix() As String
             If x("ticked") Then
                 If Not by1.Exists(x("box")) Then by1.Add x("box"), New Collection
                 by1(x("box")).Add x
-                If Not x.Exists("near") Then x("near") = False
             End If
         End If
     Next
@@ -665,6 +852,8 @@ Public Function SKP_TwFix() As String
     For Each k In by1.Keys
         FixBox SKP_TdBoxes()(k), by1(k), rest(k), log1, done, skipped, close1, refused
     Next
+    nF = FixFormat(tried, fmtSaid)                          ' after the words: a layout can move a shape, not its words
+    done = done + nF
 Finish:
     On Error Resume Next
     For Each k In log1.Keys
@@ -681,12 +870,16 @@ Finish:
     If Err.Number <> 0 Then saved = " PowerPoint could not save the copy (" & Err.Description & "): save it there."
     Err.Clear
     On Error GoTo 0
-    s = "Fixed " & done & " of " & was & IIf(done > 0, ": " & nW & IIf(nW = 1, " word", " words") & " and " & nM & IIf(nM = 1, " mark", " marks") & " on " & _
-        log1.Count & IIf(log1.Count = 1, " slide", " slides"), "") & "." & IIf(fresh, " They are in " & mDeck.Name & ", open now; the first deck is not changed.", "")
+    s = "Fixed " & done & " of " & was
+    If log1.Count > 0 Then s = s & ": " & nW & IIf(nW = 1, " word", " words") & " and " & nM & IIf(nM = 1, " mark", " marks") & " on " & log1.Count & IIf(log1.Count = 1, " slide", " slides")
+    If nF > 0 Then s = s & IIf(log1.Count > 0, ", and ", ": ") & nF & IIf(nF = 1, " format place", " format places")
+    s = s & "." & IIf(fresh, " They are in " & mDeck.Name & ", open now; the first deck is not changed.", "")
     If Len(msg) > 0 Then s = "PowerPoint stopped the fix (" & msg & "). " & s
     If skipped > 0 Then s = s & " " & skipped & " changed since the list was made, so they were left. Press Check Again."
     If close1 > 0 Then s = s & " " & close1 & IIf(close1 = 1, " stands", " stand") & " where another fix was made. Press Check Again, then fix them."
     If refused > 0 Then s = s & " PowerPoint did not take " & refused & "."
+    If tried > nF Then s = s & " " & (tried - nF) & IIf(tried - nF = 1, " format place is", " format places are") & " still found after the fix: see them in the list."
+    s = s & fmtSaid
     If noNote > 0 Then s = s & " " & noNote & IIf(noNote = 1, " slide", " slides") & " could not be given a comment; the list has the changes."
     s = s & saved & WriteList()
     WriteReport

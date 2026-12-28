@@ -5,7 +5,7 @@
 ' with its page, the words around it, its fix and a tick; Show takes the document there. Nothing is ticked at the start.
 ' The work is in SKW_TeWindow; the controls are built in code, so this form needs no designer.
 ' 1.72.0: the same window for the deck open in PowerPoint (SKP_TeWindow does the work then), kept above PowerPoint, with a
-' heading for each group: Writing, Speaker Notes, By Hand.
+' heading for each group: Writing, Speaker Notes, Format, By Hand.
 ' =====================================================================
 Option Explicit
 
@@ -172,6 +172,7 @@ Private Sub FillItems()
     Next
     btnTick.Enabled = n > 0 And Not hand
     btnShow.Enabled = n > 0
+    If mDeck Then btnAgain.Caption = SKP_TwAgainWord(mOpen)
     mBusy = False
     Ticked
 End Sub
@@ -213,7 +214,7 @@ Private Sub btnShow_Click()
 End Sub
 
 Private Sub btnAgain_Click()
-    If mDeck Then Reload SKP_TwAgain() Else Reload SKW_TwAgain()
+    If mDeck Then Reload SKP_TwAgain(mOpen) Else Reload SKW_TwAgain()
 End Sub
 
 Private Sub btnFix_Click()

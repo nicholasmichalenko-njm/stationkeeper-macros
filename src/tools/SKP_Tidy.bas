@@ -220,7 +220,7 @@ Public Function SKP_DeckAcronymFirstUseFix(ByVal target As String) As String
 Fail:
     SKP_DeckAcronymFirstUseFix = "Acronym fix stopped: " & Err.Description
     On Error Resume Next
-    If Not c Is Nothing Then c.Close
+    SKP_DropCopy c
 End Function
 
 ' ---------------------------------------------------------------------
@@ -310,7 +310,7 @@ Public Function SKP_DeckMarkingFix(ByVal target As String) As String
             On Error GoTo Fail
         End If
         For Each lay In d.SlideMaster.CustomLayouts
-            If PhOfType(lay.Shapes, TPH_FOOTER) Is Nothing And Not mph Is Nothing Then
+            If PhOfType(lay.Shapes, TPH_FOOTER) Is Nothing And Not mph Is Nothing And SKP_WantLayout(c, lay) Then
                 On Error Resume Next
                 lay.Shapes.AddPlaceholder TPH_FOOTER, mph.Left, mph.Top, mph.Width, mph.Height
                 If Err.Number = 0 Then nAdded = nAdded + 1: rows.Add SKW_Row("", "Layout " & lay.Name, "Footer placeholder put back", "") _
@@ -321,6 +321,7 @@ Public Function SKP_DeckMarkingFix(ByVal target As String) As String
         Next
     Next
     For Each sld In c.Slides
+        If SKP_Want("Slide " & sld.SlideIndex, "") Then
         Set ph = PhOfType(sld.Shapes, TPH_FOOTER)
         If ph Is Nothing Then
             sld.HeadersFooters.Footer.Visible = 0
@@ -348,6 +349,7 @@ Public Function SKP_DeckMarkingFix(ByVal target As String) As String
                 rows.Add SKW_Row(sld.SlideIndex, SKP_SlideTitleOf(sld), "Still no """ & mark & """ marking", "Put it in DeckFooterText, or on the template's master")
             End If
         End If
+        End If
     Next
     SKP_FinishCopy c
     FinishReport "Deck Marking Fix", nAdded & " footer placeholder(s) put back, " & nOn & " footer(s) turned on, " & nText & " footer(s) set to """ & want & """, " & nNoMark & _
@@ -357,7 +359,7 @@ Public Function SKP_DeckMarkingFix(ByVal target As String) As String
 Fail:
     SKP_DeckMarkingFix = "Marking fix stopped: " & Err.Description
     On Error Resume Next
-    If Not c Is Nothing Then c.Close
+    SKP_DropCopy c
 End Function
 
 ' ---------------------------------------------------------------------
@@ -495,7 +497,7 @@ Public Function SKP_DeckResetPlaceholders(ByVal target As String) As String
                 Set lph = LayoutTwin(sld, sh, label)
                 If Not lph Is Nothing Then
                     d = Drift(sh, lph, IsTitlePh(sh))
-                    If Len(d) > 0 Then
+                    If Len(d) > 0 And SKP_Want("Slide " & sld.SlideIndex, label) Then
                         sh.Left = lph.Left: sh.Top = lph.Top: sh.Width = lph.Width: sh.Height = lph.Height
                         If IsTitlePh(sh) And sh.TextFrame.HasText Then
                             fn = FirstRunFont(lph, sz)
@@ -517,7 +519,7 @@ Public Function SKP_DeckResetPlaceholders(ByVal target As String) As String
 Fail:
     SKP_DeckResetPlaceholders = "Reset placeholders stopped: " & Err.Description
     On Error Resume Next
-    If Not c Is Nothing Then c.Close
+    SKP_DropCopy c
 End Function
 
 ' ---------------------------------------------------------------------
@@ -620,7 +622,7 @@ Public Function SKP_DeckPictureAspectFix(ByVal target As String) As String
     SKW_Status "Giving stretched pictures their shape back..."
     For Each sld In c.Slides
         For Each sh In SKP_Shapes(sld)
-            If IsPicture(sh) And sh.Height > 0 Then
+            If SKP_Want("Slide " & sld.SlideIndex, sh.Name) And IsPicture(sh) And sh.Height > 0 Then
                 If OwnSize(sh, w, h) Then
                     If Abs((sh.Width / sh.Height) / (w / h) - 1) > 0.03 Then
                         bw = sh.Width: bh = sh.Height
@@ -649,7 +651,7 @@ Public Function SKP_DeckPictureAspectFix(ByVal target As String) As String
 Fail:
     SKP_DeckPictureAspectFix = "Picture fix stopped: " & Err.Description
     On Error Resume Next
-    If Not c Is Nothing Then c.Close
+    SKP_DropCopy c
 End Function
 
 ' ---------------------------------------------------------------------
@@ -806,6 +808,32 @@ Private Function LangRows(ByVal p As Object, ByVal want As Long, ByVal rows As C
     LangRows = n
 End Function
 
+' The languages of a text range other than the one wanted, named; "" when there is none.
+Private Function LangsIn(ByVal tr As Object, ByVal want As Long) As String
+    Dim rn As Object, id As Long, seen As Object
+    On Error Resume Next
+    If tr.LanguageID = want Then Exit Function               ' all of it: no need to go run by run
+    Set seen = CreateObject("Scripting.Dictionary")
+    For Each rn In tr.Runs
+        id = 0
+        If Len(Trim$(rn.Text)) > 0 Then id = rn.LanguageID
+        If id <> want And id <> 0 Then seen(LangName(id)) = 1
+    Next
+    LangsIn = Join(seen.Keys, ", ")
+End Function
+
+' The places the language fix would change, one for each shape: Array(where, shape, words, True). msg: why it cannot say. 1.72.0
+Public Function SKP_LangPlaces(ByVal p As Object, ByRef msg As String) As Collection
+    Dim out As New Collection, pl As Variant, want As Long, label As String, s As String
+    Set SKP_LangPlaces = out
+    want = LangId(label)
+    If want <= 0 Then msg = "DeckLanguage """ & label & """ is not a language this tool knows.": Exit Function
+    For Each pl In SKP_TextPlaces(p)
+        s = LangsIn(pl(1), want)
+        If Len(s) > 0 Then out.Add Array(pl(0), pl(3), s & " in: " & SKW_Excerpt(pl(1).Text, 50) & "  ->  " & label, True)
+    Next
+End Function
+
 Public Function SKP_DeckLanguageCheck() As String
     Dim p As Object, msg As String, rows As New Collection, want As Long, label As String, n As Long
     msg = OpenDeck(p, "Deck proofing language")
@@ -820,7 +848,7 @@ Public Function SKP_DeckLanguageCheck() As String
 End Function
 
 Public Function SKP_DeckLanguageFix(ByVal target As String) As String
-    Dim p As Object, c As Object, msg As String, rows As New Collection, want As Long, label As String, n As Long, pl As Variant
+    Dim p As Object, c As Object, msg As String, rows As New Collection, want As Long, label As String, n As Long, pl As Variant, was As String
     msg = OpenDeck(p, "Deck language fix")
     If Len(msg) > 0 Then SKP_DeckLanguageFix = msg: Exit Function
     want = LangId(label)
@@ -829,12 +857,19 @@ Public Function SKP_DeckLanguageFix(ByVal target As String) As String
     If Len(msg) > 0 Then SKP_DeckLanguageFix = msg: Exit Function
     On Error GoTo Fail
     SKW_Status "Marking text as " & label & "..."
-    n = LangRows(c, want, rows)
+    If SKP_Only Is Nothing Then n = LangRows(c, want, rows)
     On Error Resume Next
     For Each pl In SKP_TextPlaces(c)
-        pl(1).LanguageID = want
+        If SKP_Want(pl(0), pl(3)) Then
+            If SKP_Only Is Nothing Then
+                pl(1).LanguageID = want
+            Else                                            ' a table's cells share its name: only the ones that need it
+                was = LangsIn(pl(1), want)
+                If Len(was) > 0 Then n = n + 1: rows.Add SKW_Row(was, 1, pl(0), SKW_Excerpt(pl(1).Text, 50)): pl(1).LanguageID = want
+            End If
+        End If
     Next
-    c.DefaultLanguageID = want
+    If SKP_Only Is Nothing Then c.DefaultLanguageID = want
     On Error GoTo Fail
     SKP_FinishCopy c
     FinishReport "Deck Language Fix", n & " text run(s) set to " & label & ", and the deck's default language. The rows show what they were. " & _
@@ -844,7 +879,7 @@ Public Function SKP_DeckLanguageFix(ByVal target As String) As String
 Fail:
     SKP_DeckLanguageFix = "Language fix stopped: " & Err.Description
     On Error Resume Next
-    If Not c Is Nothing Then c.Close
+    SKP_DropCopy c
 End Function
 
 ' ---------------------------------------------------------------------
@@ -1010,7 +1045,7 @@ Public Function SKP_DeckTableStyleFix(ByVal target As String) As String
     SKW_Status "Applying the Global table style..."
     For Each sld In c.Slides
         For Each sh In SKP_Shapes(sld)
-            If sh.HasTable Then
+            If sh.HasTable And SKP_Want("Slide " & sld.SlideIndex, sh.Name) Then
                 If StrComp(sh.Table.Style.Id, id, vbTextCompare) <> 0 Then
                     nm = sh.Table.Style.Name
                     sh.Table.ApplyStyle id, False
@@ -1028,5 +1063,5 @@ Public Function SKP_DeckTableStyleFix(ByVal target As String) As String
 Fail:
     SKP_DeckTableStyleFix = "Table style fix stopped: " & Err.Description
     On Error Resume Next
-    If Not c Is Nothing Then c.Close
+    SKP_DropCopy c
 End Function

@@ -13,6 +13,8 @@ Attribute VB_Name = "SKP_Fix"
 Option Explicit
 
 Public SKP_TestTemplate As String   ' tests: the reference template, instead of the DeckTemplate setting
+Public SKP_Into As Object           ' 1.72.0 (LD-4): the copy the Technical Edit window's fixes go into; a fix then makes none of its own
+Public SKP_Only As Object           ' ... and the places to fix, where|name; Nothing for all of them
 Public SKP_LastCopy As String       ' the copy the last fix (or marked overlap copy) saved
 
 Private Const PH_TITLE As Long = 1, PH_BODY As Long = 2, PH_CTITLE As Long = 3, PH_SUBTITLE As Long = 4
@@ -67,6 +69,7 @@ End Sub
 Private Function FixCopy(ByVal p As Object, ByVal what As String, ByVal target As String, ByRef c As Object) As String
     Set c = Nothing
     SKP_LastCopy = ""
+    If Not SKP_Into Is Nothing Then Set c = SKP_Into: SKP_LastCopy = c.FullName: Exit Function
     If Len(p.Path) = 0 Then FixCopy = "Save the deck first, so the copy has a folder to go in.": Exit Function
     If LCase$(Left$(p.FullName, 4)) = "http" Then FixCopy = "The deck is opened from the web. Open it from the synced folder (or save a local copy) first.": Exit Function
     If Len(target) = 0 Then target = p.Path & "\" & SKW_Stem(p.Name) & " - " & what & " " & Format$(Now, "yyyy-mm-dd hhnn") & ".pptx"
@@ -83,6 +86,7 @@ End Function
 ' Saves and closes the copy, then opens it in a window for review (not in tests).
 Private Sub FinishCopy(ByVal c As Object)
     Dim app As Object
+    If Not SKP_Into Is Nothing Then SKW_Status "": Exit Sub   ' its owner saves it
     On Error Resume Next
     Set app = c.Application
     c.Save
@@ -90,6 +94,30 @@ Private Sub FinishCopy(ByVal c As Object)
     If Not SKW_IsQuiet() Then app.Presentations.Open FileName:=SKP_LastCopy, ReadOnly:=0, Untitled:=0, WithWindow:=-1
     SKW_Status ""
 End Sub
+
+' A fix that stopped closes the copy it made, never the Technical Edit window's.
+Public Sub SKP_DropCopy(ByVal c As Object)
+    On Error Resume Next
+    If c Is Nothing Or Not SKP_Into Is Nothing Then Exit Sub
+    c.Close
+End Sub
+
+' Is this place one to fix? where: "Slide 12", "Notes 12", "Layout Title Only", "Master Kestrel", "Deck".
+Public Function SKP_Want(ByVal where As String, ByVal nm As String) As Boolean
+    If SKP_Only Is Nothing Then SKP_Want = True Else SKP_Want = SKP_Only.Exists(where & "|" & nm)
+End Function
+
+' Is this layout one to fix: ticked itself, or a slide to fix is on it and cannot be fixed without it.
+Public Function SKP_WantLayout(ByVal c As Object, ByVal lay As Object) As Boolean
+    Dim sld As Object
+    SKP_WantLayout = SKP_Want("Layout " & lay.Name, "")
+    If SKP_WantLayout Then Exit Function
+    For Each sld In c.Slides
+        If SKP_Want("Slide " & sld.SlideIndex, "") Then
+            If LayKey(sld.CustomLayout) = LayKey(lay) Then SKP_WantLayout = True: Exit Function
+        End If
+    Next
+End Function
 
 Private Function BaseName(ByVal nm As String) As String
     Dim i As Long
@@ -296,7 +324,7 @@ Public Function SKP_DeckConformToTemplate(ByVal target As String) As String
     Set td = TemplateDesign(c, tl)
     For Each sld In c.Slides
         Set lay = sld.CustomLayout
-        If Not IsTemplateLayout(lay, td, tl) Then
+        If SKP_Want("Slide " & sld.SlideIndex, "") And Not IsTemplateLayout(lay, td, tl) Then
             Set nl = MatchLayout(lay, td, tl, how)
             ttl = SlideTitleOf(sld)
             If nl Is Nothing Then
@@ -310,7 +338,7 @@ Public Function SKP_DeckConformToTemplate(ByVal target As String) As String
             End If
         End If
     Next
-    purge = PurgeUnused(c, td, tl, rows)
+    If SKP_Want("Unused layouts", "") Then purge = PurgeUnused(c, td, tl, rows)
     FinishCopy c
     SKW_ReportFor "Deck Conform to Template", nMoved & " slide(s) moved onto template layouts, " & nLeft & " left for you to place. " & purge & _
         " Compared with " & src & ". Moving a slide keeps its text and places it in the layout's placeholders; positions follow the layout, local formatting stays. " & _
@@ -320,7 +348,37 @@ Public Function SKP_DeckConformToTemplate(ByVal target As String) As String
 Fail:
     SKP_DeckConformToTemplate = "Conform to template stopped: " & Err.Description
     On Error Resume Next
-    If Not c Is Nothing Then c.Close
+    SKP_DropCopy c
+End Function
+
+' The places the fix above would change, for the Technical Edit window: Array(where, "", words, can be fixed). 1.72.0
+Public Function SKP_LayoutPlaces(ByVal p As Object) As Collection
+    Dim out As New Collection, tl As Object, src As String, td As Object, sld As Object, lay As Object, nl As Object, how As String, d As Object, n As Long, m As Long, used As Object
+    Set tl = TemplateLayouts(p, src)
+    Set td = TemplateDesign(p, tl)
+    Set used = CreateObject("Scripting.Dictionary")
+    For Each sld In p.Slides
+        Set lay = sld.CustomLayout
+        used(LayKey(lay)) = 1: used("d" & sld.Design.Index) = 1
+        If Not IsTemplateLayout(lay, td, tl) Then
+            Set nl = MatchLayout(lay, td, tl, how)
+            If nl Is Nothing Then
+                out.Add Array("Slide " & sld.SlideIndex, "", "On " & lay.Design.Name & " / " & lay.Name & ": no template layout matches, so pick one (Home > Layout)", False)
+            Else
+                out.Add Array("Slide " & sld.SlideIndex, "", "On " & lay.Design.Name & " / " & lay.Name & "  ->  " & nl.Name, True)
+            End If
+        End If
+    Next
+    For Each d In p.Designs
+        If Not SameDesign(d, td) And Not used.Exists("d" & d.Index) Then m = m + 1
+        For Each lay In d.SlideMaster.CustomLayouts
+            If Not used.Exists(LayKey(lay)) Then
+                If Not IsTemplateLayout(lay, td, tl) Then n = n + 1
+            End If
+        Next
+    Next
+    If n + m > 0 Then out.Add Array("Unused layouts", "", n & " layout(s) and " & m & " master(s) no slide uses, not the template's  ->  taken out", True)
+    Set SKP_LayoutPlaces = out
 End Function
 
 ' Deletes unused layouts that are not template layouts, then masters no slide uses (not the template's). Returns a sentence.
@@ -382,7 +440,7 @@ Public Function SKP_DeckRemoveUnusedLayouts(ByVal target As String) As String
 Fail:
     SKP_DeckRemoveUnusedLayouts = "Remove unused layouts stopped: " & Err.Description
     On Error Resume Next
-    If Not c Is Nothing Then c.Close
+    SKP_DropCopy c
 End Function
 
 ' ---------------------------------------------------------------------
@@ -496,6 +554,40 @@ Public Function SKP_FontRows(ByVal p As Object, ByVal allowed As Collection, ByR
     Set SKP_FontRows = rows
 End Function
 
+' The places the font fix would change, one for each shape: Array(where, shape, words, True). none: no list to go by. 1.72.0
+Public Function SKP_FontPlaces(ByVal p As Object, ByRef none As Boolean) As Collection
+    Dim out As New Collection, allowed As Collection, pl As Variant, rn As Object, bad As Object, v As String, i As Long, first As String
+    Set SKP_FontPlaces = out
+    Set allowed = SKP_AllowedFonts()
+    none = (allowed.Count = 0)
+    If none Then Exit Function
+    For Each pl In SKP_TextPlaces(p)
+        Set bad = CreateObject("Scripting.Dictionary")
+        first = ""
+        For Each rn In pl(1).Runs
+            If Len(Trim$(rn.Text)) > 0 Then
+                For i = 1 To 3
+                    v = ""
+                    On Error Resume Next
+                    If i = 1 Then v = rn.Font.Name
+                    If i = 2 Then v = rn.Font.NameFarEast
+                    If i = 3 Then v = rn.Font.NameComplexScript
+                    On Error GoTo 0
+                    If Len(v) > 0 And Left$(v, 1) <> "+" Then
+                        If Not bad.Exists(v) Then
+                            If Not SKW_InList(allowed, v) Then
+                                bad(v) = 1
+                                If Len(first) = 0 Then first = SKW_Excerpt(rn.Text, 50)
+                            End If
+                        End If
+                    End If
+                Next
+            End If
+        Next
+        If bad.Count > 0 Then out.Add Array(pl(0), pl(3), Join(bad.Keys, ", ") & " in: " & first & "  ->  the theme's " & IIf(pl(2), "heading", "body") & " font", True)
+    Next
+End Function
+
 ' ---------------------------------------------------------------------
 Public Function SKP_DeckFontFix(ByVal target As String) As String
     Dim p As Object, c As Object, msg As String, rows As New Collection, allowed As Collection, pl As Variant, rn As Object
@@ -511,6 +603,7 @@ Public Function SKP_DeckFontFix(ByVal target As String) As String
     SKW_Status "Setting fonts back to the theme..."
     Set tally = CreateObject("Scripting.Dictionary")
     For Each pl In SKP_TextPlaces(c)
+        If SKP_Want(pl(0), pl(3)) Then
         For Each rn In pl(1).Runs
             If Len(Trim$(rn.Text)) > 0 Then
                 old = rn.Font.Name
@@ -529,6 +622,7 @@ Public Function SKP_DeckFontFix(ByVal target As String) As String
                 On Error GoTo Fail
             End If
         Next
+        End If
     Next
     For Each k In tally.Keys
         e = tally(k)
@@ -543,7 +637,7 @@ Public Function SKP_DeckFontFix(ByVal target As String) As String
 Fail:
     SKP_DeckFontFix = "Font fix stopped: " & Err.Description
     On Error Resume Next
-    If Not c Is Nothing Then c.Close
+    SKP_DropCopy c
 End Function
 
 ' ---------------------------------------------------------------------
@@ -858,7 +952,7 @@ Public Function SKP_DeckSlideNumberFix(ByVal target As String) As String
     On Error GoTo Fail
     SKW_Status "Fixing slide numbers..."
     NumberRules first, onTitle
-    If c.PageSetup.FirstSlideNumber <> first Then c.PageSetup.FirstSlideNumber = first: rows.Add SKW_Row("", "Deck", "Numbering starts at " & first, "")
+    If c.PageSetup.FirstSlideNumber <> first And SKP_Want("Deck", "") Then c.PageSetup.FirstSlideNumber = first: rows.Add SKW_Row("", "Deck", "Numbering starts at " & first, "")
     ' 1. The placeholder on every master and layout.
     For Each d In c.Designs
         Set mph = NumberPh(d.SlideMaster.Shapes)
@@ -870,7 +964,7 @@ Public Function SKP_DeckSlideNumberFix(ByVal target As String) As String
             On Error GoTo Fail
         End If
         For Each lay In d.SlideMaster.CustomLayouts
-            If NumberPh(lay.Shapes) Is Nothing And Not mph Is Nothing Then
+            If NumberPh(lay.Shapes) Is Nothing And Not mph Is Nothing And SKP_WantLayout(c, lay) Then
                 On Error Resume Next
                 lay.Shapes.AddPlaceholder PH_NUMBER, mph.Left, mph.Top, mph.Width, mph.Height
                 If Err.Number = 0 Then nAdded = nAdded + 1: rows.Add SKW_Row("", "Layout " & lay.Name, "Slide number placeholder put back", "") _
@@ -882,6 +976,7 @@ Public Function SKP_DeckSlideNumberFix(ByVal target As String) As String
     Next
     ' 2. Each slide: typed numbers out, number on or off, position and font from the layout.
     For Each sld In c.Slides
+        If SKP_Want("Slide " & sld.SlideIndex, "") Then
         Set typed = TypedNumbers(sld)
         For i = typed.Count To 1 Step -1
             rows.Add SKW_Row(sld.SlideIndex, SlideTitleOf(sld), "Typed number removed", """" & typed(i).TextFrame.TextRange.Text & """")
@@ -917,6 +1012,7 @@ Public Function SKP_DeckSlideNumberFix(ByVal target As String) As String
                 End If
             End If
         End If
+        End If
     Next
     FinishCopy c
     SKW_ReportFor "Deck Slide Number Fix", nAdded & " placeholder(s) put back, " & nOn & " number(s) turned on, " & nOff & " taken off title slides, " & nTyped & _
@@ -927,7 +1023,7 @@ Public Function SKP_DeckSlideNumberFix(ByVal target As String) As String
 Fail:
     SKP_DeckSlideNumberFix = "Slide number fix stopped: " & Err.Description
     On Error Resume Next
-    If Not c Is Nothing Then c.Close
+    SKP_DropCopy c
 End Function
 
 ' ---------------------------------------------------------------------
@@ -1022,7 +1118,7 @@ Public Function SKP_DeckBannedPhrasesFix(ByVal target As String) As String
 Fail:
     SKP_DeckBannedPhrasesFix = "Banned phrases fix stopped: " & Err.Description
     On Error Resume Next
-    If Not c Is Nothing Then c.Close
+    SKP_DropCopy c
 End Function
 
 Private Sub AddComment(ByVal sld As Object, ByVal notes As Object)
