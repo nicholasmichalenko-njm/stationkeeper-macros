@@ -6,6 +6,7 @@
 '     a navy band with the satellite and the name, an amber line under it,
 '     a light page, navy main buttons; the icon in the title bar.
 '   SetIcon frm      the satellite in the title bar (call from Activate too)
+'   OnTop frm        keeps the form above every other window, so one beside PowerPoint is not lost behind it (1.72.0; from Activate)
 '   Sizable frm      a border the user can drag (call from Activate); Fit frm widens the band after a resize
 ' The kit's copy is frmSKBrand; the tools carry their own copy, frmSKWBrand,
 ' so either can be installed or removed alone.
@@ -16,6 +17,7 @@ Option Explicit
 Private Declare PtrSafe Function FindWindowA Lib "user32" (ByVal lpClassName As String, ByVal lpWindowName As String) As LongPtr
 Private Declare PtrSafe Function SendMessageA Lib "user32" (ByVal hWnd As LongPtr, ByVal wMsg As Long, ByVal wParam As LongPtr, ByVal lParam As LongPtr) As LongPtr
 Private Declare PtrSafe Function DrawMenuBar Lib "user32" (ByVal hWnd As LongPtr) As Long
+Private Declare PtrSafe Function SetWindowPos Lib "user32" (ByVal hWnd As LongPtr, ByVal hWndInsertAfter As LongPtr, ByVal x As Long, ByVal y As Long, ByVal cx As Long, ByVal cy As Long, ByVal wFlags As Long) As Long
 #If Win64 Then
 Private Declare PtrSafe Function GetWindowLongPtrA Lib "user32" (ByVal hWnd As LongPtr, ByVal nIndex As Long) As LongPtr
 Private Declare PtrSafe Function SetWindowLongPtrA Lib "user32" (ByVal hWnd As LongPtr, ByVal nIndex As Long, ByVal dwNewLong As LongPtr) As LongPtr
@@ -27,6 +29,7 @@ Private Declare PtrSafe Function SetWindowLongPtrA Lib "user32" Alias "SetWindow
 Private Declare Function FindWindowA Lib "user32" (ByVal lpClassName As String, ByVal lpWindowName As String) As Long
 Private Declare Function SendMessageA Lib "user32" (ByVal hWnd As Long, ByVal wMsg As Long, ByVal wParam As Long, ByVal lParam As Long) As Long
 Private Declare Function DrawMenuBar Lib "user32" (ByVal hWnd As Long) As Long
+Private Declare Function SetWindowPos Lib "user32" (ByVal hWnd As Long, ByVal hWndInsertAfter As Long, ByVal x As Long, ByVal y As Long, ByVal cx As Long, ByVal cy As Long, ByVal wFlags As Long) As Long
 Private Declare Function GetWindowLongPtrA Lib "user32" Alias "GetWindowLongA" (ByVal hWnd As Long, ByVal nIndex As Long) As Long
 Private Declare Function SetWindowLongPtrA Lib "user32" Alias "SetWindowLongA" (ByVal hWnd As Long, ByVal nIndex As Long, ByVal dwNewLong As Long) As Long
 #End If
@@ -135,6 +138,12 @@ Private Function WindowOf(ByVal frm As Object) As Long
     WindowOf = FindWindowA("ThunderDFrame", frm.Caption)
     If WindowOf = 0 Then WindowOf = FindWindowA("ThunderXFrame", frm.Caption)
 End Function
+
+' Keeps the form above other programs' windows, where it is, without taking the keyboard.
+Public Sub OnTop(ByVal frm As Object)
+    On Error Resume Next
+    SetWindowPos WindowOf(frm), -1, 0, 0, 0, 0, 19            ' HWND_TOPMOST; no move, no size, not made active
+End Sub
 
 ' Gives the form a border the user can drag to resize it. The window has to exist: call it from Activate.
 ' The form lays its own controls out again in its Resize event.

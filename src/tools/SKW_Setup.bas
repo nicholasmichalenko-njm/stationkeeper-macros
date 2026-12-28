@@ -570,6 +570,10 @@ Public Function SKW_ToolList() As String
     s = s & "," & T("SKW_Utils.ResetParagraphToStyle", "Reset Paragraph to Style", "Styles", _
         "Puts the paragraph at the cursor or the selected paragraphs back to their style, removing all formatting set by hand. One Ctrl+Z undoes it.", _
         "reset, paragraph, style, ctrl+q, ctrl+space", "Styles", "Cursor position", "Yes")
+    s = s & "," & T("SKP_TeWindow.DeckTechnicalEdit", "Deck Technical Edit Window", "PowerPoint", _
+        "One window for the technical edit of the deck open in PowerPoint, with the same writing rules as in Word. A row for each kind of edit says how many were found, fixed and left, on the slides and in the speaker notes. A row opens to its places, each with its slide and Show. " & _
+        "Tick and press Fix: every fix goes into one copy saved beside the deck, with one comment on each changed slide and an Excel list of all changes. The deck you opened is not changed. By Hand lists what no macro fixes, from the Stationkeeper app's Copy Review.", _
+        "technical edit, tech edit, copy edit, powerpoint, deck, slides, speaker notes, slide titles, quotes, spaces, numbers, dashes, capitals, by hand, large deck, comments, list of changes, stationkeeper", "Text, Comments and tracking", "Whole document", "No, the fixes go to a copy")
     s = s & "," & T("SKP_Deck.DeckTextLeftovers", "Deck Leftovers", "PowerPoint", _
         "Report of speaker notes, comments, hidden slides and placeholder text in the deck open in PowerPoint. Changes nothing.", _
         "powerpoint, deck, notes, comments, hidden slides, placeholders, delivery", "Comments and tracking, Text", "Whole document", "No, it only reports")

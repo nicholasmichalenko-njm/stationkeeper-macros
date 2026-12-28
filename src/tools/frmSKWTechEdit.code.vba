@@ -4,6 +4,8 @@
 ' and left; kinds with something to do come first, and By Hand comes last. Picking a line lists its places below, each
 ' with its page, the words around it, its fix and a tick; Show takes the document there. Nothing is ticked at the start.
 ' The work is in SKW_TeWindow; the controls are built in code, so this form needs no designer.
+' 1.72.0: the same window for the deck open in PowerPoint (SKP_TeWindow does the work then), kept above PowerPoint, with a
+' heading for each group: Writing, Speaker Notes, By Hand.
 ' =====================================================================
 Option Explicit
 
@@ -19,6 +21,7 @@ Private lblStatus As MSForms.Label
 Private lblNotes As MSForms.Label
 Private mOpen As String               ' the kind open in the lower list
 Private mBusy As Boolean
+Private mDeck As Boolean              ' the deck's window
 
 Private Function AddCtl(ByVal progId As String, ByVal nm As String, ByVal l As Single, ByVal t As Single, _
                         ByVal w As Single, ByVal h As Single) As Object
@@ -51,7 +54,8 @@ End Function
 Private Sub UserForm_Initialize()
     Dim c As MSForms.Label
     mBusy = True
-    Me.Caption = "Technical Edit"
+    mDeck = SKW_TeForDeck
+    Me.Caption = IIf(mDeck, "Deck Technical Edit", "Technical Edit")
     Me.Width = 560
     Me.Height = 540
     Me.BackColor = &HFFFFFF
@@ -70,46 +74,65 @@ Private Sub UserForm_Initialize()
     lstItems.ListStyle = fmListStyleOption
     lstItems.MultiSelect = fmMultiSelectMulti
     Set btnTick = AddBtn("btnTick", "Tick all", 10, 372, 70, "Ticks every place of this kind, or clears them when all are ticked")
-    Set btnShow = AddBtn("btnShow", "Show", 86, 372, 64, "Takes the document to the highlighted place; this window stays open")
+    Set btnShow = AddBtn("btnShow", "Show", 86, 372, 64, IIf(mDeck, "Takes PowerPoint to the highlighted place; this window stays open", "Takes the document to the highlighted place; this window stays open"))
     Set lblStatus = AddLabel("lblStatus", "", 160, 372, 374, 38)
     Set lblNotes = AddLabel("lblNotes", "", 10, 414, 524, 38)
-    Set btnAgain = AddBtn("btnAgain", "Check again", 300, 456, 90, "Reads the document again, after changes made by hand")
-    Set btnFix = AddBtn("btnFix", "Fix", 396, 456, 64, "Makes the ticked changes: words as tracked changes with a comment, marks as plain edits")
+    Set btnAgain = AddBtn("btnAgain", "Check again", 300, 456, 90, IIf(mDeck, "Reads the deck again, after changes made by hand", "Reads the document again, after changes made by hand"))
+    Set btnFix = AddBtn("btnFix", "Fix", 396, 456, 64, IIf(mDeck, "Makes the ticked changes in the edited copy, with one comment on each slide changed", "Makes the ticked changes: words as tracked changes with a comment, marks as plain edits"))
     Set btnClose = AddBtn("btnClose", "Close", 470, 456, 64, "")
     btnClose.Cancel = True
-    frmSKWBrand.Dress Me, "Technical Edit", "Stationkeeper Tools   |   one Ctrl+Z puts a fix back   |   " & SKW_VERSION, "btnFix"
+    frmSKWBrand.Dress Me, Me.Caption, "Stationkeeper Tools   |   " & IIf(mDeck, "fixes go into one copy of the deck", "one Ctrl+Z puts a fix back") & "   |   " & SKW_VERSION, "btnFix"
     mBusy = False
 End Sub
 
 Private Sub UserForm_Activate()
     On Error Resume Next
     frmSKWBrand.SetIcon Me
+    If mDeck Then frmSKWBrand.OnTop Me
 End Sub
+
+' ---- the work: the document's or the deck's ----
+Private Function Kinds() As String
+    If mDeck Then Kinds = SKP_TwKinds() Else Kinds = SKW_TwKinds()
+End Function
+
+Private Function Items() As String
+    If mDeck Then Items = SKP_TwItems(mOpen) Else Items = SKW_TwItems(mOpen)
+End Function
+
+Private Function Head() As String
+    If mDeck Then Head = SKP_TwHead(mOpen) Else Head = SKW_TwHead(mOpen)
+End Function
+
+Private Function NumTicked() As Long
+    If mDeck Then NumTicked = SKP_TwTicked() Else NumTicked = SKW_TwTicked()
+End Function
 
 ' The list was made again (the window opened, Fix or Check Again): msg goes on the status line.
 Public Sub Reload(ByVal msg As String)
     FillKinds
     FillItems
-    lblNotes.Caption = SKW_TwNotes()
+    If mDeck Then lblNotes.Caption = SKP_TwNotes() Else lblNotes.Caption = SKW_TwNotes()
     lblStatus.Caption = msg
 End Sub
 
 Private Sub FillKinds()
-    Dim a As Variant, b As Variant, n As Long, at As Long, hand As Boolean
+    Dim a As Variant, b As Variant, n As Long, at As Long, g As String, was As String
     mBusy = True
     at = -1
     lstKinds.Clear
-    For Each a In Split(SKW_TwKinds(), vbLf)
+    For Each a In Split(Kinds(), vbLf)
         If Len(a) > 0 Then
             b = Split(a, "|")
-            If b(5) = "1" And Not hand Then
-                hand = True
+            If UBound(b) > 5 Then g = b(6) Else g = IIf(b(5) = "1", "By Hand", "")
+            If g <> was Then
+                was = g
                 lstKinds.AddItem ""
-                lstKinds.List(n, 1) = "By Hand"
+                lstKinds.List(n, 1) = g
                 n = n + 1
             End If
             lstKinds.AddItem b(0)
-            lstKinds.List(n, 1) = IIf(hand, "    ", "") & b(1)
+            lstKinds.List(n, 1) = IIf(Len(g) > 0, "    ", "") & b(1)
             lstKinds.List(n, 2) = b(2)
             lstKinds.List(n, 3) = b(3)
             lstKinds.List(n, 4) = b(4)
@@ -117,7 +140,10 @@ Private Sub FillKinds()
             n = n + 1
         End If
     Next
-    If at < 0 And n > 0 Then at = 0
+    If at < 0 And n > 0 Then
+        at = 0
+        If Len(lstKinds.List(0, 0)) = 0 And n > 1 Then at = 1     ' the first line is a heading
+    End If
     mOpen = ""
     If at >= 0 Then
         mOpen = lstKinds.List(at, 0)
@@ -133,8 +159,8 @@ Private Sub FillItems()
     lstItems.Clear
     lstItems.ListStyle = IIf(hand, fmListStylePlain, fmListStyleOption)
     lstItems.MultiSelect = IIf(hand, fmMultiSelectSingle, fmMultiSelectMulti)
-    lblList.Caption = SKW_TwHead(mOpen)
-    For Each a In Split(SKW_TwItems(mOpen), vbLf)
+    lblList.Caption = Head()
+    For Each a In Split(Items(), vbLf)
         If Len(a) > 0 Then
             b = Split(a, "|")
             lstItems.AddItem b(0)
@@ -152,7 +178,7 @@ End Sub
 
 Private Sub Ticked()
     Dim n As Long
-    n = SKW_TwTicked()
+    n = NumTicked()
     btnFix.Enabled = n > 0
     If n > 0 Then lblStatus.Caption = n & " ticked in all. Press Fix."
 End Sub
@@ -169,29 +195,29 @@ Private Sub lstItems_Change()
     Dim i As Long
     If mBusy Or Right$(mOpen, 1) = "#" Then Exit Sub
     For i = 0 To lstItems.ListCount - 1
-        SKW_TwTick CLng(lstItems.List(i, 0)), lstItems.Selected(i)
+        If mDeck Then SKP_TwTick CLng(lstItems.List(i, 0)), lstItems.Selected(i) Else SKW_TwTick CLng(lstItems.List(i, 0)), lstItems.Selected(i)
     Next
     lblStatus.Caption = ""
     Ticked
 End Sub
 
 Private Sub btnTick_Click()
-    SKW_TwTickKind mOpen
+    If mDeck Then SKP_TwTickKind mOpen Else SKW_TwTickKind mOpen
     lblStatus.Caption = ""
     FillItems
 End Sub
 
 Private Sub btnShow_Click()
     If lstItems.ListIndex < 0 Then lblStatus.Caption = "Pick a place first.": Exit Sub
-    lblStatus.Caption = SKW_TwShow(CLng(lstItems.List(lstItems.ListIndex, 0)))
+    If mDeck Then lblStatus.Caption = SKP_TwShow(CLng(lstItems.List(lstItems.ListIndex, 0))) Else lblStatus.Caption = SKW_TwShow(CLng(lstItems.List(lstItems.ListIndex, 0)))
 End Sub
 
 Private Sub btnAgain_Click()
-    Reload SKW_TwAgain()
+    If mDeck Then Reload SKP_TwAgain() Else Reload SKW_TwAgain()
 End Sub
 
 Private Sub btnFix_Click()
-    Reload SKW_TwFix()
+    If mDeck Then Reload SKP_TwFix() Else Reload SKW_TwFix()
 End Sub
 
 Private Sub btnClose_Click()

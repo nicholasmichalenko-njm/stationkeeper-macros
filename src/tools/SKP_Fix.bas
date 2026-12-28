@@ -1032,11 +1032,17 @@ Private Sub AddComment(ByVal sld As Object, ByVal notes As Object)
         t = t & " " & k & IIf(notes(k) > 1, " x" & notes(k), "") & "."
     Next
     On Error Resume Next
+    SKP_SlideComment sld, t
+End Sub
+
+' One comment by Stationkeeper on a slide (1.72.0: the Technical Edit window's too). An error when PowerPoint refuses it.
+Public Sub SKP_SlideComment(ByVal sld As Object, ByVal t As String)
+    Dim bad As Boolean
+    On Error Resume Next
     sld.Comments.Add2 Left:=10, Top:=10, Author:="Stationkeeper", AuthorInitials:="SK", Text:=t, ProviderID:="None", UserID:="Stationkeeper"
-    If Err.Number <> 0 Then
-        Err.Clear
-        sld.Comments.Add 10, 10, "Stationkeeper", "SK", t
-    End If
+    bad = (Err.Number <> 0)
+    On Error GoTo 0
+    If bad Then sld.Comments.Add 10, 10, "Stationkeeper", "SK", t
 End Sub
 
 ' ---------------------------------------------------------------------

@@ -9,6 +9,8 @@ Option Explicit
 Public Const SKW_TE_OPEN As String = "tech_edit_open.json"
 Public Const SKW_TE_WORD As String = "tech_edit_word.json"
 
+Public SKW_TeForDeck As Boolean      ' the next Technical Edit window made is the deck's
+
 Private Function Found(ByVal out As Collection, ByVal src As String, ByVal rule As String, ByVal hand As Boolean, ByVal st As Long, ByVal at As Long, ByVal raw As String, _
                        ByVal fixTo As String, ByVal words As String, ByVal tracked As Boolean, ByVal note As String) As Object
     Dim x As Object
