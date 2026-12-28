@@ -171,6 +171,7 @@ Private Function Dom() As Object
     Set Dom = CreateObject("MSXML2.DOMDocument.6.0")
     Dom.async = False
     Dom.validateOnParse = False
+    Dom.preserveWhiteSpace = True                          ' else a space at the end of a run is lost
     Dom.setProperty "ProhibitDTD", False
 End Function
 
