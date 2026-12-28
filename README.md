@@ -526,7 +526,7 @@ How they behave:
 Three tools run every check in one go, so one run before delivery covers the whole file:
 
 - **Delivery Check** (Word): 15 document checks.
-- **Deck Delivery Check** (PowerPoint): all 20 deck checks.
+- **Deck Delivery Check** (PowerPoint): all 21 deck checks.
 - **Book Check** (Excel): eleven workbook checks.
 
 Each makes one report: a summary table (Check, Result, Findings) at the top, then one part per check. They change nothing. Banned Phrases Review is not part of Delivery Check, because it has its own review flow.

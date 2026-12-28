@@ -2,7 +2,7 @@
 
 ## Automated: `test.ps1` (246 checks, all passed in the 1.7.0 run; 2026-11-11, Word 16.0.17932, Windows)
 
-Runs every step in its own hidden Word and always closes it. Changes no Word or Windows settings. A guard looks for a dialog every 15 seconds; a dialog still open at the next look is written into the results and that Word is ended, so a VBA error never stalls the run.
+Runs every step in its own hidden Word and always closes it. Changes no Word or Windows settings. The person's own backup folder, linked effort and reports folder are kept in `work\your-settings.json` while it runs and put back at the end, or by the next run when one is stopped part way (1.72.0, D77; `test\t_keepset.ps1` checks this without Word). The tests' own backups go in `work\Test backups`, the only backup folder they empty. A guard looks for a dialog every 15 seconds; a dialog still open at the next look is written into the results and that Word is ended, so a VBA error never stalls the run.
 
 | Area | Checks |
 |---|---|

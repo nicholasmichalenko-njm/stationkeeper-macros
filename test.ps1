@@ -1,10 +1,11 @@
 # Tests the kit on a sample template laid out like a colleague's: all macros in one module (plus one more).
-# Runs each step in its own hidden Word. Changes no Word or Windows settings.
+# Runs each step in its own hidden Word. Changes no Word or Windows settings, and puts the macros' own settings back (tools\keepset.ps1).
 # Word started by automation can always read VBA projects, so the access-off case is tested by hand (see TESTING.md).
 # Usage: powershell -ExecutionPolicy Bypass -File test.ps1 [-Root <repo folder>]
 param([string]$Root = $PSScriptRoot)
 $ErrorActionPreference = 'Stop'
 . (Join-Path $Root 'tools\wordjob.ps1')
+. (Join-Path $Root 'tools\keepset.ps1')
 
 [string]$work = Join-Path $Root 'work'
 [string]$kit = Join-Path $Root 'build\Stationkeeper Macros Kit.dotm'
@@ -37,7 +38,13 @@ function RunW($word, [string]$name, $arg) {
 function TR($word, [string]$macro) { RunW $word "SK_Test.$macro" }
 function TR1($word, [string]$macro, [string]$a) { RunW $word "SK_Test.$macro" $a }
 
-Remove-Item (Join-Path $work 'Stationkeeper Macros backups') -Recurse -Force -ErrorAction SilentlyContinue
+# D77: the tests' backups go in a folder of their own, and only that one is emptied. 'Stationkeeper Macros backups' beside it
+# is the name the macros give a person's folder, and one there from an earlier run may hold a person's real backups.
+[string]$bk = Join-Path $work 'Test backups'
+Remove-Item $bk -Recurse -Force -ErrorAction SilentlyContinue
+[void](New-Item -ItemType Directory -Force (Join-Path $bk 'install'))
+$oldBk = Join-Path $work 'Stationkeeper Macros backups'
+if (Test-Path $oldBk) { Write-Output "NOTE: $oldBk is from tests before 1.72.0 and is left as it is. It may hold real backups: move those out, then delete it." }
 # Before 1.23.0 the tests kept an effort's workbook beside their documents. One there is now found and used, so it goes.
 Remove-Item (Join-Path $work 'Fictional Effort Formatting.xlsx') -Force -ErrorAction SilentlyContinue
 Remove-Item $sample -Force -ErrorAction SilentlyContinue
@@ -45,15 +52,13 @@ Get-ChildItem $work -Filter '~$*' -Force -ErrorAction SilentlyContinue | Remove-
 $excelBefore = @(Get-Process EXCEL -ErrorAction SilentlyContinue | ForEach-Object Id)
 $pptBefore = @(Get-Process POWERPNT -ErrorAction SilentlyContinue | ForEach-Object Id)
 $setKey = 'HKCU:\Software\VB and VBA Program Settings\Stationkeeper Macros\Settings'
-$prevBackup = (Get-ItemProperty $setKey -ErrorAction SilentlyContinue).backupDir
-# 1.33.1 (WF2): a run stopped before its end left the tests' own folder as the backup folder, and the next install
-# wrote there. A backup folder inside the tests' work folder is never the person's own, so it is not put back.
-if ($prevBackup -and ($prevBackup -like (Join-Path $work '*'))) { $prevBackup = $null }
 $linkKey = 'HKCU:\Software\VB and VBA Program Settings\Stationkeeper Tools\Link'
-$prevLink = (Get-ItemProperty $linkKey -ErrorAction SilentlyContinue).folder
 $repKey = 'HKCU:\Software\VB and VBA Program Settings\Stationkeeper Tools\Reports'
-$prevReports = $null; try { $prevReports = (Get-ItemProperty $repKey -Name folder -ErrorAction Stop).folder } catch { }
-# A person's own reports folder is put back at the end; tests run with none.
+# A person's own backup folder, linked effort and reports folder are put back at the end, or by the next run when this one is
+# stopped part way. The tests run with no reports folder.
+$yours = Join-Path $work 'your-settings.json'
+$kept = Save-PersonSettings $yours $work @(@{ Key = $setKey; Name = 'backupDir' }, @{ Key = $linkKey; Name = 'folder' }, @{ Key = $repKey; Name = 'folder' })
+Set-PersonValue $setKey 'backupDir' (Join-Path $bk 'install')
 Remove-ItemProperty $repKey -Name folder -ErrorAction SilentlyContinue
 foreach ($k in @('Team Sample Template.dotm')) { Remove-Item "HKCU:\Software\VB and VBA Program Settings\Stationkeeper Macros\$k" -Recurse -ErrorAction SilentlyContinue }
 
@@ -103,7 +108,7 @@ try {
     Invoke-WordJob -Root $Root -Job {
         param($word)
         $d = OpenDoc $word $sample
-        [string]$bk = Join-Path $work 'Stationkeeper Macros backups'
+        Check 'an install backs up into the chosen folder' (@(Get-ChildItem (Join-Path $bk 'install') -Filter '*before kit*').Count -eq 1) ''
         $set = TR1 $word 'T_SetBackup' $bk
         Check 'backup folder chosen and kept' ($set -eq $bk) $set
         $scan = TR $word 'T_Scan'
@@ -1767,6 +1772,7 @@ catch {
     Check 'test run' $false ($_.Exception.Message + ' @ ' + $_.InvocationInfo.ScriptLineNumber)
 }
 finally {
+    foreach ($l in @(Restore-PersonSettings $yours $kept)) { Check 'your settings put back' $false $l }
     Stop-Job $guard -ErrorAction SilentlyContinue; Remove-Job $guard -Force -ErrorAction SilentlyContinue
     if (Test-Path (Join-Path $work 'dialog.txt')) { Check 'no dialog stopped a step' $false ((Get-Content (Join-Path $work 'dialog.txt') -Raw) -replace '\s+', ' ') }
     # End only Excel started by automation during this run (never one a person opened).
@@ -1778,11 +1784,6 @@ finally {
         ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
     Remove-ItemProperty 'HKCU:\Software\VB and VBA Program Settings\Stationkeeper Tools\Standards' -Name 'Team Sample Template.dotm' -ErrorAction SilentlyContinue
     Remove-ItemProperty 'HKCU:\Software\VB and VBA Program Settings\Stationkeeper Tools\Run' -Name 'quiet' -ErrorAction SilentlyContinue
-    Remove-ItemProperty $repKey -Name folder -ErrorAction SilentlyContinue
-    if ($null -ne $prevReports) { if (-not (Test-Path $repKey)) { [void](New-Item $repKey -Force) }; Set-ItemProperty $repKey -Name folder -Value $prevReports }
-    if ($null -ne $prevLink) { if (-not (Test-Path $linkKey)) { [void](New-Item $linkKey -Force) }; Set-ItemProperty $linkKey -Name folder -Value $prevLink }
-    if ($null -ne $prevBackup) { Set-ItemProperty $setKey -Name backupDir -Value $prevBackup }
-    else { Remove-ItemProperty $setKey -Name backupDir -ErrorAction SilentlyContinue }
     Write-Output ''
     Write-Output ("RESULT: {0} checks, {1} failed." -f $results.Count, $fails)
     $results | Set-Content (Join-Path $work 'test-results.txt')
