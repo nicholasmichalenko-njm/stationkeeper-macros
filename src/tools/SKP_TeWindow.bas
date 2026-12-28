@@ -535,16 +535,30 @@ End Function
 
 ' A kind's places, the first 300: "number|slide|slide's title, words and fix|ticked|1 when it can be ticked".
 Public Function SKP_TwItems(ByVal kind As String) As String
-    Dim x As Object, s As String, i As Long, n As Long, t As String, num As String
+    Dim x As Object, s As String, i As Long, n As Long, t As String, num As String, sl As Long, at As Long, last As Long, bySlide As Object, v As Variant
     If mItems Is Nothing Then Exit Function
+    Set bySlide = CreateObject("Scripting.Dictionary")      ' in slide order: tables are read after the other words
     For Each x In mItems
         i = i + 1
         If x("kind") = kind And Not x("done") Then
-            n = n + 1
-            If n > SHOWN Then Exit For
-            t = Where1(x, num) & x("words")
-            s = s & IIf(n > 1, vbLf, "") & i & "|" & num & "|" & Replace(Replace(t, "|", "/"), vbLf, " ") & "|" & IIf(x("ticked"), "1", "0") & "|" & IIf(x("hand"), "0", "1")
+            If x("box") > 0 Then sl = SKP_TdBoxes()(x("box"))("slide") Else sl = x("slide")
+            If sl > last Then last = sl
+            If Not bySlide.Exists(sl) Then bySlide.Add sl, New Collection
+            bySlide(sl).Add i
         End If
+    Next
+    For sl = 1 To last + 1                                  ' what is on no slide comes last
+        If sl > last Then at = 0 Else at = sl
+        If bySlide.Exists(at) Then
+            For Each v In bySlide(at)
+                n = n + 1
+                If n > SHOWN Then Exit For
+                Set x = mItems(v)
+                t = Where1(x, num) & x("words")
+                s = s & IIf(n > 1, vbLf, "") & v & "|" & num & "|" & Replace(Replace(t, "|", "/"), vbLf, " ") & "|" & IIf(x("ticked"), "1", "0") & "|" & IIf(x("hand"), "0", "1")
+            Next
+        End If
+        If n > SHOWN Then Exit For
     Next
     SKP_TwItems = s
 End Function

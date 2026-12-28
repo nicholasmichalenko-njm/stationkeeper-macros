@@ -4846,6 +4846,173 @@ Private Function TwLine(ByVal kind As String) As Long
     Next
 End Function
 
+' 1.72.0 (LD-3): the Technical Edit window on a made-up Kestrel deck, in PowerPoint: what it lists, Show, two fixes into one
+' copy, the letters' formats, the comment, the list of changes, notes, By Hand and the report to the app. path: the deck to make.
+Public Function TW_DeckTe172(ByVal path As String) As String
+    Dim p As Object, c As Object, x As Object, sl As Object, sh As Object, w As Object, xl As Object, wb As Object
+    Dim s As String, stage As String, st As String, dd As String, q As String, i As Long, n As Long
+    SKW_Quiet = True
+    SKW_ForgetEffort
+    SKW_TeForget
+    q = """"
+    On Error GoTo Bad
+    stage = "setup"
+    Set mPP = CreateObject("PowerPoint.Application")
+    mPPMine = (mPP.Presentations.Count = 0)
+    Set p = mPP.Presentations.Add(-1)
+    Set sl = p.Slides.AddSlide(1, p.Designs(1).SlideMaster.CustomLayouts(2))
+    sl.Shapes(1).TextFrame.TextRange.Text = "Kestrel Overview"
+    sl.Shapes(2).TextFrame.TextRange.Text = "The crew said " & q & "ready" & q & " and the the plan holds." & vbCr & "It was reviewed by the board."
+    sl.Shapes(2).TextFrame.TextRange.Find("plan").Font.Bold = -1
+    sl.Shapes(2).TextFrame.TextRange.Find("crew").Font.Italic = -1
+    Set sl = p.Slides.AddSlide(2, p.Designs(1).SlideMaster.CustomLayouts(6))
+    sl.Shapes(1).TextFrame.TextRange.Text = "Test Plan"
+    Set sh = sl.Shapes.AddTable(2, 2, 60, 160, 400, 80)
+    sh.Table.Cell(1, 1).Shape.TextFrame.TextRange.Text = "Item"
+    sh.Table.Cell(1, 2).Shape.TextFrame.TextRange.Text = "Mass of the the bench"
+    sl.NotesPage.Shapes.Placeholders(2).TextFrame.TextRange.Text = "Say the the plan twice."
+    sl.SlideShowTransition.Hidden = -1
+    Set sl = p.Slides.AddSlide(3, p.Designs(1).SlideMaster.CustomLayouts(6))
+    sl.Shapes(1).TextFrame.TextRange.Text = "Results"
+    Set sh = sl.Shapes.AddSmartArt(mPP.SmartArtLayouts(1), 80, 160, 400, 200)
+    sh.SmartArt.AllNodes(1).TextFrame2.TextRange.Text = "Build the the bench"
+    p.SaveAs path
+    Set SKP_TestDeck = p
+    dd = SKW_XsDataDir(p)
+    s = "data=" & (Len(dd) > 0)
+    SKW_WriteUtf8 dd & "\tech_edit_open.json", "{""format"": 1, ""drafts"": {" & SKW_TeQ(p.Name) & ": {""draft"": ""k7"", ""reviewed"": ""2026-12-28 09:10"", ""level"": ""full"", ""copy"": """", ""open"": [" & _
+        "{""rule"": ""passive"", ""title"": ""Passive voice"", ""hit"": ""was reviewed"", ""sentence"": ""It was reviewed by the board."", ""para"": 1, ""fix"": """", " & _
+        """slide"": 1, ""slide_id"": " & p.Slides(1).SlideID & ", ""shape"": " & p.Slides(1).Shapes(2).Id & ", ""in"": ""text"", ""row"": 0, ""col"": 0, ""hidden"": false}]}}}"
+    SKW_WriteUtf8 dd & "\tech_edit_word.json", "{""format"": 1, ""drafts"": {""Other.docx"": {""draft"": ""d0"", ""at"": ""2026-12-20T10:00:00"", ""by"": ""A"", ""kinds"": []}}}"
+    stage = "open"
+    st = SKP_TwOpen()
+    SKW_TeForDeck = True
+    Set w = New frmSKWTechEdit
+    SKW_TeForDeck = False
+    w.Reload st
+    s = s & " ## first: " & w.TestState() & " ## brand: " & w.TestBrand() & " saved=" & (p.Saved <> 0)
+    stage = "show"
+    s = s & " ## show=" & SKP_TwShow(TpNum("doubled", 1)) & " sel=[" & mPP.ActiveWindow.Selection.TextRange.Text & "]"
+    s = s & " ## table=" & SKP_TwShow(TpNum("doubled", 2)) & " slide=" & mPP.ActiveWindow.View.Slide.SlideIndex
+    s = s & " ## hand=" & SKP_TwShow(TpNum("passive#", 1)) & " sel=[" & mPP.ActiveWindow.Selection.TextRange.Text & "]"
+    stage = "fix"
+    SKP_TwTickKind "doubled"
+    SKP_TwTickKind "quotes"
+    s = s & " ## fix: " & SKP_TwFix()
+    For Each x In mPP.Presentations
+        If InStr(x.Name, " - edited ") > 0 Then n = n + 1: Set c = x
+    Next
+    s = s & " ## copies=" & n & " first deck: saved=" & (p.Saved <> 0) & " kept=" & (InStr(p.Slides(1).Shapes(2).TextFrame.TextRange.Text, "the the plan") > 0)
+    stage = "copy"
+    Set x = c.Slides(1).Shapes(2).TextFrame.TextRange
+    st = Replace(Replace(x.Text, ChrW(8220), "<"), ChrW(8221), ">")
+    s = s & " ## copy=" & Replace(st, vbCr, " / ") & " bold=" & BoldWords(x) & " cell=" & c.Slides(2).Shapes(2).Table.Cell(1, 2).Shape.TextFrame.TextRange.Text & _
+        " art=" & c.Slides(3).Shapes(2).SmartArt.AllNodes(1).TextFrame2.TextRange.Text & " notes=" & c.Slides(2).NotesPage.Shapes.Placeholders(2).TextFrame.TextRange.Text
+    s = s & " ## comments=" & c.Slides(1).Comments.Count & "/" & c.Slides(2).Comments.Count & "/" & c.Slides(3).Comments.Count & " says=" & Replace(Replace(c.Slides(1).Comments(1).Text, vbCr, " / "), vbLf, "")
+    stage = "notes"
+    SKP_TwTickKind "n:doubled"
+    s = s & " ## second: " & SKP_TwFix()
+    n = 0
+    For Each x In mPP.Presentations
+        If InStr(x.Name, " - edited ") > 0 Then n = n + 1
+    Next
+    s = s & " ## copies=" & n & " notes=" & c.Slides(2).NotesPage.Shapes.Placeholders(2).TextFrame.TextRange.Text & " comments=" & c.Slides(2).Comments.Count & " saved=" & (c.Saved <> 0)
+    stage = "form"
+    w.Reload SKP_TwAgain("")
+    s = s & " ## again: " & w.TestState()
+    stage = "list"
+    Set xl = CreateObject("Excel.Application")
+    Set wb = xl.Workbooks.Open(SKP_TcListPath(c), 0, True)
+    With wb.Worksheets(1)
+        s = s & " ## list=" & .Cells(.Rows.Count, 1).End(-4162).Row - 1 & " rows"
+        For i = 1 To 7
+            s = s & "|" & .Cells(1, i).Value
+        Next
+        s = s & " ## row=" & .Cells(2, 1).Value & "|" & .Cells(2, 4).Value & "|" & .Cells(2, 7).Value
+    End With
+    wb.Close False
+    xl.Quit
+    Set xl = Nothing
+    s = s & " ## file=" & SKW_ReadUtf8(dd & "\tech_edit_word.json")
+    GoTo Tidy
+Bad:
+    s = s & " ## ERROR at " & stage & ": " & Err.Number & " " & Err.Description
+    Resume Tidy
+Tidy:
+    On Error Resume Next
+    SKW_TeForDeck = False
+    Unload w
+    If Not xl Is Nothing Then xl.DisplayAlerts = False: xl.Quit
+    c.Saved = -1
+    c.Close
+    p.Saved = -1
+    Kill dd & "\tech_edit_open.json"
+    Kill dd & "\tech_edit_word.json"
+    SKW_TeForget
+    TW_CloseDeck
+    TW_DeckTe172 = s
+End Function
+
+Private Function BoldWords(ByVal tr As Object) As String
+    Dim r As Object
+    For Each r In tr.Runs
+        If r.Font.Bold <> 0 Then BoldWords = BoldWords & "[" & r.Text & "]"
+        If r.Font.Italic <> 0 Then BoldWords = BoldWords & "(" & r.Text & ")"
+    Next
+End Function
+
+Private Function TpNum(ByVal kind As String, ByVal n As Long) As Long
+    TpNum = CLng(Split(Split(SKP_TwItems(kind), vbLf)(n - 1), "|")(0))
+End Function
+
+' The deck kinds with something found, as name found/fixed/left.
+Private Function TpFormat() As String
+    Dim v As Variant, a As Variant
+    For Each v In Split(SKP_TwKinds(), vbLf)
+        a = Split(v, "|")
+        If Left$(a(0), 5) = "deck:" Then TpFormat = TpFormat & "[" & a(0) & " " & a(2) & "/" & a(3) & "/" & a(4) & "]"
+    Next
+End Function
+
+' 1.72.0 (LD-4): the window's Format group on the deck of 1.5.0 (SKP_TestDeck): not checked at first, one check, all of them,
+' then five kinds fixed into one copy. The copy's path is at the end, for TW_Inspect3.
+Public Function TW_DeckFormat172() As String
+    Dim p As Object, c As Object, x As Object, s As String, stage As String, n As Long, v As Variant, path As String, t0 As Single
+    SKW_Quiet = True
+    SKW_TeForget
+    Set p = SKP_TestDeck
+    On Error GoTo Bad
+    stage = "open"
+    s = "open: " & SKP_TwOpen() & " ## first=" & TpFormat() & " word=" & SKP_TwAgainWord("deck:pictures")
+    stage = "one"
+    SKP_TwAgain "deck:pictures"
+    s = s & " ## one=" & TpFormat()
+    stage = "all"
+    t0 = Timer
+    SKP_TwAgain "deck:all"
+    s = s & " ## all=" & TpFormat() & " secs=" & CLng(Timer - t0)
+    stage = "fix"
+    For Each v In Array("deck:pictures", "deck:places", "deck:tables", "deck:language", "deck:footer")
+        SKP_TwTickKind CStr(v)
+    Next
+    s = s & " ## fix: " & SKP_TwFix()
+    For Each x In p.Application.Presentations
+        If InStr(x.Name, " - edited ") > 0 Then n = n + 1: Set c = x
+    Next
+    s = s & " ## after=" & TpFormat() & " copies=" & n & " comments=" & c.Slides(2).Comments.Count & " test=" & (SKP_TestDeck Is p)
+    path = c.FullName
+    GoTo Tidy
+Bad:
+    s = s & " ## ERROR at " & stage & ": " & Err.Number & " " & Err.Description
+    Resume Tidy
+Tidy:
+    On Error Resume Next
+    Set SKP_TestDeck = p
+    c.Saved = -1
+    c.Close
+    TW_DeckFormat172 = s & " ## copy=" & path
+End Function
+
 ' 1.48.0 (M-XR, app 4.253.0 XR3): Apply Cross-reference Fixes on a fictional Kestrel draft saved in an effort folder with
 ' the app's xref_fixes.json: a broken reference pointed at a heading (Word's own cross-reference, as text), a typed
 ' "Figure 1" linked to its caption, a typed section number skipped (the headings have no number), a gone sentence skipped.
