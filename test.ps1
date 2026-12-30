@@ -814,6 +814,19 @@ try {
         Check '1.71.0 (E28): alt text that is only a file name is listed, and the slides are held to the limit when there is one' (($f1 -match 'alt=1 graphic\(s\), 0 without alt text, 1 with only a file''s name\.') -and ($f1 -match 'none=3 slide\(s\); no slide limit is set .* report=False') -and ($f1 -match 'limit=3 slide\(s\) against a limit of 2: 1 over\.')) $f1
         $f1 = RunW $word 'SKW_Test.TW_Starter171' "$capStd|"
         Check '1.71.0 (E30): "starter list" is said only when no workbook gives a phrase' (($f1 -match '## book=0 ') -and ($f1 -match '## none=[1-9]')) $f1
+        # 1.73.0: a theme font that is not allowed; captions typed in Normal; the zip's read-me.
+        [string]$t173 = Join-Path $work 'Fixes 1.73'
+        Remove-Item $t173 -Recurse -Force -ErrorAction SilentlyContinue
+        New-Item -ItemType Directory -Force $t173 | Out-Null
+        $tf = RunW $word 'SKW_Test.TW_ThemeFont173' "$t173|$heron"
+        Write-Output "THEMEFONT173: $tf"
+        $tfa = ($tf -split ' ## Arial: ')[0]; $tfb = ($tf -split ' ## Arial: ')[-1]
+        Check '1.73.0 (E39): a theme font not on the list: the audit says so and offers no fix, the places are to change by hand, and the fix changes nothing and keeps no copy' (($tfa -match 'Apply the Global template, or add the font to Fonts allowed in Stationkeeper\. fixable=False') -and ($tfa -match '\[deck:fonts#/Slide 1/Words/Comic Sans MS in: [^\]]*Courier New, is not on the list either/False\]') -and ($tfa -match '\[deck:fonts#/[^/]+//The deck''s own theme font is not on the Fonts allowed list \(Courier New\)') -and ($tfa -notmatch '\[deck:fonts/') -and ($tfa -match 'fix=0 text run\(s\) set back to the theme font, and no copy was kept\.') -and ($tfa -match 'copy=none deck=Comic Sans MS$') -and ($tf -notmatch 'ERROR')) $tf
+        Check '1.73.0 (E39): a theme font on the list: the text goes back to it in the copy, and the deck is as it was' (($tfb -match 'fixable=True') -and ($tfb -match '\[deck:fonts/Slide 1/Words/Comic Sans MS in: [^\]]*body font/True\]') -and ($tfb -match 'fix=[1-9]\d* text run\(s\) set back to the theme font\. / Fixed copy: ') -and ($tfb -match 'copy=Arial deck=Comic Sans MS$')) $tf
+        $ty = RunW $word 'SKW_Test.TW_Typed173' "$t173|$quickStd"
+        Write-Output "TYPED173: $ty"
+        Check '1.73.0: Caption Numbering Check finds captions typed in Normal, not a sentence that starts with a reference' (($ty -match '^check: 0 caption number\(s\) read: 0 do not follow the rule, 2 typed, 0 to look at\. fixable=2 saved=True') -and ($ty -notmatch 'ERROR')) $ty
+        Check '1.73.0: the fix makes both numbers fields in a copy, and the document is as it was' (($ty -match '## fix: [^#]*2 typed number\(s\) made fields in a copy') -and ($ty -match '## T=Table [^#]*Kestrel parts \{STYLEREF 1 \\s\}\{SEQ Table ') -and ($ty -match '## F=Figure [^#]*New bracket \{STYLEREF 1 \\s\}\{SEQ Figure ') -and ($ty -match '## L=Table 1 lists the parts\. +##') -and ($ty -match '## source=Table 1 - Kestrel parts $')) $ty
         $asp = RunW $word 'SKW_Test.TW_AsShipped152'
         Write-Output "ASSHIPPED: $asp"
         Check '1.52.0 (his card 2026-12-20 17:34 MT): a row still holding an earlier release''s title or category takes this release''s; one changed by hand stays' (($asp -match '## SKW_Utils\.ConvertToTeamList=Apply List Styles/Technical Edit') -and ($asp -match '## SKW_Text\.TypographySweep=Typography Sweep/Technical Edit') -and ($asp -match '## SKW_Layout\.KeepWithNextAudit=Pagination Check/Layout') -and ($asp -match '## SKW_Utils\.FitAllTables=Fit Tables \(ours\)/Tables') -and ($asp -match '## SKW_Lists\.TypedListsFinder=Typed Lists Finder/Our lists')) $asp

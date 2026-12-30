@@ -930,6 +930,7 @@ Public Function TW_MakeDeck2(ByVal arg As String) As String
     s.Shapes.AddPicture TinyBmp(), 0, -1, 120, 300, 60, 60
     ' 3: a slide pasted in with its own master (Keep Source Formatting)
     Set d2 = p.Designs.Add("Foreign Theme")
+    If SKP_AllowedFonts().Count > 0 Then ThemeTo p, SKP_AllowedFonts()(1)   ' 1.73.0: whatever this PC's own default theme is
     Set s = p.Slides.AddSlide(3, d2.SlideMaster.CustomLayouts(2))
     s.Shapes(1).TextFrame.TextRange.Text = "Foreign slide"
     ' 4: a slide on a "1_" copy of a template layout
@@ -6346,6 +6347,117 @@ Bad:
     On Error Resume Next
     CloseReport
     d.Close SaveChanges:=0
+End Function
+
+' Every design's heading and body font.
+Private Sub ThemeTo(ByVal p As Object, ByVal nm As String)
+    Dim d As Object
+    For Each d In p.Designs
+        d.SlideMaster.Theme.ThemeFontScheme.MajorFont(1).Name = nm
+        d.SlideMaster.Theme.ThemeFontScheme.MinorFont(1).Name = nm
+    Next
+End Sub
+
+Private Function PlacesOf(ByVal c As Collection) As String
+    Dim r As Variant
+    For Each r In c
+        PlacesOf = PlacesOf & "[" & r(0) & "/" & r(1) & "/" & r(2) & "/" & r(3) & "/" & r(4) & "]"
+    Next
+End Function
+
+' 1.73.0 (E39): a deck whose theme font is not on the list, then the same deck with one that is. arg: a folder | the standards workbook
+' (its Fonts allowed tab has Arial). The box on slide 1 is in Comic Sans MS, the title in the theme's font.
+Public Function TW_ThemeFont173(ByVal arg As String) As String
+    Dim p As Object, c As Object, s As String, tb As Object, was As Object, prev As String, prevE As String, folder As String, why As String, v As Variant, path As String
+    SKW_Quiet = True
+    folder = Split(arg, "|")(0)
+    prev = SKW_StandardsPath(): prevE = SKW_EffortStdPath()
+    Set was = SKP_TestDeck
+    On Error GoTo Bad
+    SKW_SetEffortStdPath ""
+    SKW_SetStandardsPath CStr(Split(arg, "|")(1))
+    Set mPP = CreateObject("PowerPoint.Application")
+    mPPMine = (mPP.Presentations.Count = 0)
+    Set p = mPP.Presentations.Add(0)
+    p.Slides.Add 1, 11
+    p.Slides(1).Shapes(1).TextFrame.TextRange.Text = "Kestrel crews"
+    Set tb = p.Slides(1).Shapes.AddTextbox(1, 72, 200, 400, 60)
+    tb.Name = "Words"
+    tb.TextFrame.TextRange.Text = "The crew meets at noon."
+    tb.TextFrame.TextRange.Font.Name = "Comic Sans MS"
+    Set SKP_TestDeck = p
+    For Each v In Array("Courier New", "Arial")
+        ThemeTo p, CStr(v)
+        path = folder & "\Theme font " & v & ".pptx"
+        p.SaveAs path
+        s = s & " ## " & v & ": audit=" & SKP_DeckFontAudit() & " fixable=" & (SKW_Fixable > 0)
+        CloseReport
+        s = s & " places=" & PlacesOf(SKP_TmRead(p, "deck:fonts", why))
+        path = folder & "\Theme font " & v & " fixed.pptx"
+        s = s & " fix=" & Replace(SKP_DeckFontFix(path), vbCr, " / ")
+        CloseReport
+        If Len(Dir$(path)) = 0 Then
+            s = s & " copy=none"
+        Else
+            Set c = mPP.Presentations.Open(path, -1, 0, 0)
+            s = s & " copy=" & c.Slides(1).Shapes("Words").TextFrame.TextRange.Font.Name
+            c.Close
+        End If
+        s = s & " deck=" & p.Slides(1).Shapes("Words").TextFrame.TextRange.Font.Name
+    Next
+    GoTo Tidy
+Bad:
+    s = s & " ## ERROR " & Err.Number & " " & Err.Description
+    Resume Tidy
+Tidy:
+    On Error Resume Next
+    CloseReport
+    SKW_SetStandardsPath prev
+    SKW_SetEffortStdPath prevE
+    p.Saved = -1
+    p.Close
+    Set SKP_TestDeck = was
+    If mPPMine Then mPP.Quit
+    TW_ThemeFont173 = s
+End Function
+
+' 1.73.0: Caption Numbering Check and its fix on captions typed in Normal. arg: a folder | the standards workbook (a Captions sheet).
+Public Function TW_Typed173(ByVal arg As String) As String
+    Dim d As Object, c As Object, s As String, prev As String, folder As String
+    SKW_Quiet = True
+    folder = Split(arg, "|")(0)
+    prev = SKW_StandardsPath()
+    On Error GoTo Bad
+    SKW_SetStandardsPath CStr(Split(arg, "|")(1))
+    Set d = Documents.Add(Template:=ThisDocument.FullName)
+    d.TrackRevisions = False
+    d.Content.Delete
+    d.Activate
+    AddPara d, "Kestrel ground segment", "Heading 1"
+    AddPara d, "Table 1 - Kestrel parts", "Normal"
+    AddPara d, "Table 1 lists the parts.", "Normal"
+    AddPara d, "Figure 3: New bracket", "Normal"
+    AddPara d, "The crew sees Figure 3 at noon.", "Normal"
+    d.SaveAs2 FileName:=folder & "\Typed captions 1.73.docx", FileFormat:=12
+    s = "check: " & SKW_CaptionNumberCheck() & " fixable=" & SKW_Fixable & " saved=" & d.Saved
+    CloseReport
+    d.Activate
+    s = s & " ## fix: " & Replace(SKW_CaptionNumberFixCopy(folder & "\Typed captions 1.73 fixed.docx"), vbCr, " / ")
+    Set c = ActiveDocument
+    c.ActiveWindow.View.ShowFieldCodes = False
+    s = s & " ## T=" & CapState(c, "Kestrel parts") & " ## F=" & CapState(c, "New bracket") & " ## L=" & CapState(c, "lists the parts") & _
+        " ## style=" & ParaStyleOf(FindText(c, "Kestrel parts").Paragraphs(1)) & " ## source=" & CapState(d, "Kestrel parts")
+    If c.FullName <> d.FullName Then c.Close SaveChanges:=0
+    GoTo Tidy
+Bad:
+    s = s & " ## ERROR " & Err.Number & " " & Err.Description
+    Resume Tidy
+Tidy:
+    On Error Resume Next
+    CloseReport
+    SKW_SetStandardsPath prev
+    d.Close SaveChanges:=0
+    TW_Typed173 = s
 End Function
 
 Private Sub FillRow3(ByVal t As Object, ByVal r As Long, ByVal a As String, ByVal b As String, ByVal c As String)

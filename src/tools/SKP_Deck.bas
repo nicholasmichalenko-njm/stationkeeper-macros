@@ -318,18 +318,18 @@ Private Function IsRomanP(ByVal t As String) As Boolean
 End Function
 
 Public Function SKP_DeckFontAudit() As String
-    Dim p As Object, msg As String, rows As Collection, allowed As Collection, nBad As Long
+    Dim p As Object, msg As String, rows As Collection, allowed As Collection, nBad As Long, nFix As Long, own As String
     msg = StartDeck("Deck fonts", p)
     If Len(msg) > 0 Then SKP_DeckFontAudit = msg: Exit Function
     Set allowed = SKP_AllowedFonts()
-    Set rows = SKP_FontRows(p, allowed, nBad)
+    Set rows = SKP_FontRows(p, allowed, nBad, nFix, own)
     SKW_Status ""
     SKW_ReportFor "Deck Font Audit", rows.Count & " font(s) found, " & nBad & " not on the Fonts allowed list" & IIf(allowed.Count = 0, " (no Fonts allowed list, so none are flagged)", "") & _
         ". Reads slides, speaker notes, layouts and masters, tables, groups and SmartArt, bullet fonts, and the East Asian and complex-script font slots " & _
-        "(listed only when not allowed). Theme fonts show by their real names. Deck Font Fix sets the ones not allowed back to the theme font. Changes nothing.", _
+        "(listed only when not allowed). Theme fonts show by their real names. Deck Font Fix sets the ones not allowed back to the theme font. " & IIf(Len(own) > 0, SKP_ThemeFontWords(own) & ". ", "") & "Changes nothing.", _
         Array("Rule", "Font", "Text runs", "First place", "Text", "Slot"), rows, DeckName(p)
-    SKW_Fixable = nBad
-    SKP_DeckFontAudit = rows.Count & " font(s) found, " & nBad & " not allowed."
+    SKW_Fixable = nFix                                     ' 1.73.0 (E39): the fix is offered when it can put something right
+    SKP_DeckFontAudit = rows.Count & " font(s) found, " & nBad & " not allowed." & IIf(Len(own) > 0, " " & SKP_ThemeFontWords(own) & ".", "")
 End Function
 
 Public Function SKP_DeckSmallText() As String

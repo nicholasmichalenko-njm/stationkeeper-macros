@@ -1010,10 +1010,11 @@ Private Function TypedNumber(ByVal p As Object, ByVal rows As Collection, ByRef 
     TypedNumber = m.SubMatches(1)
 End Function
 
-' Paragraphs in the caption styles that hold no caption number field but start with a typed number. Last first.
+' Paragraphs that hold no caption number field but start with a typed number: every one in the caption styles, and in any other style
+' (Normal, say) the ones Caption Audit takes as captions (1.73.0). Last first.
 Private Function TypedCaptions(ByVal d As Object, ByVal rows As Collection) As Collection
     Dim c As New Collection, back As New Collection, seen As Object, nm As Variant, st As Object, r As Object, p As Object, sq As Object, sr As Object
-    Dim names As Object, n As Long, i As Long, starts As Object, keys As Variant, j As Long, tmp As Variant, row As Object
+    Dim names As Object, n As Long, i As Long, starts As Object, keys As Variant, j As Long, tmp As Variant, row As Object, labs As Object, v As Variant
     Set seen = CreateObject("Scripting.Dictionary")
     Set names = CreateObject("Scripting.Dictionary")
     names.CompareMode = 1
@@ -1038,6 +1039,25 @@ Private Function TypedCaptions(ByVal d As Object, ByVal rows As Collection) As C
                 Next
             Next
         End If
+    Next
+    Set labs = CreateObject("Scripting.Dictionary")
+    labs.CompareMode = 1
+    For Each row In rows
+        If Len(row("label")) > 0 Then labs(row("label")) = True
+    Next
+    For Each v In labs.Keys
+        For Each r In SKW_TextRanges(d.Content, CStr(v), True, False, False, 5000)
+            Set p = r.Paragraphs(1)
+            If r.Start - p.Range.Start < 3 And Not seen.Exists(p.Range.Start) Then
+                seen(p.Range.Start) = True
+                If Len(SKW_TypedCaption(p.Range.Text, SKW_ParaStyleName(p.Range), Join(labs.Keys, "|"))) > 0 Then
+                    NumberFields p.Range, sq, sr
+                    If sq Is Nothing Then
+                        If Len(TypedNumber(p.Range, rows, n)) > 0 Then Set starts(p.Range.Start) = p.Range
+                    End If
+                End If
+            End If
+        Next
     Next
     ' Sorted by place, last first.
     keys = starts.Keys
