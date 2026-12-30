@@ -12,7 +12,7 @@ Option Explicit
 ' Kinds with a fix, then what the checks only report (they show under By Hand).
 Public Const SKP_TM_FIX As String = "deck:layouts=Slides not on a template layout|deck:fonts=Fonts not on the allowed list|deck:numbers=Slide numbers|deck:footer=Footer and marking|" & _
     "deck:places=Moved or resized placeholders|deck:pictures=Stretched pictures|deck:language=Proofing language|deck:tables=Table style"
-Public Const SKP_TM_HAND As String = "deck:layouts#=Slides with no matching template layout|deck:footer#=Slides without the marking|deck:pictures#=Pictures enlarged or cropped|deck:tables#=Tables without a header row|" & _
+Public Const SKP_TM_HAND As String = "deck:layouts#=Slides with no matching template layout|deck:fonts#=Fonts the theme cannot put right|deck:footer#=Slides without the marking|deck:pictures#=Pictures enlarged or cropped|deck:tables#=Tables without a header row|" & _
     "deck:overflow#=Text that does not fit|deck:overlap#=Shapes over template items or text|deck:offslide#=Shapes off the slide|deck:small#=Small text|deck:titles#=Missing and repeated titles|" & _
     "deck:empty#=Empty placeholders|deck:left#=Placeholder words left in|deck:alt#=Alt text|deck:colors#=Colors not in the theme|deck:links#=Links to check|deck:limit#=Slide limit"
 
@@ -83,7 +83,7 @@ Public Function SKP_TmRead(ByVal p As Object, ByVal src As String, ByRef why As 
             Next
         Case "deck:fonts"
             For Each r In SKP_FontPlaces(p, none)
-                out.Add Array(src, r(0), r(1), r(2), r(3))
+                out.Add Array(src & IIf(r(3), "", "#"), r(0), r(1), r(2), r(3))
             Next
             If none Then why = "the standards workbook has no Fonts allowed list"
         Case "deck:language"

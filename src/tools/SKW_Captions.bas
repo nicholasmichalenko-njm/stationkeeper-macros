@@ -35,9 +35,10 @@ End Function
 ' 1.71.0 (E28): the label of a caption typed by hand ("Table 1 - Affected parts", "Figure 3: New bracket"), whatever its style; "" for
 ' other text. A sentence that starts with a reference ("Table 1 lists the parts.") is no caption: outside a caption style (one with
 ' Caption in its name) a mark must stand between the number and the words.
-Public Function SKW_TypedCaption(ByVal t As String, ByVal styleName As String) As String
+' more: other labels to know, with | between them (1.73.0).
+Public Function SKW_TypedCaption(ByVal t As String, ByVal styleName As String, Optional ByVal more As String = "") As String
     Dim m As Object, gap As String, labels As String, v As Variant, one As String
-    For Each v In Array("Table", "Figure", SKW_Setting("TableLabel", "Table"), SKW_Setting("FigureLabel", "Figure"))
+    For Each v In Split("Table|Figure|" & SKW_Setting("TableLabel", "Table") & "|" & SKW_Setting("FigureLabel", "Figure") & "|" & more, "|")
         one = SKW_TeRx("([\\^$.|?*+()\[\]{}])").Replace(Trim$(CStr(v)), "\$1")
         If Len(one) > 0 And InStr(1, "|" & labels & "|", "|" & one & "|", vbTextCompare) = 0 Then labels = labels & IIf(Len(labels) > 0, "|", "") & one
     Next

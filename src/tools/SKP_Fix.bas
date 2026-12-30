@@ -13,6 +13,7 @@ Attribute VB_Name = "SKP_Fix"
 Option Explicit
 
 Public SKP_TestTemplate As String   ' tests: the reference template, instead of the DeckTemplate setting
+Private Const NOTES_MARK As String = "~"   ' 1.73.0: before a font's name that is the speaker notes' theme font
 Public SKP_Into As Object           ' 1.72.0 (LD-4): the copy the Technical Edit window's fixes go into; a fix then makes none of its own
 Public SKP_Only As Object           ' ... and the places to fix, where|name; Nothing for all of them
 Public SKP_LastCopy As String       ' the copy the last fix (or marked overlap copy) saved
@@ -461,47 +462,102 @@ Public Function SKP_AllowedFonts() As Collection
     Set SKP_AllowedFonts = SKW_ValAllowed()
 End Function
 
-' Every text-bearing place: each item is Array(where, text range, is a title).
+' Every text-bearing place: each item is Array(where, text range, is a title, shape name, the theme font it would take). 1.73.0: the last,
+' the name of its master's own heading or body font, "" when PowerPoint does not say.
 Public Function SKP_TextPlaces(ByVal p As Object) As Collection
-    Dim c As New Collection, sld As Object, d As Object, lay As Object
+    Dim c As New Collection, sld As Object, d As Object, lay As Object, notes As Variant, own As Variant
+    notes = NotesNames(p)
     For Each sld In p.Slides
-        AddPlaces c, "Slide " & sld.SlideIndex, sld.Shapes
+        AddPlaces c, "Slide " & sld.SlideIndex, sld.Shapes, ThemeNames(sld.Design.SlideMaster)
         On Error Resume Next
-        AddPlaces c, "Notes " & sld.SlideIndex, sld.NotesPage.Shapes
+        AddPlaces c, "Notes " & sld.SlideIndex, sld.NotesPage.Shapes, notes
         On Error GoTo 0
     Next
     For Each d In p.Designs
-        AddPlaces c, "Master " & d.Name, d.SlideMaster.Shapes
+        own = ThemeNames(d.SlideMaster)
+        AddPlaces c, "Master " & d.Name, d.SlideMaster.Shapes, own
         For Each lay In d.SlideMaster.CustomLayouts
-            AddPlaces c, "Layout " & lay.Name, lay.Shapes
+            AddPlaces c, "Layout " & lay.Name, lay.Shapes, own
         Next
     Next
     Set SKP_TextPlaces = c
 End Function
 
-Private Sub AddPlaces(ByVal c As Collection, ByVal where As String, ByVal shapes As Object)
+' A master's own fonts: Array(heading, body). 1.73.0 (E39)
+Private Function ThemeNames(ByVal master As Object) As Variant
+    Dim h As String, b As String
+    On Error Resume Next
+    h = master.Theme.ThemeFontScheme.MajorFont(1).Name
+    b = master.Theme.ThemeFontScheme.MinorFont(1).Name
+    ThemeNames = Array(h, b)
+End Function
+
+Private Function NotesNames(ByVal p As Object) As Variant
+    NotesNames = Array("", "")
+    On Error Resume Next
+    NotesNames = ThemeNames(p.NotesMaster)
+End Function
+
+' Can the font fix help this place: is the theme font it would take on the list, or not known?
+Private Function ThemeFits(ByVal allowed As Collection, ByVal nm As String) As Boolean
+    ThemeFits = (Len(nm) = 0 Or Left$(nm, 1) = "+")
+    If Not ThemeFits Then ThemeFits = SKW_InList(allowed, nm)
+End Function
+
+' A run's East Asian or complex-script font to put right: not on the list, and not only the run's own font again where that one stays.
+Private Function SlotBad(ByVal allowed As Collection, ByVal v As String, ByVal latin As String, ByVal fits As Boolean) As Boolean
+    If Len(v) = 0 Or Left$(v, 1) = "+" Then Exit Function
+    If Not fits And LCase$(v) = LCase$(latin) Then Exit Function
+    SlotBad = Not SKW_InList(allowed, v)
+End Function
+
+' What a person does when the theme's own font is not on the list. names: the fonts, as AddName keeps them; the speaker notes have a
+' master and a theme of their own, so their fonts (marked NOTES_MARK) get their own sentence, and the slides are not blamed.
+Public Function SKP_ThemeFontWords(ByVal names As String) As String
+    Dim v As Variant, deck As String, notes As String, s As String
+    For Each v In Split(names, ", ")
+        If Left$(v, 1) = NOTES_MARK Then AddName notes, Mid$(v, 2) Else AddName deck, CStr(v)
+    Next
+    If Len(deck) > 0 Then s = "The deck's own theme font is not on the Fonts allowed list (" & deck & "), so setting text back to the theme would not help. " & _
+        "Apply the Global template, or add the font to Fonts allowed in Stationkeeper"
+    If Len(notes) > 0 Then s = s & IIf(Len(s) > 0, ". ", "") & "The speaker notes' own theme font is not on the Fonts allowed list (" & notes & "); the notes have a theme of their own. " & _
+        "Change it under View > Notes Master > Fonts, or add the font to Fonts allowed in Stationkeeper"
+    SKP_ThemeFontWords = s
+End Function
+
+' Is this place in the speaker notes?
+Private Function InNotes(ByVal pl As Variant) As Boolean
+    InNotes = (Left$(pl(0), 6) = "Notes ")
+End Function
+
+' A theme font's name for AddName and SKP_ThemeFontWords: marked when it is the speaker notes'.
+Private Function OwnName(ByVal pl As Variant, ByVal nm As String) As String
+    OwnName = IIf(InNotes(pl), NOTES_MARK, "") & nm
+End Function
+
+Private Sub AddPlaces(ByVal c As Collection, ByVal where As String, ByVal shapes As Object, ByVal own As Variant)
     Dim sh As Object, g As Object
     For Each sh In shapes
-        AddShapePlaces c, where, sh
+        AddShapePlaces c, where, sh, own
         If sh.Type = 6 Then
             For Each g In sh.GroupItems
-                AddShapePlaces c, where, g
+                AddShapePlaces c, where, g, own
             Next
         End If
     Next
 End Sub
 
-Private Sub AddShapePlaces(ByVal c As Collection, ByVal where As String, ByVal sh As Object)
+Private Sub AddShapePlaces(ByVal c As Collection, ByVal where As String, ByVal sh As Object, ByVal own As Variant)
     Dim tr As Variant, isTitle As Boolean, i As Long, n As Long
     On Error Resume Next
     If sh.Type = 14 Then isTitle = (sh.PlaceholderFormat.Type = PH_TITLE Or sh.PlaceholderFormat.Type = PH_CTITLE)
     For Each tr In SKP_TextRanges(sh)
-        c.Add Array(where, tr, isTitle, sh.Name)
+        c.Add Array(where, tr, isTitle, sh.Name, own(IIf(isTitle, 0, 1)))
     Next
     If sh.HasSmartArt Then
         n = 0: n = sh.SmartArt.AllNodes.Count
         For i = 1 To n
-            c.Add Array(where, sh.SmartArt.AllNodes(i).TextFrame2.TextRange, False, sh.Name)
+            c.Add Array(where, sh.SmartArt.AllNodes(i).TextFrame2.TextRange, False, sh.Name, own(1))
         Next
     End If
 End Sub
@@ -519,8 +575,9 @@ Private Function RunFonts(ByVal rn As Object) As Collection
     Set RunFonts = c
 End Function
 
-' The deep font audit behind Deck Font Audit. Rows: Rule, Font, Text runs, First place, Text, Slot.
-Public Function SKP_FontRows(ByVal p As Object, ByVal allowed As Collection, ByRef nBad As Long) As Collection
+' The deep font audit behind Deck Font Audit. Rows: Rule, Font, Text runs, First place, Text, Slot. nFix: how many text runs Deck Font
+' Fix can put right; own: the theme fonts that are not on the list (1.73.0, E39).
+Public Function SKP_FontRows(ByVal p As Object, ByVal allowed As Collection, ByRef nBad As Long, ByRef nFix As Long, ByRef own As String) As Collection
     Dim rows As New Collection, fonts As Object, pl As Variant, rn As Object, f As Variant, key As String, e As Variant, k As Variant
     Dim seen As Object, i As Long, nm As String
     Set fonts = CreateObject("Scripting.Dictionary")
@@ -531,6 +588,17 @@ Public Function SKP_FontRows(ByVal p As Object, ByVal allowed As Collection, ByR
                     If Left$(f(1), 1) = "+" Then       ' "+mn-ea" and the like: the theme's own font, not a font's name (1.70.0)
                     ElseIf f(0) = "Latin" Or f(0) = "Bullet" Or Not SKW_InList(allowed, CStr(f(1))) Or allowed.Count = 0 Then
                         key = f(1) & "|" & f(0)
+                        If allowed.Count > 0 And f(0) <> "Bullet" Then
+                            If Not SKW_InList(allowed, CStr(f(1))) Then
+                                If f(0) <> "Latin" Then
+                                    If SlotBad(allowed, CStr(f(1)), CStr(rn.Font.Name), ThemeFits(allowed, CStr(pl(4)))) Then nFix = nFix + 1
+                                ElseIf ThemeFits(allowed, CStr(pl(4))) Then
+                                    nFix = nFix + 1
+                                Else
+                                    AddName own, OwnName(pl, CStr(pl(4)))
+                                End If
+                            End If
+                        End If
                         If fonts.Exists(key) Then
                             e = fonts(key): e(0) = e(0) + 1: fonts(key) = e
                         Else
@@ -564,16 +632,28 @@ Public Function SKP_FontRows(ByVal p As Object, ByVal allowed As Collection, ByR
     Set SKP_FontRows = rows
 End Function
 
-' The places the font fix would change, one for each shape: Array(where, shape, words, True). none: no list to go by. 1.72.0
+' Adds a name to a list written with commas, once.
+Private Sub AddName(ByRef names As String, ByVal nm As String)
+    If InStr(1, ", " & names & ", ", ", " & nm & ", ", vbTextCompare) = 0 Then names = names & IIf(Len(names) > 0, ", ", "") & nm
+End Sub
+
+' The places with a font not on the list, one for each shape: Array(where, shape, words, can be fixed). none: no list to go by. 1.72.0
+' 1.73.0 (E39): text whose theme font is not on the list either cannot be fixed here, so it is one to change by hand. Text already in
+' that theme font is one place for the whole deck, not one for each shape.
 Public Function SKP_FontPlaces(ByVal p As Object, ByRef none As Boolean) As Collection
     Dim out As New Collection, allowed As Collection, pl As Variant, rn As Object, bad As Object, v As String, i As Long, first As String
+    Dim hand As Object, handFirst As String, fits As Boolean, inTheme As Object, k As Variant, e As Variant
     Set SKP_FontPlaces = out
+    Set inTheme = CreateObject("Scripting.Dictionary")
+    inTheme.CompareMode = 1
     Set allowed = SKP_AllowedFonts()
     none = (allowed.Count = 0)
     If none Then Exit Function
     For Each pl In SKP_TextPlaces(p)
         Set bad = CreateObject("Scripting.Dictionary")
-        first = ""
+        Set hand = CreateObject("Scripting.Dictionary")
+        first = "": handFirst = ""
+        fits = ThemeFits(allowed, CStr(pl(4)))
         For Each rn In pl(1).Runs
             If Len(Trim$(rn.Text)) > 0 Then
                 For i = 1 To 3
@@ -584,8 +664,23 @@ Public Function SKP_FontPlaces(ByVal p As Object, ByRef none As Boolean) As Coll
                     If i = 3 Then v = rn.Font.NameComplexScript
                     On Error GoTo 0
                     If Len(v) > 0 And Left$(v, 1) <> "+" Then
-                        If Not bad.Exists(v) Then
-                            If Not SKW_InList(allowed, v) Then
+                        If Not bad.Exists(v) And Not (i = 1 And hand.Exists(v)) Then
+                            If SKW_InList(allowed, v) Or (i > 1 And Not SlotBad(allowed, v, CStr(rn.Font.Name), fits)) Then
+                                ' nothing to do
+                            ElseIf i = 1 And Not fits Then
+                                If LCase$(v) = LCase$(pl(4)) Then
+                                    k = OwnName(pl, v)
+                                    If inTheme.Exists(k) Then
+                                        e = inTheme(k)
+                                        If e(1) <> pl(0) & "|" & pl(3) Then e(0) = e(0) + 1: e(1) = pl(0) & "|" & pl(3): inTheme(k) = e
+                                    Else
+                                        inTheme(k) = Array(1, pl(0) & "|" & pl(3), pl(0))
+                                    End If
+                                Else
+                                    hand(v) = 1
+                                    If Len(handFirst) = 0 Then handFirst = SKW_Excerpt(rn.Text, 50)
+                                End If
+                            Else
                                 bad(v) = 1
                                 If Len(first) = 0 Then first = SKW_Excerpt(rn.Text, 50)
                             End If
@@ -595,6 +690,11 @@ Public Function SKP_FontPlaces(ByVal p As Object, ByRef none As Boolean) As Coll
             End If
         Next
         If bad.Count > 0 Then out.Add Array(pl(0), pl(3), Join(bad.Keys, ", ") & " in: " & first & "  ->  the theme's " & IIf(pl(2), "heading", "body") & " font", True)
+        If hand.Count > 0 Then out.Add Array(pl(0), pl(3), Join(hand.Keys, ", ") & " in: " & handFirst & ". " & IIf(InNotes(pl), "The speaker notes' own theme font, ", "The theme's own font, ") & pl(4) & ", is not on the list either", False)
+    Next
+    For Each k In inTheme.Keys
+        e = inTheme(k)
+        out.Add Array(e(2), "", SKP_ThemeFontWords(CStr(k)) & ". " & e(0) & IIf(e(0) = 1, " shape has", " shapes have") & " text in it, here first", False)
     Next
 End Function
 
@@ -602,6 +702,7 @@ End Function
 Public Function SKP_DeckFontFix(ByVal target As String) As String
     Dim p As Object, c As Object, msg As String, rows As New Collection, allowed As Collection, pl As Variant, rn As Object
     Dim nFixed As Long, nSlots As Long, old As String, tgt As String, tally As Object, k As Variant, e As Variant
+    Dim nLeft As Long, own As String, did As Boolean, words As String, was As String, fits As Boolean
     Set SKW_LastReport = Nothing
     Set p = SKP_Deck.SKP_Deck()
     If p Is Nothing Then SKP_DeckFontFix = SKP_Why(): Exit Function
@@ -614,35 +715,58 @@ Public Function SKP_DeckFontFix(ByVal target As String) As String
     Set tally = CreateObject("Scripting.Dictionary")
     For Each pl In SKP_TextPlaces(c)
         If SKP_Want(pl(0), pl(3)) Then
+        fits = ThemeFits(allowed, CStr(pl(4)))
         For Each rn In pl(1).Runs
             If Len(Trim$(rn.Text)) > 0 Then
                 old = rn.Font.Name
-                If Len(old) > 0 And Not SKW_InList(allowed, old) Then
+                If Len(old) > 0 And Left$(old, 1) <> "+" And Not SKW_InList(allowed, old) Then
                     tgt = IIf(pl(2), "+mj-lt", "+mn-lt")
-                    rn.Font.Name = tgt
-                    nFixed = nFixed + 1
+                    did = fits                              ' 1.73.0 (E39): never one font not allowed for another
+                    If did Then
+                        rn.Font.Name = tgt
+                        did = ThemeFits(allowed, CStr(rn.Font.Name))
+                        If Not did Then AddName own, OwnName(pl, CStr(rn.Font.Name)): rn.Font.Name = old
+                    Else
+                        AddName own, OwnName(pl, CStr(pl(4)))
+                    End If
                     k = pl(0) & "|" & old & "|" & IIf(pl(2), "heading", "body")
-                    If tally.Exists(k) Then e = tally(k): e(0) = e(0) + 1: tally(k) = e Else tally(k) = Array(1, rn.Font.Name, SKW_Excerpt(rn.Text, 40))
+                    If Not did Then
+                        nLeft = nLeft + 1
+                    Else
+                        nFixed = nFixed + 1
+                        If tally.Exists(k) Then e = tally(k): e(0) = e(0) + 1: tally(k) = e Else tally(k) = Array(1, rn.Font.Name, SKW_Excerpt(rn.Text, 40))
+                    End If
                 End If
                 On Error Resume Next
+                was = "": was = rn.Font.Name
                 old = "": old = rn.Font.NameFarEast
-                If Len(old) > 0 And Not SKW_InList(allowed, old) And Left$(old, 1) <> "+" Then rn.Font.NameFarEast = "+mn-ea": nSlots = nSlots + 1
+                If SlotBad(allowed, old, was, fits) Then rn.Font.NameFarEast = "+mn-ea": nSlots = nSlots + 1
                 old = "": old = rn.Font.NameComplexScript
-                If Len(old) > 0 And Not SKW_InList(allowed, old) And Left$(old, 1) <> "+" Then rn.Font.NameComplexScript = "+mn-cs": nSlots = nSlots + 1
+                If SlotBad(allowed, old, was, fits) Then rn.Font.NameComplexScript = "+mn-cs": nSlots = nSlots + 1
                 On Error GoTo Fail
             End If
         Next
         End If
     Next
+    If nLeft > 0 Then words = nLeft & " text run(s) left as they are. " & SKP_ThemeFontWords(own) & "."
+    If nFixed + nSlots = 0 And nLeft > 0 Then              ' nothing changed, so there is no copy to keep
+        SKW_Status ""
+        SKP_DropCopy c
+        On Error Resume Next
+        If SKP_Into Is Nothing Then Kill SKP_LastCopy
+        On Error GoTo Fail
+        SKP_DeckFontFix = "0 text run(s) set back to the theme font, and no copy was kept. " & words
+        Exit Function
+    End If
     For Each k In tally.Keys
         e = tally(k)
         rows.Add SKW_Row(Split(k, "|")(0), Split(k, "|")(1), "Theme " & Split(k, "|")(2) & " font (" & e(1) & ")", e(0), e(2))
     Next
     FinishCopy c
     SKW_ReportFor "Deck Font Fix", nFixed & " text run(s) set back to the theme font" & IIf(nSlots > 0, ", plus " & nSlots & " East Asian or complex-script slot(s)", "") & _
-        ". Titles take the theme's heading font, the rest its body font, so the text follows the template from now on. If the theme's own font is not on the list, " & _
-        "apply the Global template. The open deck is not changed. The fixed copy: " & SKP_LastCopy, Array("Where", "Was", "Now", "Runs", "Text"), rows, p.Name
-    SKP_DeckFontFix = nFixed & " text run(s) set back to the theme font." & vbCr & "Fixed copy: " & SKP_LastCopy
+        ". Titles take the theme's heading font, the rest its body font, so the text follows the template from now on. " & IIf(nLeft > 0, words & " ", "") & _
+        "The open deck is not changed. The fixed copy: " & SKP_LastCopy, Array("Where", "Was", "Now", "Runs", "Text"), rows, p.Name
+    SKP_DeckFontFix = nFixed & " text run(s) set back to the theme font." & IIf(nLeft > 0, " " & words, "") & vbCr & "Fixed copy: " & SKP_LastCopy
     Exit Function
 Fail:
     SKP_DeckFontFix = "Font fix stopped: " & Err.Description
