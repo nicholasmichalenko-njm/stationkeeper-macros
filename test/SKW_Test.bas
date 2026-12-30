@@ -6365,7 +6365,14 @@ Private Function PlacesOf(ByVal c As Collection) As String
     Next
 End Function
 
-' 1.73.0 (E39): a deck whose theme font is not on the list, then the same deck with one that is. arg: a folder | the standards workbook
+' The speaker notes' own theme: a master of its own.
+Private Sub NotesThemeTo(ByVal p As Object, ByVal nm As String)
+    p.NotesMaster.Theme.ThemeFontScheme.MajorFont(1).Name = nm
+    p.NotesMaster.Theme.ThemeFontScheme.MinorFont(1).Name = nm
+End Sub
+
+' 1.73.0 (E39): a deck whose theme font is not on the list, then the same deck with one that is, its speaker notes' theme first not
+' on the list (Verdana), then on it. arg: a folder | the standards workbook
 ' (its Fonts allowed tab has Arial). The box on slide 1 is in Comic Sans MS, the title in the theme's font.
 Public Function TW_ThemeFont173(ByVal arg As String) As String
     Dim p As Object, c As Object, s As String, tb As Object, was As Object, prev As String, prevE As String, folder As String, why As String, v As Variant, path As String
@@ -6386,8 +6393,10 @@ Public Function TW_ThemeFont173(ByVal arg As String) As String
     tb.TextFrame.TextRange.Text = "The crew meets at noon."
     tb.TextFrame.TextRange.Font.Name = "Comic Sans MS"
     Set SKP_TestDeck = p
-    For Each v In Array("Courier New", "Arial")
-        ThemeTo p, CStr(v)
+    p.Slides(1).NotesPage.Shapes.Placeholders(2).TextFrame.TextRange.Text = "Say who attends."
+    For Each v In Array("Courier New", "Arial", "Arial notes")
+        ThemeTo p, Replace(v, " notes", "")
+        NotesThemeTo p, IIf(InStr(v, "notes") > 0, "Arial", "Verdana")
         path = folder & "\Theme font " & v & ".pptx"
         p.SaveAs path
         s = s & " ## " & v & ": audit=" & SKP_DeckFontAudit() & " fixable=" & (SKW_Fixable > 0)

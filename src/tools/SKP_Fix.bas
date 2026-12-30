@@ -13,6 +13,7 @@ Attribute VB_Name = "SKP_Fix"
 Option Explicit
 
 Public SKP_TestTemplate As String   ' tests: the reference template, instead of the DeckTemplate setting
+Private Const NOTES_MARK As String = "~"   ' 1.73.0: before a font's name that is the speaker notes' theme font
 Public SKP_Into As Object           ' 1.72.0 (LD-4): the copy the Technical Edit window's fixes go into; a fix then makes none of its own
 Public SKP_Only As Object           ' ... and the places to fix, where|name; Nothing for all of them
 Public SKP_LastCopy As String       ' the copy the last fix (or marked overlap copy) saved
@@ -510,10 +511,28 @@ Private Function SlotBad(ByVal allowed As Collection, ByVal v As String, ByVal l
     SlotBad = Not SKW_InList(allowed, v)
 End Function
 
-' What a person does when the theme's own font is not on the list. names: the fonts.
+' What a person does when the theme's own font is not on the list. names: the fonts, as AddName keeps them; the speaker notes have a
+' master and a theme of their own, so their fonts (marked NOTES_MARK) get their own sentence, and the slides are not blamed.
 Public Function SKP_ThemeFontWords(ByVal names As String) As String
-    SKP_ThemeFontWords = "The deck's own theme font is not on the Fonts allowed list (" & names & "), so setting text back to the theme would not help. " & _
+    Dim v As Variant, deck As String, notes As String, s As String
+    For Each v In Split(names, ", ")
+        If Left$(v, 1) = NOTES_MARK Then AddName notes, Mid$(v, 2) Else AddName deck, CStr(v)
+    Next
+    If Len(deck) > 0 Then s = "The deck's own theme font is not on the Fonts allowed list (" & deck & "), so setting text back to the theme would not help. " & _
         "Apply the Global template, or add the font to Fonts allowed in Stationkeeper"
+    If Len(notes) > 0 Then s = s & IIf(Len(s) > 0, ". ", "") & "The speaker notes' own theme font is not on the Fonts allowed list (" & notes & "); the notes have a theme of their own. " & _
+        "Change it under View > Notes Master > Fonts, or add the font to Fonts allowed in Stationkeeper"
+    SKP_ThemeFontWords = s
+End Function
+
+' Is this place in the speaker notes?
+Private Function InNotes(ByVal pl As Variant) As Boolean
+    InNotes = (Left$(pl(0), 6) = "Notes ")
+End Function
+
+' A theme font's name for AddName and SKP_ThemeFontWords: marked when it is the speaker notes'.
+Private Function OwnName(ByVal pl As Variant, ByVal nm As String) As String
+    OwnName = IIf(InNotes(pl), NOTES_MARK, "") & nm
 End Function
 
 Private Sub AddPlaces(ByVal c As Collection, ByVal where As String, ByVal shapes As Object, ByVal own As Variant)
@@ -576,7 +595,7 @@ Public Function SKP_FontRows(ByVal p As Object, ByVal allowed As Collection, ByR
                                 ElseIf ThemeFits(allowed, CStr(pl(4))) Then
                                     nFix = nFix + 1
                                 Else
-                                    AddName own, CStr(pl(4))
+                                    AddName own, OwnName(pl, CStr(pl(4)))
                                 End If
                             End If
                         End If
@@ -650,11 +669,12 @@ Public Function SKP_FontPlaces(ByVal p As Object, ByRef none As Boolean) As Coll
                                 ' nothing to do
                             ElseIf i = 1 And Not fits Then
                                 If LCase$(v) = LCase$(pl(4)) Then
-                                    If inTheme.Exists(v) Then
-                                        e = inTheme(v)
-                                        If e(1) <> pl(0) & "|" & pl(3) Then e(0) = e(0) + 1: e(1) = pl(0) & "|" & pl(3): inTheme(v) = e
+                                    k = OwnName(pl, v)
+                                    If inTheme.Exists(k) Then
+                                        e = inTheme(k)
+                                        If e(1) <> pl(0) & "|" & pl(3) Then e(0) = e(0) + 1: e(1) = pl(0) & "|" & pl(3): inTheme(k) = e
                                     Else
-                                        inTheme(v) = Array(1, pl(0) & "|" & pl(3), pl(0))
+                                        inTheme(k) = Array(1, pl(0) & "|" & pl(3), pl(0))
                                     End If
                                 Else
                                     hand(v) = 1
@@ -670,7 +690,7 @@ Public Function SKP_FontPlaces(ByVal p As Object, ByRef none As Boolean) As Coll
             End If
         Next
         If bad.Count > 0 Then out.Add Array(pl(0), pl(3), Join(bad.Keys, ", ") & " in: " & first & "  ->  the theme's " & IIf(pl(2), "heading", "body") & " font", True)
-        If hand.Count > 0 Then out.Add Array(pl(0), pl(3), Join(hand.Keys, ", ") & " in: " & handFirst & ". The theme's own font, " & pl(4) & ", is not on the list either", False)
+        If hand.Count > 0 Then out.Add Array(pl(0), pl(3), Join(hand.Keys, ", ") & " in: " & handFirst & ". " & IIf(InNotes(pl), "The speaker notes' own theme font, ", "The theme's own font, ") & pl(4) & ", is not on the list either", False)
     Next
     For Each k In inTheme.Keys
         e = inTheme(k)
@@ -705,9 +725,9 @@ Public Function SKP_DeckFontFix(ByVal target As String) As String
                     If did Then
                         rn.Font.Name = tgt
                         did = ThemeFits(allowed, CStr(rn.Font.Name))
-                        If Not did Then AddName own, CStr(rn.Font.Name): rn.Font.Name = old
+                        If Not did Then AddName own, OwnName(pl, CStr(rn.Font.Name)): rn.Font.Name = old
                     Else
-                        AddName own, CStr(pl(4))
+                        AddName own, OwnName(pl, CStr(pl(4)))
                     End If
                     k = pl(0) & "|" & old & "|" & IIf(pl(2), "heading", "body")
                     If Not did Then
