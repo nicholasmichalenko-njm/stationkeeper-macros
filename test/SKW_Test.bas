@@ -6700,7 +6700,9 @@ Oops:
     d.Close SaveChanges:=0
 End Function
 
-' 1.74.0 (D72): an allowed font only an East Asian slot has is used, not only listed. arg: the standards workbook (Fonts allowed: Arial and more)
+' 1.74.0 (D72): an allowed font only a complex script slot has is used, not only listed (an East Asian slot goes the same way). PowerPoint
+' keeps a font in a slot only when the font has that script, and says nothing when it does not: held says whether it did.
+' arg: the standards workbook (Fonts allowed: Arial and Times New Roman)
 Public Function TW_SlotFont174(ByVal arg As String) As String
     Dim p As Object, s As String, was As Object, prev As String, prevE As String, v As Variant, pick As String
     SKW_Quiet = True
@@ -6718,9 +6720,10 @@ Public Function TW_SlotFont174(ByVal arg As String) As String
     p.Slides.Add 1, 11
     ThemeTo p, "Arial"
     p.Slides(1).Shapes(1).TextFrame.TextRange.Text = "Kestrel crews"
-    p.Slides(1).Shapes(1).TextFrame.TextRange.Font.NameFarEast = pick
+    p.Slides(1).Shapes(1).TextFrame.TextRange.Font.NameComplexScript = pick
     Set SKP_TestDeck = p
-    s = "font=" & pick & " ## " & SKP_DeckFontAudit() & " ## " & ReportText()
+    s = "font=" & pick & " held=" & (p.Slides(1).Shapes(1).TextFrame.TextRange.Font.NameComplexScript = pick) & " ## " & SKP_DeckFontAudit()
+    s = s & " ## " & ReportText()
     CloseReport
     GoTo Tidy
 Bad:

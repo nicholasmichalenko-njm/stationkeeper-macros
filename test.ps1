@@ -362,7 +362,7 @@ try {
         Check 'field code report lists REF, SEQ, TOC, INCLUDETEXT, PAGE' (($r -match 'REF \d') -and ($r -match 'SEQ \d') -and ($r -match 'TOC \d') -and ($r -match 'INCLUDETEXT \d') -and ($r -match 'PAGE \d')) ($r.Substring(0, [Math]::Min(300, $r.Length)))
         $r = RunW $word 'SKW_Test.TW_Leftovers'
         Write-Output "LEFTOVERS: $($r.Substring(0, [Math]::Min(400, $r.Length)))"
-        Check 'leftovers: comment, tracked change, hidden text, highlight, two placeholders' ($r -match '^Comments 1, tracked changes [1-9]\d*, hidden text 1, highlights 1, placeholders 2\.') ''
+        Check 'leftovers: comment, tracked change, hidden text, highlight, two placeholders, and the reference to the gone bookmark (1.74.0, D71)' ($r -match '^Comments 1, tracked changes [1-9]\d*, hidden text 1, highlights 1, placeholders 2, broken cross-references 1\.') ''
         $r = RunW $word 'SKW_Test.TW_Inspector'
         Check 'style inspector shows the hand-set font and size' (($r -match 'Paragraph style: Normal') -and ($r -match 'font Arial \(style: ') -and ($r -match 'size 14')) $r
         $r = RunW $word 'SKW_Test.TW_NonAllowed'
@@ -841,10 +841,20 @@ try {
         $sw = RunW $word 'SKW_Test.TW_SameWords174' $t174
         Write-Output "SAMEWORDS174: $sw"
         Check '1.74.0 (D42): two choices with the same words both have a comment, also when the first one''s has a reply' (($sw -match '^first: 2 choice\(s\)[^#]* n=2 ## again: 2 choice\(s\)[^#]* at=(\[1\]\[3\]|\[3\]\[1\])$')) $sw
-        $sf = RunW $word 'SKW_Test.TW_SlotFont174' $heron
+        # The Heron list with Times New Roman for Georgia: PowerPoint keeps it in a complex script slot, and Georgia in neither slot.
+        [string]$slot = Join-Path $t174 'Heron slot fonts.xlsx'
+        Copy-Item $heron $slot -Force
+        Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
+        $sz = [IO.Compression.ZipFile]::Open($slot, 'Update')
+        foreach ($en in @($sz.Entries | Where-Object { $_.FullName -match '^xl/(sharedStrings|worksheets/sheet\d+)\.xml$' })) {
+            $rd = New-Object IO.StreamReader($en.Open()); $tx = $rd.ReadToEnd(); $rd.Dispose()
+            if ($tx -cmatch 'Georgia') { $nm = $en.FullName; $en.Delete(); $wr = New-Object IO.StreamWriter($sz.CreateEntry($nm).Open()); $wr.Write($tx.Replace('Georgia', 'Times New Roman')); $wr.Dispose() }
+        }
+        $sz.Dispose()
+        $sf = RunW $word 'SKW_Test.TW_SlotFont174' $slot
         Write-Output "SLOTFONT174: $sf"
-        $sfn = [regex]::Escape(([regex]::Match($sf, '^font=(.+?) ## ').Groups[1].Value))
-        Check '1.74.0 (D72): an allowed font used only for East Asian text is Allowed, not Listed only' (($sfn.Length -gt 0) -and ($sf -match "(?<!Not a)(?<!Not )Allowed \| $sfn \| [1-9]") -and ($sf -notmatch "Listed only \| $sfn ") -and ($sf -notmatch 'ERROR')) $sf
+        $sfn = [regex]::Escape(([regex]::Match($sf, '^font=(.+?) held=True ## ').Groups[1].Value))
+        Check '1.74.0 (D72): an allowed font used only in a complex script (or East Asian) slot is Allowed, not Listed only' (($sfn.Length -gt 0) -and ($sf -match "(?<!Not a)(?<!Not )Allowed \| $sfn \| [1-9]") -and ($sf -notmatch "Listed only \| $sfn ") -and ($sf -notmatch 'ERROR')) $sf
         $asp = RunW $word 'SKW_Test.TW_AsShipped152'
         Write-Output "ASSHIPPED: $asp"
         Check '1.52.0 (his card 2026-12-20 17:34 MT): a row still holding an earlier release''s title or category takes this release''s; one changed by hand stays' (($asp -match '## SKW_Utils\.ConvertToTeamList=Apply List Styles/Technical Edit') -and ($asp -match '## SKW_Text\.TypographySweep=Typography Sweep/Technical Edit') -and ($asp -match '## SKW_Layout\.KeepWithNextAudit=Pagination Check/Layout') -and ($asp -match '## SKW_Utils\.FitAllTables=Fit Tables \(ours\)/Tables') -and ($asp -match '## SKW_Lists\.TypedListsFinder=Typed Lists Finder/Our lists')) $asp
