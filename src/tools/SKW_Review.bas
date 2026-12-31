@@ -14,7 +14,7 @@ Public Sub DeliveryCheck()
     SKW_Show SKW_DeliveryCheck()
 End Sub
 
-' Lists what should not go out with the document: comments, tracked changes, hidden text, highlighting, placeholder text (TBD, XXX, [insert ...]) and the author and company saved in the file. Changes nothing.
+' Lists what should not go out with the document: comments, tracked changes, hidden text, highlighting, placeholder text (TBD, XXX, [insert ...]), broken cross-references and the author and company saved in the file. Changes nothing.
 Public Sub PreDeliveryLeftovers()
     SKW_Show SKW_PreDeliveryLeftovers()
 End Sub
@@ -145,7 +145,7 @@ Public Function SKW_PreDeliveryLeftovers() As String
     Dim d As Object, msg As String, rows As New Collection, story As Object, st As String, c As Object, rv As Object
     Dim r As Object, ph As Variant, nCom As Long, nRev As Long, nHid As Long, nHi As Long, nPh As Long, n As Long
     Dim showHidden As Boolean, win As Object, propName As Variant, v As String, summary As String
-    Dim tag As Variant, nTag As Long
+    Dim tag As Variant, nTag As Long, nRef As Long
     Set SKW_LastReport = Nothing
     msg = SKW_Begin("Pre-delivery leftovers", False)
     If Len(msg) > 0 Then SKW_PreDeliveryLeftovers = msg: Exit Function
@@ -199,6 +199,10 @@ Public Function SKW_PreDeliveryLeftovers() As String
         End If
     Next
     If Not win Is Nothing Then win.View.ShowHiddenText = showHidden
+    For Each tag In SKW_BrokenRefRows(d)                   ' 1.74.0 (D71)
+        nRef = nRef + 1
+        If nRef <= 300 Then rows.Add tag
+    Next
     ' File details
     For Each propName In Array("Author", "Last author", "Company", "Manager")
         v = ""
@@ -219,7 +223,7 @@ Public Function SKW_PreDeliveryLeftovers() As String
     SKW_Finish
 
     summary = "Comments " & nCom & ", tracked changes " & nRev & ", hidden text " & nHid & ", highlights " & nHi & _
-              ", placeholders " & nPh & IIf(nTag > 0, ", Stationkeeper tags " & nTag, "") & "."
+              ", placeholders " & nPh & IIf(nTag > 0, ", Stationkeeper tags " & nTag, "") & IIf(nRef > 0, ", broken cross-references " & nRef, "") & "."
     SKW_Report "Pre-Delivery Leftovers", summary & " Up to 300 of each are listed. Placeholders: " & _
         JoinList(SKW_Placeholders()) & ". Changes nothing.", Array("Rule", "Finding", "Where", "Page", "Text"), rows
     SKW_PreDeliveryLeftovers = summary

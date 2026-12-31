@@ -115,6 +115,9 @@ Public Function SKW_MetadataCleanCopy(ByVal target As String) As String
     On Error Resume Next
     c.AttachedTemplate = ""
     On Error GoTo Fail
+    n = SKW_BrokenRefRows(c).Count             ' 1.74.0 (D71)
+    If n > 0 Then warn = warn & n & IIf(n = 1, " cross-reference in the copy is", " cross-references in the copy are") & " broken, so the copy can show ""Error! Reference source not found."" where this document still shows the old words. Point " & _
+        IIf(n = 1, "it", "them") & " to something here, then make the copy again." & vbCr
     If c.Comments.Count > 0 Then warn = warn & c.Comments.Count & " comment(s) are still in the copy." & vbCr
     If c.Revisions.Count > 0 Then warn = warn & c.Revisions.Count & " tracked change(s) are still in the copy." & vbCr
     c.SaveAs2 FileName:=target, FileFormat:=wdFormatXMLDocument, AddToRecentFiles:=False

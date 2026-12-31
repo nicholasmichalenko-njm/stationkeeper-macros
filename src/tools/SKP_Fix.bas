@@ -579,8 +579,10 @@ End Function
 ' Fix can put right; own: the theme fonts that are not on the list (1.73.0, E39).
 Public Function SKP_FontRows(ByVal p As Object, ByVal allowed As Collection, ByRef nBad As Long, ByRef nFix As Long, ByRef own As String) As Collection
     Dim rows As New Collection, fonts As Object, pl As Variant, rn As Object, f As Variant, key As String, e As Variant, k As Variant
-    Dim seen As Object, i As Long, nm As String
+    Dim seen As Object, i As Long, nm As String, other As Object
     Set fonts = CreateObject("Scripting.Dictionary")
+    Set other = CreateObject("Scripting.Dictionary")       ' allowed, in an East Asian or complex script slot (1.74.0)
+    other.CompareMode = 1
     For Each pl In SKP_TextPlaces(p)
         For Each rn In pl(1).Runs
             If Len(Trim$(rn.Text)) > 0 Then
@@ -604,6 +606,10 @@ Public Function SKP_FontRows(ByVal p As Object, ByVal allowed As Collection, ByR
                         Else
                             fonts(key) = Array(1, pl(0), SKW_Excerpt(rn.Text, 50))
                         End If
+                    ElseIf other.Exists(CStr(f(1))) Then
+                        e = other(CStr(f(1))): e(0) = e(0) + 1: other(CStr(f(1))) = e
+                    Else
+                        other(CStr(f(1))) = Array(1, pl(0), SKW_Excerpt(rn.Text, 50), f(0))
                     End If
                 Next
             End If
@@ -619,6 +625,13 @@ Public Function SKP_FontRows(ByVal p As Object, ByVal allowed As Collection, ByR
             rows.Add SKW_Row("Not allowed", nm, e(0), e(1), e(2), Split(k, "|")(1))
         Else
             rows.Add SKW_Row(IIf(allowed.Count > 0, "Allowed", "Used"), nm, e(0), e(1), e(2), Split(k, "|")(1))
+        End If
+    Next
+    For Each k In other.Keys                               ' used in no Latin text: said once, as used (it was "Listed only")
+        If Not seen.Exists(LCase$(k)) Then
+            e = other(k)
+            seen(LCase$(k)) = True
+            rows.Add SKW_Row("Allowed", k, e(0), e(1), e(2), e(3))
         End If
     Next
     ' Fonts PowerPoint lists that no text uses (charts, old layouts, embedded fonts).

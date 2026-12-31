@@ -4986,8 +4986,8 @@ Public Function TW_DeckFormat172() As String
     stage = "open"
     s = "open: " & SKP_TwOpen() & " ## first=" & TpFormat() & " word=" & SKP_TwAgainWord("deck:pictures")
     stage = "one"
-    SKP_TwAgain "deck:pictures"
-    s = s & " ## one=" & TpFormat()
+    path = SKP_TwAgain("deck:pictures")
+    s = s & " ## one=" & TpFormat() & " line=" & path
     stage = "all"
     t0 = Timer
     SKP_TwAgain "deck:all"
@@ -6608,4 +6608,132 @@ Public Function TW_Starter171(ByVal arg As String) As String
     SKW_SetStandardsPath prev
     d.Close SaveChanges:=0
     TW_Starter171 = s
+End Function
+
+' 1.74.0 (D71): a cross-reference whose target is gone still shows its old words here; the leftovers list it and the clean copy says so.
+' arg: a folder. Then what the Technical Edit window says of a fix Word stopped on (D42), the language with no name (D89), and where the
+' deck's window goes: right, left, below, above, the corner.
+Public Function TW_Small174(ByVal arg As String) As String
+    Dim d As Object, s As String, r As Object, bad As Boolean, fx As Object, x As Object, stage As String
+    SKW_Quiet = True
+    On Error GoTo Oops
+    stage = "document"
+    Set d = Documents.Add(Template:=ThisDocument.FullName)
+    d.TrackRevisions = False
+    d.Content.Text = "Kestrel ground station" & vbCr & "The crew works from the ."
+    d.Bookmarks.Add "KestrelPlace", d.Range(d.Paragraphs(1).Range.Start, d.Paragraphs(1).Range.End - 1)
+    Set r = d.Range(d.Paragraphs(2).Range.End - 2, d.Paragraphs(2).Range.End - 2)
+    d.Fields.Add r, -1, "REF KestrelPlace \h", False
+    d.Fields.Update
+    d.SaveAs2 FileName:=arg & "\Kestrel refs.docx", FileFormat:=wdFormatXMLDocument
+    s = "good: " & SKW_PreDeliveryLeftovers()
+    CloseReport
+    d.Activate
+    s = s & " copy=" & Replace(SKW_MetadataCleanCopy(arg & "\Kestrel refs good.docx"), vbCr, " / ")
+    d.Bookmarks("KestrelPlace").Delete
+    d.Save
+    stage = "leftovers"
+    d.Activate
+    s = s & " ## gone: " & SKW_PreDeliveryLeftovers() & " " & ReportText()
+    CloseReport
+    d.Activate
+    stage = "copy"
+    s = s & " ## copy: " & Replace(SKW_MetadataCleanCopy(arg & "\Kestrel refs clean.docx"), vbCr, " / ")
+    s = s & " ## shows=[" & Replace(d.Paragraphs(2).Range.Text, vbCr, "") & "]"
+    stage = "waits"
+    Set fx = SKW_Json("{""key"": ""xref_old|1"", ""do"": ""update"", ""para"": 2, ""context"": ""The crew works from the"", ""shown"": ""x"", ""old"": ""KestrelPlace""}")
+    Set x = SKW_XrWaits(d, fx, bad)
+    s = s & " ## waits: found=" & CStr(Not (x Is Nothing)) & " stopped=" & bad
+    Set x = SKW_XrWaits(Nothing, fx, bad)
+    s = s & " none: found=" & CStr(Not (x Is Nothing)) & " stopped=" & bad & " says=" & SKW_XrLostWords(1) & "/" & SKW_XrLostWords(2) & "/" & SKW_XrLostWords(0)
+    d.Close SaveChanges:=0
+    Set d = Nothing
+    stage = "place"
+    s = s & " ## language=" & SKP_LangName(-2) & "/" & SKP_LangName(1036)
+    s = s & " ## place=" & frmSKWBrand.BesideAt(0, 0, 1000, 900, 0, 0, 1920, 1040, 750, 800) & ";" & frmSKWBrand.BesideAt(900, 100, 1920, 900, 0, 0, 1920, 1040, 750, 800) & ";" & _
+        frmSKWBrand.BesideAt(300, 0, 1500, 400, 0, 0, 1920, 1200, 750, 800) & ";" & frmSKWBrand.BesideAt(300, 810, 1500, 1200, 0, 0, 1920, 1200, 750, 800) & ";" & _
+        frmSKWBrand.BesideAt(-8, -8, 1928, 1048, 0, 0, 1920, 1040, 750, 800)
+    Unload frmSKWBrand
+    TW_Small174 = s
+    Exit Function
+Oops:
+    TW_Small174 = s & " ## ERROR at " & stage & ": " & Err.Number & " " & Err.Description
+    On Error Resume Next
+    CloseReport
+    If Not d Is Nothing Then d.Close SaveChanges:=0
+End Function
+
+' 1.74.0 (D42): two choices with the same words. The first one's comment has a reply, so it stays; the second still gets its own. arg: a folder
+Public Function TW_SameWords174(ByVal arg As String) As String
+    Dim d As Object, s As String, fso As Object, eff As String, j As String, c As Object, prev As String
+    SKW_Quiet = True
+    prev = SK_LinkFolder()
+    On Error GoTo Oops
+    SK_SetLinkFolder ""
+    Set fso = CreateObject("Scripting.FileSystemObject")
+    eff = arg & "\Kestrel Same"
+    If fso.FolderExists(eff) Then fso.DeleteFolder eff, True
+    fso.CreateFolder eff
+    fso.CreateFolder eff & "\Stationkeeper Data"
+    Set d = Documents.Add(Template:=ThisDocument.FullName)
+    d.TrackRevisions = False
+    d.Content.Text = "The kestrel flies from one GCS in spring." & vbCr & "Crews rest between flights." & vbCr & "A second GCS waits by the harbor in the fall."
+    d.SaveAs2 FileName:=eff & "\Kestrel same.docx", FileFormat:=wdFormatXMLDocument
+    j = "{'format': 1, 'written': '2026-12-31 10:00', 'volumes': {'Volume I': {'draft': 'Kestrel same.docx', 'checked': '2026-12-31 10:00', 'undone': 0, 'choices': [" & _
+        "{'term': 'GCS', 'para': 1, 'context': 'The kestrel flies from one GCS in spring.', 'at': 27, 'find': 'GCS', 'comment': 'On purpose: GCS is left as the acronym here. Please keep it this way.'}, " & _
+        "{'term': 'GCS', 'para': 3, 'context': 'A second GCS waits by the harbor in the fall.', 'at': 9, 'find': 'GCS', 'comment': 'On purpose: GCS is left as the acronym here. Please keep it this way.'}]}}}"
+    SKW_WriteUtf8 eff & "\Stationkeeper Data\on_purpose.json", Replace(j, "'", """")
+    s = "first: " & SKW_ShowChoicesOnPurpose("") & " n=" & d.Comments.Count
+    d.Comments(1).Replies.Add d.Comments(1).Range, "Why is it?"
+    s = s & " ## again: " & SKW_ShowChoicesOnPurpose("") & " at="
+    For Each c In d.Comments
+        If c.Range.Text Like "On purpose*" Then s = s & "[" & d.Range(0, c.Scope.Start).Paragraphs.Count & "]"
+    Next
+    d.Close SaveChanges:=0
+    SK_SetLinkFolder prev
+    TW_SameWords174 = s
+    Exit Function
+Oops:
+    TW_SameWords174 = s & " ## ERROR " & Err.Number & " " & Err.Description
+    On Error Resume Next
+    SK_SetLinkFolder prev
+    d.Close SaveChanges:=0
+End Function
+
+' 1.74.0 (D72): an allowed font only an East Asian slot has is used, not only listed. arg: the standards workbook (Fonts allowed: Arial and more)
+Public Function TW_SlotFont174(ByVal arg As String) As String
+    Dim p As Object, s As String, was As Object, prev As String, prevE As String, v As Variant, pick As String
+    SKW_Quiet = True
+    prev = SKW_StandardsPath(): prevE = SKW_EffortStdPath()
+    Set was = SKP_TestDeck
+    On Error GoTo Bad
+    SKW_SetEffortStdPath ""
+    SKW_SetStandardsPath arg
+    For Each v In SKP_AllowedFonts()
+        If StrComp(CStr(v), "Arial", vbTextCompare) <> 0 Then pick = CStr(v): Exit For
+    Next
+    Set mPP = CreateObject("PowerPoint.Application")
+    mPPMine = (mPP.Presentations.Count = 0)
+    Set p = mPP.Presentations.Add(0)
+    p.Slides.Add 1, 11
+    ThemeTo p, "Arial"
+    p.Slides(1).Shapes(1).TextFrame.TextRange.Text = "Kestrel crews"
+    p.Slides(1).Shapes(1).TextFrame.TextRange.Font.NameFarEast = pick
+    Set SKP_TestDeck = p
+    s = "font=" & pick & " ## " & SKP_DeckFontAudit() & " ## " & ReportText()
+    CloseReport
+    GoTo Tidy
+Bad:
+    s = s & " ## ERROR " & Err.Number & " " & Err.Description
+    Resume Tidy
+Tidy:
+    On Error Resume Next
+    CloseReport
+    SKW_SetStandardsPath prev
+    SKW_SetEffortStdPath prevE
+    p.Saved = -1
+    p.Close
+    Set SKP_TestDeck = was
+    If mPPMine Then mPP.Quit
+    TW_SlotFont174 = s
 End Function
