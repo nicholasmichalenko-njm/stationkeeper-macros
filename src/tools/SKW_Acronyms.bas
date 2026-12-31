@@ -1620,6 +1620,17 @@ Fail:
     SKW_TakeOutComments = "Stopped: " & msg & ". Press Ctrl+Z to undo what was done."
 End Function
 
+' Whether a comment with these words is on this place already. Its place gone (r Nothing): the one there is it.
+Private Function OpThere(ByVal d As Object, ByVal words As String, ByVal r As Object) As Boolean
+    Dim c As Object
+    If r Is Nothing Then OpThere = True: Exit Function
+    For Each c In d.Comments
+        If c.Range.Text = words Then
+            If c.Scope.Start <= r.End And c.Scope.End >= r.Start Then OpThere = True: Exit Function
+        End If
+    Next
+End Function
+
 ' volume "" finds it by the document's name. Returns what was done, "NO|why", or "VOLS|" & the volumes (vbTab between).
 Public Function SKW_ShowChoicesOnPurpose(ByVal volume As String) As String
     Dim d As Object, p As String, data As Object, vols As Object, vk As Variant, vname As String, names As String, msg As String
@@ -1668,10 +1679,12 @@ Public Function SKW_ShowChoicesOnPurpose(ByVal volume As String) As String
         have(c.Range.Text) = True
     Next
     For Each ch In list
-        If have.Exists(FuGet(ch, "comment")) Then
+        Set r = Nothing
+        If have.Exists(FuGet(ch, "comment")) Then Set r = FuLocate(d, ch, why)     ' 1.74.0: the same words can stand at another choice
+        If have.Exists(FuGet(ch, "comment")) And OpThere(d, FuGet(ch, "comment"), r) Then
             n = n + 1
         Else
-            Set r = FuLocate(d, ch, why)
+            If r Is Nothing Then Set r = FuLocate(d, ch, why)
             If r Is Nothing Then
                 gone = gone + 1
             Else

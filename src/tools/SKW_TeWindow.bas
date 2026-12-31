@@ -41,6 +41,7 @@ Private mDraftId As String          ' the draft's id the counts are for
 Private mReported As Boolean        ' this document has an entry in Word's report
 Private mData As String             ' the effort's data folder, "" with none
 Private mMissedN As Long
+Private mXrLost As Long             ' cross-reference fixes Word stopped on while looking for their place (1.74.0)
 Private mWhere() As Long            ' the body's paragraphs, for By Hand: where each starts
 Private mNorm() As String           ' and its words, compared loosely
 Private mParas As Long
@@ -125,12 +126,13 @@ End Function
 
 Private Function Scan() As String
     Dim v As Variant, x As Object, it As Object, r As Object, msg As String
-    Dim k As Variant, left1 As Long
+    Dim k As Variant, left1 As Long, lost As Boolean
     Set mItems = New Collection
     Set mNames = CreateObject("Scripting.Dictionary")
     Set mLeft = CreateObject("Scripting.Dictionary")
     Set mOrder = New Collection
     mMissedN = 0
+    mXrLost = 0
     mDoc.Activate
     msg = SKW_Begin("Technical edit", False)
     If Len(msg) > 0 Then Scan = msg: Exit Function
@@ -158,7 +160,8 @@ Private Function Scan() As String
         v = Split(SKW_XrGet(it, "key") & "|", "|")(0)
         If Left$(v, 5) = "xref_" Then
             AddKind v, KindName(v)
-            Set r = SKW_XrWaits(mDoc, it)
+            Set r = SKW_XrWaits(mDoc, it, lost)
+            If lost Then mXrLost = mXrLost + 1
             If Not r Is Nothing Then
                 Set x = AddItem("xref", v, False, r.StoryType, r.Start, r.Text, "", SKW_TeOneLine(Left$(SKW_XrGet(it, "context"), 90)) & "  ->  " & SKW_XrTarget(it), True, "")
                 Set x("x") = it
@@ -473,7 +476,11 @@ Public Function SKW_TwNotes() As String
     If off > 0 Then s = s & " " & off & IIf(off = 1, " writing rule is", " writing rules are") & " off on Rules and not checked."
     n = mMissedN
     If n > 0 Then s = s & " Word could not point to " & n & IIf(n = 1, " place", " places") & " (a field or a tracked deletion runs through)."
-    SKW_TwNotes = s
+    SKW_TwNotes = s & SKW_XrLostWords(mXrLost)
+End Function
+
+Public Function SKW_XrLostWords(ByVal n As Long) As String
+    If n > 0 Then SKW_XrLostWords = " Word stopped while looking for " & n & " cross-reference fix" & IIf(n = 1, ", so it is", "es, so they are") & " not in this list. Copy Review in Stationkeeper still has " & IIf(n = 1, "it.", "them.")
 End Function
 
 ' ---------------------------------------------------------------------

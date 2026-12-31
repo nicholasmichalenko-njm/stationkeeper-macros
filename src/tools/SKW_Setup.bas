@@ -375,7 +375,7 @@ Public Function SKW_ToolList() As String
         "Report of every field with its type, code, result and page. Changes nothing.", _
         "fields, codes, inventory, list", "Fields", "Whole document", "No, it only reports")
     s = s & "," & T("SKW_Review.PreDeliveryLeftovers", "Pre-Delivery Leftovers", "Before delivery", _
-        "Report of what should not go out: comments, tracked changes, hidden text, highlighting, placeholders (TBD, XXX, [insert), author details and Stationkeeper's hidden tags in the file. Changes nothing.", _
+        "Report of what should not go out: comments, tracked changes, hidden text, highlighting, placeholders (TBD, XXX, [insert), broken cross-references, author details and Stationkeeper's hidden tags in the file. Changes nothing.", _
         "final, delivery, comments, track changes, hidden, highlight, tbd, placeholder, metadata", "Comments and tracking, Hidden text, Text", "Whole document", "No, it only reports")
     s = s & "," & T("SKW_Styles.StyleInspector", "Style Inspector", "Styles", _
         "Shows the paragraph and character style at the cursor and any formatting applied by hand on top. With several paragraphs selected, makes a report. Changes nothing.", _

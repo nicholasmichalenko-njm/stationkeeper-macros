@@ -475,7 +475,7 @@ End Function
 Public Function T_SkConflictNames() As String
     Dim v As Variant, s As String
     For Each v In Array("rules-DESKTOP1.json", "manifest (1).json", "effort-PC.dic", "effort-LAPTOP 7.dotx", "rules.json", _
-                        "rules.json.tmp", "effort.dotx", "notes-x.json", "manifest.json")
+                        "rules.json.tmp", "effort.dotx", "notes-x.json", "manifest.json", "effort-data.schema.json", "effort-data-PC2.json")
         s = s & v & "=" & SK_IsConflictCopy(CStr(v)) & ";"
     Next
     T_SkConflictNames = s

@@ -15,7 +15,7 @@ Attribute VB_Name = "SK_Macros"
 Option Explicit
 
 Public Const SK_APP As String = "Stationkeeper Macros"
-Public Const SK_VERSION As String = "1.73.0"
+Public Const SK_VERSION As String = "1.74.0"
 Public Const SK_NS As String = "urn:stationkeeper:macros:1"
 Public Const SK_LINK_APP As String = "Stationkeeper Tools"   ' where the Stationkeeper link is kept (shared with the tools)
 Private Const SK_READER As Double = 1#                     ' effort data contract versions this kit reads
@@ -2017,6 +2017,7 @@ Public Function SK_IsConflictCopy(ByVal nm As String) As Boolean
     Dim stem As Variant, ext As String, base As String
     nm = LCase$(nm)
     If InStrRev(nm, ".") = 0 Then Exit Function
+    If nm = "effort-data.schema.json" Then Exit Function      ' Stationkeeper's own file, not a copy of effort.json (1.74.0)
     ext = Mid$(nm, InStrRev(nm, "."))
     base = Left$(nm, Len(nm) - Len(ext))
     For Each stem In Array("manifest", "rules", "effort")
@@ -2534,7 +2535,7 @@ Private Function SK_TitleLetters(ByVal t As String) As Boolean
 End Function
 
 Private Function SK_TitleWord(ByVal t As String, ByVal first As Boolean, ByVal last As Boolean) As String
-    Const SMALL As String = " a an the and but for or nor as at by in of off on to up via per from into onto over upon with down near past like than out vs vs. "
+    Const SMALL As String = " a an the and but for or nor as at by in of off on to up via per from into onto over upon with down near past like than vs vs. "
     Dim a As Long, b As Long, c As String, lead As String, core As String, trail As String, bare As String
     Dim p() As String, k As Long, isSmall As Boolean, q As String, i As Long
     SK_TitleWord = t

@@ -767,20 +767,21 @@ Private Function LangId(ByRef label As String) As Long
     End Select
 End Function
 
-Private Function LangName(ByVal id As Long) As String
+Public Function SKP_LangName(ByVal id As Long) As String
     Select Case id
-        Case 1033: LangName = "en-US"
-        Case 2057: LangName = "en-GB"
-        Case 4105: LangName = "en-CA"
-        Case 3081: LangName = "en-AU"
-        Case 1036: LangName = "fr-FR"
-        Case 3084: LangName = "fr-CA"
-        Case 1031: LangName = "de-DE"
-        Case 3082: LangName = "es-ES"
-        Case 21514: LangName = "es-US"
-        Case 2058: LangName = "es-MX"
-        Case 1024: LangName = "(no proofing)"
-        Case Else: LangName = "Language " & id
+        Case 1033: SKP_LangName = "en-US"
+        Case 2057: SKP_LangName = "en-GB"
+        Case 4105: SKP_LangName = "en-CA"
+        Case 3081: SKP_LangName = "en-AU"
+        Case 1036: SKP_LangName = "fr-FR"
+        Case 3084: SKP_LangName = "fr-CA"
+        Case 1031: SKP_LangName = "de-DE"
+        Case 3082: SKP_LangName = "es-ES"
+        Case 21514: SKP_LangName = "es-US"
+        Case 2058: SKP_LangName = "es-MX"
+        Case 1024: SKP_LangName = "(no proofing)"
+        Case -2: SKP_LangName = "No language set"             ' 1.74.0 (D89): it was "Language -2"
+        Case Else: SKP_LangName = "Language " & id
     End Select
 End Function
 
@@ -807,7 +808,7 @@ Private Function LangRows(ByVal p As Object, ByVal want As Long, ByVal rows As C
     Next
     For Each k In found.Keys
         e = found(k)
-        rows.Add SKW_Row(LangName(CLng(k)), e(0), e(1), e(2))
+        rows.Add SKW_Row(SKP_LangName(CLng(k)), e(0), e(1), e(2))
     Next
     LangRows = n
 End Function
@@ -821,7 +822,7 @@ Private Function LangsIn(ByVal tr As Object, ByVal want As Long) As String
     For Each rn In tr.Runs
         id = 0
         If Len(Trim$(rn.Text)) > 0 Then id = rn.LanguageID
-        If id <> want And id <> 0 Then seen(LangName(id)) = 1
+        If id <> want And id <> 0 Then seen(SKP_LangName(id)) = 1
     Next
     LangsIn = Join(seen.Keys, ", ")
 End Function

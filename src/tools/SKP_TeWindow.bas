@@ -169,7 +169,11 @@ Private Function LeftLine() As String
     t = SKP_TwTicked()
     LeftLine = IIf(left1 = 0, "Nothing left to do" & IIf(Unread() > 0, " in what was checked.", "."), left1 & " place(s) left in " & n & " kind(s) on " & mDeck.Slides.Count & " slides. " & _
         IIf(t = 0, "Nothing is ticked.", t & " ticked."))
-    If Unread() > 0 Then LeftLine = LeftLine & " Format is not checked yet: pick All Format Checks and press Check."
+    If Unread() > UBound(Split(SKP_TM_FIX, "|")) + 1 Then
+        LeftLine = LeftLine & " Format is not checked yet: pick All Format Checks and press Check."
+    ElseIf Unread() > 0 Then                               ' 1.74.0 (D89): some of it is
+        LeftLine = LeftLine & " " & Unread() & " of the format checks " & IIf(Unread() = 1, "is", "are") & " not done yet: pick All Format Checks and press Check."
+    End If
 End Function
 
 ' ---------------------------------------------------------------------

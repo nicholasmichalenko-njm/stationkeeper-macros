@@ -7,15 +7,33 @@
 '     a light page, navy main buttons; the icon in the title bar.
 '   SetIcon frm      the satellite in the title bar (call from Activate too)
 '   OnTop frm        keeps the form above every other window, so one beside PowerPoint is not lost behind it (1.72.0; from Activate)
+'   Beside frm, cls  puts the form clear of another program's window where the screen has room, else in the corner (1.74.0; from Activate)
 '   Sizable frm      a border the user can drag (call from Activate); Fit frm widens the band after a resize
 ' The kit's copy is frmSKBrand; the tools carry their own copy, frmSKWBrand,
 ' so either can be installed or removed alone.
 ' =====================================================================
 Option Explicit
 
+Private Type RECT
+    Left As Long
+    Top As Long
+    Right As Long
+    Bottom As Long
+End Type
+Private Type MONITORINFO
+    cbSize As Long
+    rcMonitor As RECT
+    rcWork As RECT
+    dwFlags As Long
+End Type
+
 #If VBA7 Then
 Private Declare PtrSafe Function FindWindowA Lib "user32" (ByVal lpClassName As String, ByVal lpWindowName As String) As LongPtr
 Private Declare PtrSafe Function SendMessageA Lib "user32" (ByVal hWnd As LongPtr, ByVal wMsg As Long, ByVal wParam As LongPtr, ByVal lParam As LongPtr) As LongPtr
+Private Declare PtrSafe Function GetWindowRect Lib "user32" (ByVal hWnd As LongPtr, ByRef r As RECT) As Long
+Private Declare PtrSafe Function IsIconic Lib "user32" (ByVal hWnd As LongPtr) As Long
+Private Declare PtrSafe Function MonitorFromWindow Lib "user32" (ByVal hWnd As LongPtr, ByVal dwFlags As Long) As LongPtr
+Private Declare PtrSafe Function GetMonitorInfoA Lib "user32" (ByVal hMonitor As LongPtr, ByRef mi As MONITORINFO) As Long
 Private Declare PtrSafe Function DrawMenuBar Lib "user32" (ByVal hWnd As LongPtr) As Long
 Private Declare PtrSafe Function SetWindowPos Lib "user32" (ByVal hWnd As LongPtr, ByVal hWndInsertAfter As LongPtr, ByVal x As Long, ByVal y As Long, ByVal cx As Long, ByVal cy As Long, ByVal wFlags As Long) As Long
 #If Win64 Then
@@ -28,6 +46,10 @@ Private Declare PtrSafe Function SetWindowLongPtrA Lib "user32" Alias "SetWindow
 #Else
 Private Declare Function FindWindowA Lib "user32" (ByVal lpClassName As String, ByVal lpWindowName As String) As Long
 Private Declare Function SendMessageA Lib "user32" (ByVal hWnd As Long, ByVal wMsg As Long, ByVal wParam As Long, ByVal lParam As Long) As Long
+Private Declare Function GetWindowRect Lib "user32" (ByVal hWnd As Long, ByRef r As RECT) As Long
+Private Declare Function IsIconic Lib "user32" (ByVal hWnd As Long) As Long
+Private Declare Function MonitorFromWindow Lib "user32" (ByVal hWnd As Long, ByVal dwFlags As Long) As Long
+Private Declare Function GetMonitorInfoA Lib "user32" (ByVal hMonitor As Long, ByRef mi As MONITORINFO) As Long
 Private Declare Function DrawMenuBar Lib "user32" (ByVal hWnd As Long) As Long
 Private Declare Function SetWindowPos Lib "user32" (ByVal hWnd As Long, ByVal hWndInsertAfter As Long, ByVal x As Long, ByVal y As Long, ByVal cx As Long, ByVal cy As Long, ByVal wFlags As Long) As Long
 Private Declare Function GetWindowLongPtrA Lib "user32" Alias "GetWindowLongA" (ByVal hWnd As Long, ByVal nIndex As Long) As Long
@@ -144,6 +166,50 @@ Public Sub OnTop(ByVal frm As Object)
     On Error Resume Next
     SetWindowPos WindowOf(frm), -1, 0, 0, 0, 0, 19            ' HWND_TOPMOST; no move, no size, not made active
 End Sub
+
+' Puts the form beside the front window of another program (cls: its window class), clear of it where that screen has room, else in the
+' screen's lower right corner. 1.74.0 (D89): the deck's window opened over the slide. Nothing is moved when that window is not there.
+Public Sub Beside(ByVal frm As Object, ByVal cls As String)
+#If VBA7 Then
+    Dim h As LongPtr, o As LongPtr
+#Else
+    Dim h As Long, o As Long
+#End If
+    Dim f As RECT, w As RECT, mi As MONITORINFO, xy As Variant
+    On Error Resume Next
+    h = WindowOf(frm)
+    o = FindWindowA(cls, vbNullString)
+    If h = 0 Or o = 0 Then Exit Sub
+    If IsIconic(o) <> 0 Then Exit Sub
+    If GetWindowRect(h, f) = 0 Or GetWindowRect(o, w) = 0 Then Exit Sub
+    mi.cbSize = LenB(mi)
+    If GetMonitorInfoA(MonitorFromWindow(o, 2), mi) = 0 Then Exit Sub
+    xy = Split(BesideAt(w.Left, w.Top, w.Right, w.Bottom, mi.rcWork.Left, mi.rcWork.Top, mi.rcWork.Right, mi.rcWork.Bottom, f.Right - f.Left, f.Bottom - f.Top), ",")
+    SetWindowPos h, 0, CLng(xy(0)), CLng(xy(1)), 0, 0, 21      ' no size, no order, not made active
+End Sub
+
+' "x,y": where a form fw by fh goes beside a window (wl, wt, wr, wb) on a screen (sl, st, sr, sb): right, left, below, above, else the corner.
+Public Function BesideAt(ByVal wl As Long, ByVal wt As Long, ByVal wr As Long, ByVal wb As Long, ByVal sl As Long, ByVal st As Long, ByVal sr As Long, ByVal sb As Long, _
+        ByVal fw As Long, ByVal fh As Long) As String
+    Dim x As Long, y As Long
+    x = wr - fw: y = wt
+    If sr - wr >= fw Then
+        x = wr
+    ElseIf wl - sl >= fw Then
+        x = wl - fw
+    ElseIf sb - wb >= fh Then
+        y = wb
+    ElseIf wt - st >= fh Then
+        y = wt - fh
+    Else
+        x = sr - fw: y = sb - fh
+    End If
+    If x > sr - fw Then x = sr - fw
+    If x < sl Then x = sl
+    If y > sb - fh Then y = sb - fh
+    If y < st Then y = st
+    BesideAt = x & "," & y
+End Function
 
 ' Gives the form a border the user can drag to resize it. The window has to exist: call it from Activate.
 ' The form lays its own controls out again in its Resize event.

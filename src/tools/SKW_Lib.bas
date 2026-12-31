@@ -9,7 +9,7 @@ Option Explicit
 Option Private Module
 
 Public Const SKW_APP As String = "Stationkeeper Tools"
-Public Const SKW_VERSION As String = "1.73.0"
+Public Const SKW_VERSION As String = "1.74.0"
 
 Public SKW_StdError As String            ' why the standards workbook could not be read, last time
 Public SKW_TestRoots As String           ' tests: sync folders to look in, in place of this PC's
@@ -2680,7 +2680,7 @@ Private Function SKW_TitleLetters(ByVal t As String) As Boolean
 End Function
 
 Private Function SKW_TitleWord(ByVal t As String, ByVal first As Boolean, ByVal last As Boolean) As String
-    Const SMALL As String = " a an the and but for or nor as at by in of off on to up via per from into onto over upon with down near past like than out vs vs. "
+    Const SMALL As String = " a an the and but for or nor as at by in of off on to up via per from into onto over upon with down near past like than vs vs. "
     Dim a As Long, b As Long, c As String, lead As String, core As String, trail As String, bare As String
     Dim p() As String, k As Long, isSmall As Boolean, q As String, i As Long
     SKW_TitleWord = t

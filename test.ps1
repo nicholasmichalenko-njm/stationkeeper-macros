@@ -333,7 +333,7 @@ try {
         Write-Output "TOOLS: $tc"
         Check 'catalog: 119 tools arrive described, categorised and in the menu (1.42.0: Remove Shapes from Headers and Footers, in Layout; 1.43.0: the Technical Edit category; 1.45.0: Rules in Use; 1.46.0: Mark Wrong Forms, in Acronyms; 1.50.0: Fix Dashes and Numbers, Fix List Punctuation, Fix Heading Case; 1.48.0: Apply Cross-reference Fixes; 1.59.0: Technical Edit Window; 1.65.0: the ten from his own macro list; 1.66.0: Quick Parts, Fix This Table, Update Field Codes (as Fix Numbers); 1.67.0: Insert Cross-reference, Insert Field Code, Fields split in two, and Safe Update All Fields folded into Update Field Codes; 1.68.0: Cross-references, one window, was Insert Cross-reference; 1.72.0: Deck Technical Edit Window)' (($tc -like '119 |*') -and ($tc -match 'SKP_TeWindow\.DeckTechnicalEdit\[[^/]*/PowerPoint/Whole document/1\]') -and ($tc -match 'SKW_RefRange\.AddCrossReference\[[^/]*/Cross-references/Whole document/1\]') -and ($tc -match 'SKW_FieldNeed\.AddFieldCode\[[^/]*/Field Codes/At the cursor/1\]') -and ($tc -match 'SKW_Fields\.FindBrokenReferences\[[^/]*/Cross-references/') -and ($tc -match 'SKW_ListRef\.CrossReferenceNumberOnly\[[^/]*/Cross-references/') -and ($tc -match 'SKW_Parts\.QuickParts\[[^/]*/Layout/Whole document or the selection/1\]') -and ($tc -match 'SKW_FixTable\.FixThisTable\[[^/]*/Tables/Table at the cursor/1\]') -and ($tc -match 'SKW_Numbers\.FixNumbers\[[^/]*/Field Codes/Whole document/1\]') -and ($tc -match 'SKW_TeWindow\.TechnicalEdit\[[^/]*/Technical Edit/Whole document/1\]') -and ($tc -match 'SKW_Acronyms\.ShowChoicesOnPurpose\[[^/]*/Acronyms/Whole document/1\]') -and ($tc -match 'SKW_Acronyms\.TakeOutStationkeeperComments\[[^/]*/Acronyms/Whole document/1\]') -and ($tc -match 'SKW_PageFit\.FitToPageLimit\[[^/]*/Layout/Whole document/1\]') -and ($tc -match 'SKW_Fields\.ApplyCrossReferenceFixes\[[^/]*/Cross-references/Whole document/1\]') -and ($tc -match 'SKW_TeFix\.FixDashesAndNumbers\[[^/]*/Technical Edit/Whole document/1\]') -and ($tc -match 'SKW_TeLists\.FixListPunctuation\[[^/]*/Technical Edit/Whole document/1\]') -and ($tc -match 'SKW_TeLists\.FixHeadingCase\[[^/]*/Technical Edit/Whole document/1\]') -and ($tc -match 'SKW_Acronyms\.MarkWrongForms\[[^/]*/Acronyms/Whole document/1\]') -and ($tc -match 'SKW_TechEdit\.RulesInUse\[[^/]*/Technical Edit/Whole document/1\]') -and ($tc -match 'SKW_HFShapes\.RemoveHeaderFooterShapes\[[^/]*/Layout/Whole document or this section/1\]') -and ($tc -match 'SKW_KeepTogether\.KeepTogether\[[^/]*/Technical Edit/Whole document/1\]') -and ($tc -match 'SKW_TechEdit\.FixCapitals\[[^/]*/Technical Edit/') -and ($tc -match 'SKW_TechEdit\.AddAsProperNoun\[[^/]*/Technical Edit/Selection/1\]') -and ($tc -match 'SKW_Text\.TypographySweep\[[^/]*/Technical Edit/') -and ($tc -match 'SKW_Review\.BannedPhrasesReview\[[^/]*/Technical Edit/') -and ($tc -match 'SKW_Lists\.TypedListsFinder\[[^/]*/Technical Edit/') -and ($tc -match 'SKW_Workbooks\.NewWorkbook\[[^/]*/Tools setup/Template/1\]') -and ($tc -match 'SKW_Workbooks\.AddReadMeTab\[[^/]*/Tools setup/Template/1\]') -and ($tc -match 'SKW_Workbooks\.CheckThisWorkbook\[[^/]*/Tools setup/Template/1\]') -and ($tc -notmatch 'SKW_Proof\.|Work PC proofs|RemoveUnusedCustomStyles') -and ($tc -notmatch 'SafeUpdateAllFields') -and ($tc -match 'SKW_Tables\.ApplyTableRolesHere\[[^/]*/Tables/Table at the cursor/1\]') -and ($tc -notmatch 'ApplyTeamTableType|AddTableRolesSheet') -and ($tc -notmatch '/0\]|//')) ''
         $ttw = RunW $word 'SKW_Test.TW_Title155'
-        Check '1.55.0: the tools'' button words in title case' ($ttw -eq 'Write It Out Here|Keep the Acronym|Fix|Pick a Row: Then Fix|Make 3 in^3 Right') $ttw
+        Check '1.55.0: the tools'' button words in title case' ($ttw -ceq 'Write It Out Here|Keep the Acronym|Fix|Pick a Row: Then Fix|Make 3 in^3 Right') $ttw
         $ms = TR1 $word 'T_MenuSearch' 'broken'
         Check 'menu search finds a tool' ($ms -match '^[1-9]') $ms
         $sum = TR $word 'T_ModelSummary'
@@ -362,7 +362,7 @@ try {
         Check 'field code report lists REF, SEQ, TOC, INCLUDETEXT, PAGE' (($r -match 'REF \d') -and ($r -match 'SEQ \d') -and ($r -match 'TOC \d') -and ($r -match 'INCLUDETEXT \d') -and ($r -match 'PAGE \d')) ($r.Substring(0, [Math]::Min(300, $r.Length)))
         $r = RunW $word 'SKW_Test.TW_Leftovers'
         Write-Output "LEFTOVERS: $($r.Substring(0, [Math]::Min(400, $r.Length)))"
-        Check 'leftovers: comment, tracked change, hidden text, highlight, two placeholders' ($r -match '^Comments 1, tracked changes [1-9]\d*, hidden text 1, highlights 1, placeholders 2\.') ''
+        Check 'leftovers: comment, tracked change, hidden text, highlight, two placeholders, and the reference to the gone bookmark (1.74.0, D71)' ($r -match '^Comments 1, tracked changes [1-9]\d*, hidden text 1, highlights 1, placeholders 2, broken cross-references 1\.') ''
         $r = RunW $word 'SKW_Test.TW_Inspector'
         Check 'style inspector shows the hand-set font and size' (($r -match 'Paragraph style: Normal') -and ($r -match 'font Arial \(style: ') -and ($r -match 'size 14')) $r
         $r = RunW $word 'SKW_Test.TW_NonAllowed'
@@ -828,6 +828,33 @@ try {
         Write-Output "TYPED173: $ty"
         Check '1.73.0: Caption Numbering Check finds captions typed in Normal, not a sentence that starts with a reference' (($ty -match '^check: 0 caption number\(s\) read: 0 do not follow the rule, 2 typed, 0 to look at\. fixable=2 saved=True') -and ($ty -notmatch 'ERROR')) $ty
         Check '1.73.0: the fix makes both numbers fields in a copy, and the document is as it was' (($ty -match '## fix: [^#]*2 typed number\(s\) made fields in a copy') -and ($ty -match '## T=Table [^#]*Kestrel parts \{STYLEREF 1 \\s\}\{SEQ Table ') -and ($ty -match '## F=Figure [^#]*New bracket \{STYLEREF 1 \\s\}\{SEQ Figure ') -and ($ty -match '## L=Table 1 lists the parts\. +##') -and ($ty -match '## source=Table 1 - Kestrel parts $')) $ty
+        # 1.74.0: the small faults of open item 311.
+        [string]$t174 = Join-Path $work 'Fixes 1.74'
+        Remove-Item $t174 -Recurse -Force -ErrorAction SilentlyContinue
+        New-Item -ItemType Directory -Force $t174 | Out-Null
+        $sm = RunW $word 'SKW_Test.TW_Small174' $t174
+        Write-Output "SMALL174: $sm"
+        Check '1.74.0 (D71): Pre-Delivery Leftovers lists a cross-reference whose target is gone, and none while it is there' (($sm -match '^good: ') -and ((($sm -split ' ## ')[0]) -notmatch 'cross-reference') -and ($sm -match ' ## gone: [^|]*, broken cross-references 1\.') -and ($sm -match 'Broken cross-reference \| Points to bookmark KestrelPlace, which is not in the document') -and ($sm -notmatch 'ERROR at')) $sm
+        Check '1.74.0 (D71): Metadata Clean Copy says it too, and the open document still shows the old words' (($sm -match ' ## copy: Saved a clean copy: [^#]*1 cross-reference in the copy is broken, so the copy can show "Error! Reference source not found\."') -and ($sm -match ' ## shows=\[The crew works from the Kestrel ground station\.\]')) $sm
+        Check '1.74.0 (D42): a cross-reference fix Word stops on is said, not left out in silence' (($sm -match ' ## waits: found=\w+ stopped=False none: found=False stopped=True says= Word stopped while looking for 1 cross-reference fix, so it is not in this list\. Copy Review in Stationkeeper still has it\./ Word stopped while looking for 2 cross-reference fixes, so they are not in this list\. Copy Review in Stationkeeper still has them\./ ##')) $sm
+        Check '1.74.0 (D89): text with no language set says so; the deck''s window goes right, left, below or above PowerPoint, else to the corner' ($sm -match ' ## language=No language set/fr-FR ## place=1000,0;150,100;750,400;750,10;1170,240$') $sm
+        $sw = RunW $word 'SKW_Test.TW_SameWords174' $t174
+        Write-Output "SAMEWORDS174: $sw"
+        Check '1.74.0 (D42): two choices with the same words both have a comment, also when the first one''s has a reply' (($sw -match '^first: 2 choice\(s\)[^#]* n=2 ## again: 2 choice\(s\)[^#]* at=(\[1\]\[3\]|\[3\]\[1\])$')) $sw
+        # The Heron list with Times New Roman for Georgia: PowerPoint keeps it in a complex script slot, and Georgia in neither slot.
+        [string]$slot = Join-Path $t174 'Heron slot fonts.xlsx'
+        Copy-Item $heron $slot -Force
+        Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
+        $sz = [IO.Compression.ZipFile]::Open($slot, 'Update')
+        foreach ($en in @($sz.Entries | Where-Object { $_.FullName -match '^xl/(sharedStrings|worksheets/sheet\d+)\.xml$' })) {
+            $rd = New-Object IO.StreamReader($en.Open()); $tx = $rd.ReadToEnd(); $rd.Dispose()
+            if ($tx -cmatch 'Georgia') { $nm = $en.FullName; $en.Delete(); $wr = New-Object IO.StreamWriter($sz.CreateEntry($nm).Open()); $wr.Write($tx.Replace('Georgia', 'Times New Roman')); $wr.Dispose() }
+        }
+        $sz.Dispose()
+        $sf = RunW $word 'SKW_Test.TW_SlotFont174' $slot
+        Write-Output "SLOTFONT174: $sf"
+        $sfn = [regex]::Escape(([regex]::Match($sf, '^font=(.+?) held=True ## ').Groups[1].Value))
+        Check '1.74.0 (D72): an allowed font used only in a complex script (or East Asian) slot is Allowed, not Listed only' (($sfn.Length -gt 0) -and ($sf -match "(?<!Not a)(?<!Not )Allowed \| $sfn \| [1-9]") -and ($sf -notmatch "Listed only \| $sfn ") -and ($sf -notmatch 'ERROR')) $sf
         $asp = RunW $word 'SKW_Test.TW_AsShipped152'
         Write-Output "ASSHIPPED: $asp"
         Check '1.52.0 (his card 2026-12-20 17:34 MT): a row still holding an earlier release''s title or category takes this release''s; one changed by hand stays' (($asp -match '## SKW_Utils\.ConvertToTeamList=Apply List Styles/Technical Edit') -and ($asp -match '## SKW_Text\.TypographySweep=Typography Sweep/Technical Edit') -and ($asp -match '## SKW_Layout\.KeepWithNextAudit=Pagination Check/Layout') -and ($asp -match '## SKW_Utils\.FitAllTables=Fit Tables \(ours\)/Tables') -and ($asp -match '## SKW_Lists\.TypedListsFinder=Typed Lists Finder/Our lists')) $asp
@@ -1566,7 +1593,7 @@ try {
             Remove-Item (Join-Path $effC 'Stationkeeper Data\rules\rules-OTHERPC.json') -Force
             Check 'a OneDrive conflict copy is named; the real files still used' (($w -like 'Current | warn=OneDrive kept conflicting copies (rules-OTHERPC.json)*')) $w
             $cn = TR $word 'T_SkConflictNames'
-            Check 'conflict-copy names: name-PC and name (1), not the real files or .tmp' ($cn -eq 'rules-DESKTOP1.json=True;manifest (1).json=True;effort-PC.dic=True;effort-LAPTOP 7.dotx=True;rules.json=False;rules.json.tmp=False;effort.dotx=False;notes-x.json=False;manifest.json=False;') $cn
+            Check 'conflict-copy names: name-PC and name (1), not the real files or .tmp' ($cn -eq 'rules-DESKTOP1.json=True;manifest (1).json=True;effort-PC.dic=True;effort-LAPTOP 7.dotx=True;rules.json=False;rules.json.tmp=False;effort.dotx=False;notes-x.json=False;manifest.json=False;effort-data.schema.json=False;effort-data-PC2.json=True;') $cn
         }
         finally { [void](TR1 $word 'T_SkLink' '') }
         $d.Close([ref]0)
@@ -1749,6 +1776,7 @@ try {
             $df = RunW $word 'SKW_Test.TW_DeckFormat172'
             Write-Output "DECKFORMAT172: $df"
             Check '1.72.0 (LD-4): the format checks wait to be asked, and one is read by itself' (($df -match '^open: [^#]*Format is not checked yet') -and ($df -match '## first=[^#]*\[deck:pictures //\][^#]* word=Check ##') -and ($df -match '## one=[^#]*\[deck:pictures 1/0/1\]') -and ($df -match '## one=[^#]*\[deck:tables //\]') -and ($df -notmatch 'ERROR')) $df
+            Check '1.74.0 (D89): with one format check read, the line says how many are left, not that Format is not checked' (($df -match '## one=.*? line=(?:(?! ## ).)*\d+ of the format checks are not done yet: pick All Format Checks') -and ($df -notmatch '## one=.*? line=(?:(?! ## ).)*Format is not checked yet')) $df
             $dfa = ($df -split ' ## fix: ')[0]
             Check '1.72.0 (LD-4): all of them read: what has a fix, and what the checks only report' (($dfa -match '## all=.*?\[deck:footer 4/0/4\]') -and ($dfa -match '## all=.*?\[deck:places 1/0/1\]') -and ($dfa -match '## all=.*?\[deck:tables 1/0/1\]') -and ($dfa -match '## all=.*?\[deck:language 1/0/1\]') -and ($dfa -match '## all=.*?\[deck:pictures# 2/0/2\]') -and ($dfa -match '## all=.*?\[deck:tables# 1/0/1\]') -and ($dfa -match '## all=.*?\[deck:overflow# 1/0/1\]') -and ($dfa -match '## all=.*?\[deck:colors# [1-9]') -and ($dfa -notmatch '## all=.*?deck:all')) $df
             Check '1.72.0 (LD-4): five kinds fixed in one copy, none with a copy of its own, no comment for a format fix' (($df -match '## fix: Fixed (\d+) of \1: \1 format places') -and ($df -match '## after=[^#]*\[deck:footer 4/4/0\]') -and ($df -match '## after=[^#]*\[deck:pictures 1/1/0\]') -and ($df -match '## after=[^#]*\[deck:language 1/1/0\]') -and ($df -match ' copies=1 comments=0 test=True ##')) $df

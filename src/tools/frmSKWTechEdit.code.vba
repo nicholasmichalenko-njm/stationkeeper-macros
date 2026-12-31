@@ -16,6 +16,7 @@ Private WithEvents btnShow As MSForms.CommandButton
 Private WithEvents btnAgain As MSForms.CommandButton
 Private WithEvents btnFix As MSForms.CommandButton
 Private WithEvents btnClose As MSForms.CommandButton
+Private mPlaced As Boolean
 Private lblList As MSForms.Label
 Private lblStatus As MSForms.Label
 Private lblNotes As MSForms.Label
@@ -88,6 +89,8 @@ End Sub
 Private Sub UserForm_Activate()
     On Error Resume Next
     frmSKWBrand.SetIcon Me
+    If mDeck And Not mPlaced Then frmSKWBrand.Beside Me, "PPTFrameClass"      ' 1.74.0 (D89): once; after that it stays where it is put
+    mPlaced = True
     If mDeck Then frmSKWBrand.OnTop Me
 End Sub
 

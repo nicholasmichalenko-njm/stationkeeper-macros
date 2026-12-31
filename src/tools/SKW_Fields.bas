@@ -127,6 +127,40 @@ Private Function FileThere(ByVal p As String) As String
     If Err.Number <> 0 Then FileThere = "no"
 End Function
 
+' What is wrong with a cross-reference field, or "": its bookmark is gone, or it shows an error. d's hidden bookmarks have to be shown.
+Private Function RefTrouble(ByVal d As Object, ByVal f As Object, ByVal res As String) As String
+    Dim bm As String
+    bm = SKW_FieldBookmark(f)
+    If Len(bm) > 0 And Not d.Bookmarks.Exists(bm) Then
+        RefTrouble = "Points to bookmark " & bm & ", which is not in the document"
+    ElseIf InStr(1, res, "Error!", vbTextCompare) > 0 Then
+        RefTrouble = "Shows an error"
+    End If
+End Function
+
+' The broken cross-references of a document, as report rows (1.74.0, D71): for Pre-Delivery Leftovers and Metadata Clean Copy. A document can
+' still show a broken one's old words; a copy, or the next update, shows "Error! Reference source not found."
+Public Function SKW_BrokenRefRows(ByVal d As Object) As Collection
+    Dim c As New Collection, story As Object, f As Object, was As Boolean, res As String, why As String
+    was = d.Bookmarks.ShowHidden
+    d.Bookmarks.ShowHidden = True
+    For Each story In SKW_Stories(d)
+        For Each f In story.Fields
+            Select Case f.Type
+                Case wdFieldRef, wdFieldPageRef, wdFieldNoteRef
+                    res = ""
+                    On Error Resume Next
+                    res = f.Result.Text
+                    On Error GoTo 0
+                    why = RefTrouble(d, f, res)
+                    If Len(why) > 0 Then c.Add SKW_Row("Broken cross-reference", why, SKW_StoryName(story.StoryType), SKW_Page(f.Result), res)
+            End Select
+        Next
+    Next
+    d.Bookmarks.ShowHidden = was
+    Set SKW_BrokenRefRows = c
+End Function
+
 Public Function SKW_FindBrokenReferences() As String
     Dim d As Object, msg As String, story As Object, f As Object, rows As New Collection, bm As String
     Dim h As Object, code As String, p As String, st As String, showHidden As Boolean, nRef As Long, res As String
@@ -149,12 +183,8 @@ Public Function SKW_FindBrokenReferences() As String
             Select Case f.Type
                 Case wdFieldRef, wdFieldPageRef, wdFieldNoteRef
                     nRef = nRef + 1
-                    bm = SKW_FieldBookmark(f)
-                    If Len(bm) > 0 And Not d.Bookmarks.Exists(bm) Then
-                        rows.Add SKW_Row("Cross-reference", "Points to bookmark " & bm & ", which is not in the document", st, SKW_Page(f.Result), code)
-                    ElseIf InStr(1, res, "Error!", vbTextCompare) > 0 Then
-                        rows.Add SKW_Row("Cross-reference", "Shows an error", st, SKW_Page(f.Result), res)
-                    End If
+                    bm = RefTrouble(d, f, res)
+                    If Len(bm) > 0 Then rows.Add SKW_Row("Cross-reference", bm, st, SKW_Page(f.Result), IIf(bm = "Shows an error", res, code))
                 Case wdFieldLink, wdFieldIncludeText, wdFieldIncludePicture, wdFieldInclude
                     p = FieldFile(Mid$(code, InStr(code & " ", " ") + 1))
                     If FileThere(p) = "no" Then
@@ -680,9 +710,11 @@ Public Function SKW_XrDeleted(ByVal r As Object) As Boolean   ' 1.68.0, for SKW_
 End Function
 
 ' Where a fix still waits to be made (1.59.0, the Technical Edit window), or Nothing: made already, or its words are gone.
-Public Function SKW_XrWaits(ByVal d As Object, ByVal fx As Object) As Object
+' failed: Word stopped while looking, so whether it waits is not known (1.74.0).
+Public Function SKW_XrWaits(ByVal d As Object, ByVal fx As Object, Optional ByRef failed As Boolean) As Object
     Dim pr As Object, f As Object, dowhat As String, now1 As String
-    On Error GoTo Done
+    failed = False
+    On Error GoTo Bad
     Set pr = XrPara(d, fx)
     If pr Is Nothing Then Exit Function
     dowhat = XrGet(fx, "do")
@@ -702,7 +734,10 @@ Public Function SKW_XrWaits(ByVal d As Object, ByVal fx As Object) As Object
         If now1 <> XrNorm(XrGet(fx, "shown")) And InStr(1, now1, "error!", vbTextCompare) = 0 Then Exit Function
     End If
     Set SKW_XrWaits = f.Result.Duplicate
-Done:
+    Exit Function
+Bad:
+    failed = True
+    Set SKW_XrWaits = Nothing
 End Function
 
 ' The fixes the app's Copy Review accepted for this document (1.59.0), an empty list when there are none to read.
