@@ -105,13 +105,13 @@ Private Sub Narrow(ByVal w As Single)
     d = Me.Width - w
     If d <= 0 Or w < LEAST_W Then Exit Sub
     Me.Width = w
+    lstKinds.ColumnWidths = "0 pt;" & CLng(336 - d) & " pt;58 pt;58 pt;50 pt"    ' before its width: a list takes its old width back when its columns change
     For Each c In Me.Controls
         Select Case c.Name
             Case "lblF", "lblX", "lblL", "btnAgain", "btnFix", "btnClose": c.Left = c.Left - d
             Case "lblK", "lstKinds", "lstItems", "lblList", "lblStatus", "lblNotes", "lblSKBand", "lblSKTitle", "lblSKSubtitle", "lblSKLine": c.Width = c.Width - d
         End Select
     Next
-    lstKinds.ColumnWidths = "0 pt;" & CLng(336 - d) & " pt;58 pt;58 pt;50 pt"
 End Sub
 
 ' ---- the work: the document's or the deck's ----
@@ -284,7 +284,7 @@ Public Function TestNarrow(ByVal w As Single) As String
     Dim c As Object, o As Object, s As String
     Narrow w
     For Each c In Me.Controls
-        If c.Left < 0 Or c.Left + c.Width > Me.InsideWidth + 1 Then s = s & "[" & c.Name & " past the edge]"
+        If c.Left < 0 Or c.Left + c.Width > Me.InsideWidth + 1 Then s = s & "[" & c.Name & " past the edge: " & c.Left & "+" & c.Width & " of " & Me.InsideWidth & "]"
         If c.Name Like "btn*" Or c.Name = "lblF" Or c.Name = "lblX" Or c.Name = "lblL" Then
             For Each o In Me.Controls
                 If Not o.Name Like "lblSK*" And o.Name <> c.Name And o.Name <> "lblK" Then
