@@ -8,6 +8,7 @@
 '   SetIcon frm      the satellite in the title bar (call from Activate too)
 '   OnTop frm        keeps the form above every other window, so one beside PowerPoint is not lost behind it (1.72.0; from Activate)
 '   Beside frm, cls  puts the form clear of another program's window where the screen has room, else in the corner (1.74.0; from Activate)
+'   FitBeside frm, cls, least  how wide the form can be and stay clear of that window, in points (1.75.0; before Beside)
 '   Sizable frm      a border the user can drag (call from Activate); Fit frm widens the band after a resize
 ' The kit's copy is frmSKBrand; the tools carry their own copy, frmSKWBrand,
 ' so either can be installed or removed alone.
@@ -187,6 +188,41 @@ Public Sub Beside(ByVal frm As Object, ByVal cls As String)
     xy = Split(BesideAt(w.Left, w.Top, w.Right, w.Bottom, mi.rcWork.Left, mi.rcWork.Top, mi.rcWork.Right, mi.rcWork.Bottom, f.Right - f.Left, f.Bottom - f.Top), ",")
     SetWindowPos h, 0, CLng(xy(0)), CLng(xy(1)), 0, 0, 21      ' no size, no order, not made active
 End Sub
+
+' How wide the form can open and stay clear of that window, in points: its own width where the screen has room for it, else the wider of the
+' two sides when that is at least least, else its own. 1.75.0 (D89).
+Public Function FitBeside(ByVal frm As Object, ByVal cls As String, ByVal least As Single) As Single
+#If VBA7 Then
+    Dim h As LongPtr, o As LongPtr
+#Else
+    Dim h As Long, o As Long
+#End If
+    Dim f As RECT, w As RECT, mi As MONITORINFO, px As Double, n As Long
+    FitBeside = frm.Width
+    On Error Resume Next
+    h = WindowOf(frm)
+    o = FindWindowA(cls, vbNullString)
+    If h = 0 Or o = 0 Then Exit Function
+    If IsIconic(o) <> 0 Then Exit Function
+    If GetWindowRect(h, f) = 0 Or GetWindowRect(o, w) = 0 Then Exit Function
+    mi.cbSize = LenB(mi)
+    If GetMonitorInfoA(MonitorFromWindow(o, 2), mi) = 0 Then Exit Function
+    If f.Right <= f.Left Or frm.Width <= 0 Then Exit Function
+    px = (f.Right - f.Left) / frm.Width                       ' pixels to a point, on this screen
+    n = FitAt(w.Left, w.Top, w.Right, w.Bottom, mi.rcWork.Left, mi.rcWork.Top, mi.rcWork.Right, mi.rcWork.Bottom, f.Right - f.Left, f.Bottom - f.Top, CLng(least * px))
+    If n < f.Right - f.Left Then FitBeside = Int(n / px)      ' rounded down, so it does not reach over by a pixel
+End Function
+
+' The width for a form fw by fh beside a window (wl, wt, wr, wb) on a screen (sl, st, sr, sb), never under least unless it stays as it is.
+Public Function FitAt(ByVal wl As Long, ByVal wt As Long, ByVal wr As Long, ByVal wb As Long, ByVal sl As Long, ByVal st As Long, ByVal sr As Long, ByVal sb As Long, _
+        ByVal fw As Long, ByVal fh As Long, ByVal least As Long) As Long
+    Dim room As Long
+    FitAt = fw
+    room = sr - wr
+    If wl - sl > room Then room = wl - sl
+    If room >= fw Or sb - wb >= fh Or wt - st >= fh Then Exit Function
+    If room >= least Then FitAt = room
+End Function
 
 ' "x,y": where a form fw by fh goes beside a window (wl, wt, wr, wb) on a screen (sl, st, sr, sb): right, left, below, above, else the corner.
 Public Function BesideAt(ByVal wl As Long, ByVal wt As Long, ByVal wr As Long, ByVal wb As Long, ByVal sl As Long, ByVal st As Long, ByVal sr As Long, ByVal sb As Long, _

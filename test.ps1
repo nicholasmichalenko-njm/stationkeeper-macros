@@ -838,6 +838,12 @@ try {
         Check '1.74.0 (D71): Metadata Clean Copy says it too, and the open document still shows the old words' (($sm -match ' ## copy: Saved a clean copy: [^#]*1 cross-reference in the copy is broken, so the copy can show "Error! Reference source not found\."') -and ($sm -match ' ## shows=\[The crew works from the Kestrel ground station\.\]')) $sm
         Check '1.74.0 (D42): a cross-reference fix Word stops on is said, not left out in silence' (($sm -match ' ## waits: found=\w+ stopped=False none: found=False stopped=True says= Word stopped while looking for 1 cross-reference fix, so it is not in this list\. Copy Review in Stationkeeper still has it\./ Word stopped while looking for 2 cross-reference fixes, so they are not in this list\. Copy Review in Stationkeeper still has them\./ ##')) $sm
         Check '1.74.0 (D89): text with no language set says so; the deck''s window goes right, left, below or above PowerPoint, else to the corner' ($sm -match ' ## language=No language set/fr-FR ## place=1000,0;150,100;750,400;750,10;1170,240$') $sm
+        # 1.75.0: the last small faults, open item 312.
+        $s75 = RunW $word 'SKW_Test.TW_Small175'
+        Write-Output "SMALL175: $s75"
+        Check '1.75.0 (D116): Pre-Delivery Leftovers lists 300 Stationkeeper tag rows at most, and counts them all' (($s75 -match '^leftovers: [^#]*Stationkeeper tags 305\b[^#]* rows=300 ## ') -and ($s75 -notmatch 'ERROR at')) $s75
+        Check '1.75.0 (D89): the deck''s window opens as wide as the free side of the screen when that is too narrow for it, and not under its least' ($s75 -match ' ## fit=750;670;700;750;750 ## ') $s75
+        Check '1.75.0 (D89): narrowed, nothing in the window reaches past its edge or over another control' (($s75 -match ' ## at 560: 560 [^#]*wrong= ## at 480: 480 [^#]*wrong= ## at 430: 430 [^#]*wrong= ## at 300: 560 [^#]*wrong=$')) $s75
         $sw = RunW $word 'SKW_Test.TW_SameWords174' $t174
         Write-Output "SAMEWORDS174: $sw"
         Check '1.74.0 (D42): two choices with the same words both have a comment, also when the first one''s has a reply' (($sw -match '^first: 2 choice\(s\)[^#]* n=2 ## again: 2 choice\(s\)[^#]* at=(\[1\]\[3\]|\[3\]\[1\])$')) $sw
