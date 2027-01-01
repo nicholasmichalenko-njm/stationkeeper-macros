@@ -1308,9 +1308,7 @@ Private Function RolesSource() As String
             RolesSource = "The looks are the linked effort's own (" & SKW_Effort()("effort") & ")."
         Else
             RolesSource = "The looks come from the Table looks sheet of the Global Standards" & IIf(Len(SKW_StdChanged()) > 0, " (" & SKW_StdChanged() & ").", ".")
-            ' An effort keeps its own set of standards, and the app does not publish it to the macros yet.
-            If SKW_Effort()("ok") Then RolesSource = RolesSource & " An effort is linked (" & SKW_Effort()("effort") & _
-                "): its own standards cannot be read yet, so these are the Global Standards and the effort may differ."
+            If Len(SKW_EffortOver()) > 0 Then RolesSource = RolesSource & " " & SKW_EffortOver()
         End If
         RolesSource = RolesSource & " A tag style the document lacks is made from its look."
     Else
