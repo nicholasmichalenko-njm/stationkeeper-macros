@@ -764,6 +764,13 @@ Public Function SKP_TwRight(ByVal num As Long) As String
     WriteReport
 End Function
 
+' Lets go of the deck and its list. PowerPoint cannot quit while they are held.
+Public Function SKP_TwForget() As Boolean
+    Set mDeck = Nothing
+    Set mItems = Nothing
+    SKP_TwForget = True
+End Function
+
 ' A change shown as words: not only marks and spaces.
 Private Function IsWords(ByVal x As Object) As Boolean
     Dim re As Object

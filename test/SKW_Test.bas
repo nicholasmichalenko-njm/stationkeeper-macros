@@ -763,6 +763,7 @@ End Function
 
 Public Function TW_CloseDeck() As String
     On Error Resume Next
+    SKP_TwForget                                           ' held, PowerPoint quits only when the next deck is opened, and takes it along
     SKP_TestDeck.Close
     Set SKP_TestDeck = Nothing
     If mPPMine And mPP.Presentations.Count = 0 Then mPP.Quit
@@ -7159,6 +7160,7 @@ Public Function TW_Names177() As String
     s = s & " ## all: " & frmSKWTechEdit.TestPress("tick")
     SKW_TwTick NameNum("[Jon Smith]"), True
     s = s & " ## fix: " & frmSKWTechEdit.TestPress("fix")
+    s = s & " ## after=" & NameStates()                    ' read again, with the old spellings still there as tracked deletions
     s = s & " ## revs=" & (d.Revisions.Count > 0) & " track=" & d.TrackRevisions & " comments="
     For Each c In d.Comments
         If Left$(c.Range.Text, 15) = "People's names:" Then i = i + 1
