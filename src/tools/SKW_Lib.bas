@@ -1645,10 +1645,14 @@ Public Function SKW_Json(ByVal s As String) As Object
 End Function
 
 ' A sentence for a report that names the Global Standards: the effort's own workbook is laid over them, or an effort is
-' linked and its workbook was not found (1.76.0); "" when there is no effort. It starts with no space and ends with none.
+' linked and its workbook was not found or not read (1.76.0); "" when there is no effort. It starts with no space and ends with none.
 Public Function SKW_EffortOver() As String
-    If Not (SKW_Workbook() Is Nothing) And mEffLaid Then
+    Dim has As Boolean
+    has = Not (SKW_Workbook() Is Nothing)          ' first, on its own: it sets what is read below
+    If has And mEffLaid Then
         SKW_EffortOver = "The " & IIf(mEffKind = "Program Standards", "program's", "effort's") & " own standards, " & Mid$(mEffPath, InStrRev(mEffPath, "\") + 1) & ", are laid over them."
+    ElseIf has And Len(mEffPath) > 0 And mEffStamp <> 0 Then
+        SKW_EffortOver = "The effort's own standards, " & Mid$(mEffPath, InStrRev(mEffPath, "\") + 1) & ", could not be read, so these are the Global Standards and the effort may differ."
     ElseIf SKW_Effort()("ok") Then
         SKW_EffortOver = "An effort is linked (" & SKW_Effort()("effort") & "): its own standards workbook was not found beside the document or pointed to, so these are the Global Standards and the effort may differ."
     End If

@@ -6977,6 +6977,14 @@ Public Function TW_EffortSet176(ByVal folder As String) As String
         End If
     Loop
     s = s & " ## rows=" & n & " of " & a.Count & " global=" & g.Count & " ## off=" & off & " ## std=" & SKW_StdNote() & " ## over=" & SKW_EffortOver() & " ## looks=" & SKW_TableRolesSource()
+    stage = "unreadable"
+    i = FreeFile
+    Open folder & "\Broken_Effort_Standards.xlsx" For Output As #i
+    Print #i, "not a workbook"
+    Close #i
+    SKW_SetEffortStdPath folder & "\Broken_Effort_Standards.xlsx"
+    s = s & " ## broken=" & SKW_EffortOver()
+    SKW_SetEffortStdPath folder & "\Kestrel set (effort).xlsx"
     stage = "values"
     Set d = Documents.Add
     d.Activate

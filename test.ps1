@@ -853,6 +853,7 @@ try {
         Write-Output "EFFORTSET176: $es"
         Check '1.76.0 (D70): an effort''s workbook laid over the Global one gives the tools exactly what the effort''s whole set gives' (($es -match ' ## rows=(\d+) of \1 global=\d+ ## off= ## ') -and ($es -notmatch 'ERROR at')) $es
         Check '1.76.0 (D70): the note says how many rows the effort took out; a report names the effort''s workbook, and nothing when there is none' (($es -match '^over none=\[\] ##') -and ($es -match '; [1-9]\d* row\(s\) taken out by the effort') -and ($es -match ' ## over=The effort''s own standards, Kestrel set \(effort\)\.xlsx, are laid over them\.') -and ($es -match ' ## looks=The looks come from [^#]*Kestrel set \(effort\)\.xlsx, are laid over them\.')) $es
+        Check '1.76.0: an effort''s workbook that cannot be read is said so, never not found' ($es -match ' ## broken=The effort''s own standards, Broken_Effort_Standards\.xlsx, could not be read, so these are the Global Standards and the effort may differ\.') $es
         Check '1.76.0 (D70): the tools'' boxes hold the effort''s own font and size, and nothing of a style it took out' ($es -match ' ## body font=Georgia\|effort size=10\.5\|effort old=\[\]$') $es
         $wc = RunW $word 'SKW_Test.TW_WrongCells176' $t176
         Write-Output "WRONGCELLS176: $wc"
