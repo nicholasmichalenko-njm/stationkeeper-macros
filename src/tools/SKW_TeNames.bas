@@ -168,7 +168,10 @@ Public Function SKW_TnKeep(ByVal d As Object, ByVal nm As String, ByRef ok As Bo
     End If
     p = dd & "\" & RIGHT_FILE
     On Error Resume Next
-    If Len(Dir$(p)) > 0 Then Set data = SKW_Json(SKW_ReadUtf8(p))
+    If Len(Dir$(p)) > 0 Then
+        Set data = SKW_Json(SKW_ReadUtf8(p))
+        If data Is Nothing Then SKW_TnKeep = "The effort's list of names kept as right (" & RIGHT_FILE & ") could not be read, so nothing was added. Try again in a moment.": Exit Function
+    End If
     On Error GoTo Fail
     s = "{""format"": 1, ""added"": ["
     If Not data Is Nothing Then
