@@ -15,6 +15,7 @@ Private WithEvents btnTick As MSForms.CommandButton
 Private WithEvents btnShow As MSForms.CommandButton
 Private WithEvents btnAgain As MSForms.CommandButton
 Private WithEvents btnFix As MSForms.CommandButton
+Private WithEvents btnRight As MSForms.CommandButton
 Private WithEvents btnClose As MSForms.CommandButton
 Private mPlaced As Boolean
 Private Const FULL_W As Single = 560  ' the window's width, and the least it narrows to beside PowerPoint (1.75.0, D89)
@@ -80,6 +81,8 @@ Private Sub UserForm_Initialize()
     Set btnShow = AddBtn("btnShow", "Show", 86, 372, 64, IIf(mDeck, "Takes PowerPoint to the highlighted place; this window stays open", "Takes the document to the highlighted place; this window stays open"))
     Set lblStatus = AddLabel("lblStatus", "", 160, 372, 374, 38)
     Set lblNotes = AddLabel("lblNotes", "", 10, 414, 524, 38)
+    Set btnRight = AddBtn("btnRight", "This is right", 10, 456, 90, "Keeps the highlighted name as written, for this effort only")
+    btnRight.Visible = False                               ' for people's names (1.77.0)
     Set btnAgain = AddBtn("btnAgain", "Check again", 300, 456, 90, IIf(mDeck, "Reads the deck again, after changes made by hand", "Reads the document again, after changes made by hand"))
     Set btnFix = AddBtn("btnFix", "Fix", 396, 456, 64, IIf(mDeck, "Makes the ticked changes in the edited copy, with one comment on each slide changed", "Makes the ticked changes: words as tracked changes with a comment, marks as plain edits"))
     Set btnClose = AddBtn("btnClose", "Close", 470, 456, 64, "")
@@ -195,6 +198,8 @@ Private Sub FillItems()
     Next
     btnTick.Enabled = n > 0 And Not hand
     btnShow.Enabled = n > 0
+    btnRight.Visible = (mOpen = "names" Or mOpen = "n:names")
+    btnRight.Enabled = n > 0
     If mDeck Then btnAgain.Caption = SKP_TwAgainWord(mOpen)
     mBusy = False
     Ticked
@@ -236,6 +241,12 @@ Private Sub btnShow_Click()
     If mDeck Then lblStatus.Caption = SKP_TwShow(CLng(lstItems.List(lstItems.ListIndex, 0))) Else lblStatus.Caption = SKW_TwShow(CLng(lstItems.List(lstItems.ListIndex, 0)))
 End Sub
 
+' The highlighted name is right as written: its places leave the list.
+Private Sub btnRight_Click()
+    If lstItems.ListIndex < 0 Then lblStatus.Caption = "Pick a place first.": Exit Sub
+    If mDeck Then Reload SKP_TwRight(CLng(lstItems.List(lstItems.ListIndex, 0))) Else Reload SKW_TwRight(CLng(lstItems.List(lstItems.ListIndex, 0)))
+End Sub
+
 Private Sub btnAgain_Click()
     If mDeck Then Reload SKP_TwAgain(mOpen) Else Reload SKW_TwAgain()
 End Sub
@@ -259,10 +270,10 @@ Public Function TestState() As String
     For i = 0 To lstItems.ListCount - 1
         s = s & "[" & lstItems.List(i, 1) & " / " & lstItems.List(i, 2) & " = " & lstItems.Selected(i) & "]"
     Next
-    TestState = s & " | fix=" & btnFix.Enabled & " | tick=" & btnTick.Enabled & " | status=" & lblStatus.Caption & " | notes=" & lblNotes.Caption
+    TestState = s & " | fix=" & btnFix.Enabled & " | tick=" & btnTick.Enabled & IIf(btnRight.Visible, " | right=" & btnRight.Enabled, "") & " | status=" & lblStatus.Caption & " | notes=" & lblNotes.Caption
 End Function
 
-' what: "open:N" (line N of the kinds, from 0), "row:N" (place N's tick, from 0), "show:N", "tick" (Tick All), "again", "fix".
+' what: "open:N" (line N of the kinds, from 0), "row:N" (place N's tick, from 0), "show:N", "right:N" (This Is Right), "tick" (Tick All), "again", "fix".
 Public Function TestPress(ByVal what As String) As String
     Dim n As Long
     If InStr(what, ":") > 0 Then n = CLng(Split(what, ":")(1))
@@ -272,6 +283,9 @@ Public Function TestPress(ByVal what As String) As String
         Case "show"
             lstItems.ListIndex = n
             btnShow_Click
+        Case "right"
+            lstItems.ListIndex = n
+            btnRight_Click
         Case "tick": btnTick_Click
         Case "again": btnAgain_Click
         Case "fix": btnFix_Click

@@ -95,7 +95,7 @@ Public Function SKP_TwOpen() As String
 End Function
 
 Private Function Scan() As String
-    Dim v As Variant, x As Object, k As String, rule As String, nm As String, found As Collection, kk As Variant, b As Object, was As Collection
+    Dim v As Variant, x As Object, k As String, rule As String, nm As String, found As Collection, kk As Variant, b As Object, was As Collection, it As Object
     Set was = mItems
     Set mItems = New Collection
     Set mNames = CreateObject("Scripting.Dictionary")
@@ -123,7 +123,8 @@ Private Function Scan() As String
             k = "n:" & rule
         End If
         AddKind k, nm
-        AddItem k, rule, x("hand"), x("box"), x("at"), x("raw"), x("fix"), x("words"), x("sup")
+        Set it = AddItem(k, rule, x("hand"), x("box"), x("at"), x("raw"), x("fix"), x("words"), x("sup"))
+        If SKW_TnCopy(x, it) = 0 Then mLeft(k) = mLeft(k) - 1     ' another spelling for the place before (people's names)
     Next
     For Each kk In Split(SKP_TM_FIX, "|")
         AddKind CStr(Split(kk, "=")(0)), CStr(Split(kk, "=")(1))
@@ -591,6 +592,7 @@ Public Function SKP_TwHead(ByVal kind As String) As String
     SKP_TwHead = mNames(kind) & IIf(Left$(kind, 2) = "n:", " in speaker notes", "") & ": " & IIf(n = 0, "none left", n & IIf(n = 1, " place", " places"))
     If n > SHOWN Then SKP_TwHead = SKP_TwHead & ", the first " & SHOWN & " shown" & IIf(Right$(kind, 1) = "#", "", "; Tick All ticks every one")
     If Right$(kind, 1) = "#" And n > 0 Then SKP_TwHead = SKP_TwHead & ", to change by hand"
+    If Not mItems Is Nothing Then SKP_TwHead = SKP_TwHead & SKW_TnHead(mItems, kind)
 End Function
 
 Public Sub SKP_TwTick(ByVal num As Long, ByVal onOff As Boolean)
@@ -605,10 +607,10 @@ Public Sub SKP_TwTickKind(ByVal kind As String)
     If mItems Is Nothing Then Exit Sub
     allOn = True
     For Each x In mItems
-        If x("kind") = kind And Not x("hand") And Not x("done") And Not x("ticked") Then allOn = False
+        If x("kind") = kind And Not x("hand") And Not x("done") And Not x("ticked") And SKW_TnPick(x) = 0 Then allOn = False
     Next
     For Each x In mItems
-        If x("kind") = kind And Not x("hand") And Not x("done") Then x("ticked") = Not allOn
+        If x("kind") = kind And Not x("hand") And Not x("done") And SKW_TnPick(x) = 0 Then x("ticked") = Not allOn
     Next
 End Sub
 
@@ -706,6 +708,7 @@ Public Function SKP_TwNotes() As String
     End If
     If off > 0 Then s = s & " " & off & IIf(off = 1, " writing rule is", " writing rules are") & " off for slides on Rules."
     If mMissed > 0 Then s = s & " " & mMissed & IIf(mMissed = 1, " place", " places") & " could not be read."
+    If mNames.Exists("names") Then s = s & SKW_TnNote()
     SKP_TwNotes = s
 End Function
 
@@ -734,6 +737,30 @@ Public Function SKP_TwAgain(Optional ByVal kind As String = "") As String
         SKP_TwAgain = Scan()
     End If
     SKP_TwAgain = SKP_TwAgain & WriteList()
+    WriteReport
+End Function
+
+' This Is Right (1.77.0): the name at place num is kept as written, for this effort only, and its places leave the list.
+Public Function SKP_TwRight(ByVal num As Long) As String
+    Dim x As Object, ok As Boolean, goes As Object, i As Long
+    If mItems Is Nothing Then Exit Function
+    If num < 1 Or num > mItems.Count Then SKP_TwRight = "Pick a place first.": Exit Function
+    Set x = mItems(num)
+    If Not x.Exists("nkey") Then SKP_TwRight = "This Is Right is for people's names.": Exit Function
+    If Not DeckOpen() Then SKP_TwRight = CLOSED(): Exit Function
+    SKP_TwRight = SKW_TnKeep(mDeck, x("raw"), ok)
+    If Not ok Then Exit Function
+    Set goes = SKW_TnGoes(mItems, x("nkey"))
+    For Each x In mItems
+        i = i + 1
+        If goes.Exists(i) And Not x("done") Then
+            x("done") = True: x("ticked") = False
+            If Not x("more") Then                          ' right as it was: neither left nor fixed
+                mLeft(x("kind")) = mLeft(x("kind")) - 1
+                mSeen(x("kind")) = mSeen(x("kind")) - 1
+            End If
+        End If
+    Next
     WriteReport
 End Function
 
@@ -784,6 +811,11 @@ Private Sub FixBox(ByVal b As Object, ByVal its As Collection, ByVal all1 As Col
                 x("done") = True: x("ticked") = False
                 mLeft(x("kind")) = mLeft(x("kind")) - 1
                 done = done + 1
+                If SKW_TnPick(x) > 0 Then                    ' the other spellings of this place go with it
+                    For Each y In mItems
+                        If SKW_TnPick(y) = SKW_TnPick(x) Then y("done") = True
+                    Next
+                End If
                 d = Len(x("fix")) - Len(x("raw"))
                 For Each y In all1
                     If Not y("done") Then
@@ -853,9 +885,11 @@ End Function
 
 Public Function SKP_TwFix() As String
     Dim x As Object, y As Object, by1 As Object, rest As Object, log1 As Object, k As Variant, was As Long, msg As String, c As Object, s As String, fresh As Boolean
-    Dim done As Long, skipped As Long, close1 As Long, refused As Long, nW As Long, nM As Long, sld As Object, noNote As Long, saved As String, nF As Long, tried As Long, fmtSaid As String
+    Dim done As Long, skipped As Long, close1 As Long, refused As Long, nW As Long, nM As Long, sld As Object, noNote As Long, saved As String, nF As Long, tried As Long, fmtSaid As String, clash As String
     If mItems Is Nothing Or mDeck Is Nothing Then SKP_TwFix = "Nothing is listed yet.": Exit Function
+    clash = SKW_TnClashWords(SKW_TnClash(mItems))
     was = SKP_TwTicked()
+    If was = 0 And Len(clash) > 0 Then SKP_TwFix = clash: Exit Function
     If was = 0 Then SKP_TwFix = "Tick what to fix first.": Exit Function
     If Not DeckOpen() Then SKP_TwFix = CLOSED(): Exit Function
     SKW_ProgressTitle "Deck technical edit"
@@ -913,6 +947,7 @@ Finish:
     If refused > 0 Then s = s & " PowerPoint did not take " & refused & "."
     If tried > nF Then s = s & " " & (tried - nF) & IIf(tried - nF = 1, " format place is", " format places are") & " still found after the fix: see them in the list."
     s = s & fmtSaid
+    If Len(clash) > 0 Then s = s & " " & clash
     If noNote > 0 Then s = s & " " & noNote & IIf(noNote = 1, " slide", " slides") & " could not be given a comment; the list has the changes."
     s = s & saved & WriteList()
     WriteReport

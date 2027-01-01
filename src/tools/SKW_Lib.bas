@@ -9,7 +9,7 @@ Option Explicit
 Option Private Module
 
 Public Const SKW_APP As String = "Stationkeeper Tools"
-Public Const SKW_VERSION As String = "1.76.0"
+Public Const SKW_VERSION As String = "1.77.0"
 
 Public SKW_StdError As String            ' why the standards workbook could not be read, last time
 Public SKW_TestRoots As String           ' tests: sync folders to look in, in place of this PC's
@@ -1645,14 +1645,16 @@ Public Function SKW_Json(ByVal s As String) As Object
 End Function
 
 ' A sentence for a report that names the Global Standards: the effort's own workbook is laid over them, or an effort is
-' linked and its workbook was not found or not read (1.76.0); "" when there is no effort. It starts with no space and ends with none.
+' linked and its workbook was not found, not read (1.76.0) or not looked for (1.77.0); "" when there is no effort. It starts with no space and ends with none.
 Public Function SKW_EffortOver() As String
     Dim has As Boolean
     has = Not (SKW_Workbook() Is Nothing)          ' first, on its own: it sets what is read below
     If has And mEffLaid Then
-        SKW_EffortOver = "The " & IIf(mEffKind = "Program Standards", "program's", "effort's") & " own standards, " & Mid$(mEffPath, InStrRev(mEffPath, "\") + 1) & ", are laid over them."
+        SKW_EffortOver = "The " & IIf(mEffKind = "Program Standards", "program's", "effort's") & " own standards, " & Mid$(mEffPath, InStrRev(mEffPath, "\") + 1) & ", are laid over them. A cell left empty there keeps the Global value."
     ElseIf has And Len(mEffPath) > 0 And mEffStamp <> 0 Then
         SKW_EffortOver = "The effort's own standards, " & Mid$(mEffPath, InStrRev(mEffPath, "\") + 1) & ", could not be read, so these are the Global Standards and the effort may differ."
+    ElseIf Not has And SKW_Effort()("ok") Then             ' 1.77.0 (D119): nothing was looked for
+        SKW_EffortOver = "An effort is linked (" & SKW_Effort()("effort") & "), but no Global Standards workbook is chosen, so its own standards were not looked for."
     ElseIf SKW_Effort()("ok") Then
         SKW_EffortOver = "An effort is linked (" & SKW_Effort()("effort") & "): its own standards workbook was not found beside the document or pointed to, so these are the Global Standards and the effort may differ."
     End If

@@ -7043,3 +7043,214 @@ Tidy:
     If mPPMine Then mPP.Quit
     TW_SlotFont174 = s
 End Function
+
+' ---------------------------------------------------------------------
+' 1.77.0 (NC-2): people's names. Made-up names only.
+' ---------------------------------------------------------------------
+' The rules against the app's own answers (tools/macro_fixtures.py in its repository), ordinary words as the app's test has them.
+' folder: the one with Names lists.txt and Names cases.txt
+Public Function TW_NameRules177(ByVal folder As String) As String
+    Dim v As Variant, s As String, k As String, n As Long, off As String, nm As String, cases As Long, w As Variant
+    Dim people As Collection, keep As Collection, known As Object, want As String, got As String, paras As Collection, x As Object, i As Long
+    On Error GoTo Oops
+    For Each v In FileLines(folder & "\Names lists.txt")
+        n = n + 1
+        k = Split(v, vbTab)(0)
+        If SKW_NrList(k) <> Mid$(v, Len(k) + 2) Then off = off & "{" & k & "}"
+    Next
+    s = "lists=" & n & " off=" & off
+    off = ""
+    For Each v In Split(Join(FileLines(folder & "\Names cases.txt"), vbLf) & vbLf & "CASE" & vbTab & "end", vbLf)
+        k = Split(v & vbTab, vbTab)(0)
+        If k = "CASE" Then
+            If cases > 0 Then
+                SKW_NrSpeller known
+                SKW_NrStart people, keep, CreateObject("Scripting.Dictionary")
+                For i = 1 To paras.Count
+                    SKW_NrPara i - 1, paras(i)
+                Next
+                got = ""
+                For Each x In SKW_NrFind()
+                    got = got & x("para") & vbTab & x("at") & vbTab & x("raw") & vbTab & IIf(Len(x("choices")) > 0, Replace(x("choices"), "|", " / "), x("fix")) & vbTab & x("why") & vbLf
+                Next
+                If got <> want Then off = off & "{" & nm & ": " & Replace(Replace(got, vbTab, ","), vbLf, ";") & "}"
+            End If
+            cases = cases + 1
+            nm = Split(v, vbTab)(1)
+            Set people = New Collection: Set keep = New Collection: Set paras = New Collection
+            Set known = CreateObject("Scripting.Dictionary")
+            want = ""
+        ElseIf k = "KNOWN" Then
+            For Each w In Split(Mid$(v, 7), " ")
+                known(CStr(w)) = True
+            Next
+        ElseIf k = "PERSON" Or k = "KEEP" Then
+            Set x = CreateObject("Scripting.Dictionary")
+            x("name") = Split(v, vbTab)(1)
+            If k = "KEEP" Then
+                keep.Add x
+            Else
+                x("from") = Split(v, vbTab)(2)
+                people.Add x
+            End If
+        ElseIf k = "PARA" Then
+            paras.Add Mid$(v, 6)
+        ElseIf k = "PLACE" Then
+            want = want & Mid$(v, 7) & vbLf
+        End If
+    Next
+    SKW_NrSpeller Nothing
+    TW_NameRules177 = s & " ## cases=" & cases - 1 & " off=" & off
+    Exit Function
+Oops:
+    TW_NameRules177 = s & " ## ERROR: " & Err.Number & " " & Err.Description & " in " & nm
+    SKW_NrSpeller Nothing
+End Function
+
+Private Function NameStates() As String
+    Dim v As Variant
+    For Each v In Split(SKW_TwKinds(), vbLf)
+        If Split(v, "|")(0) = "names" Then NameStates = Split(v, "|")(2) & "/" & Split(v, "|")(3) & "/" & Split(v, "|")(4)
+    Next
+End Function
+
+Private Function NameNum(ByVal words As String) As Long
+    Dim v As Variant
+    For Each v In Split(SKW_TwItems("names"), vbLf)
+        If NameNum = 0 And InStr(v, words) > 0 Then NameNum = CLng(Split(v, "|")(0))
+    Next
+End Function
+
+' The Technical Edit window on people's names, in a made-up Kestrel draft with names in the text, a table, a footnote, a text
+' box and the second section's header. Run with Effort B published with the "nm" list of people.
+Public Function TW_Names177() As String
+    Dim d As Object, d2 As Object, r As Object, s As String, stage As String, dd As String, st As String, t0 As Single, secs As Long, i As Long, c As Object, p As String
+    SKW_Quiet = True
+    SKW_ForgetEffort
+    SKW_TeForget
+    On Error GoTo Bad
+    stage = "setup"
+    Set d = Documents.Add(Template:=ThisDocument.FullName)
+    d.TrackRevisions = False
+    dd = SKW_XsDataDir(d)
+    d.Content.Text = "Robert Tanner leads the crew." & vbCr & "Our lead is Robret Tanner, and Bob Tanner signs." & vbCr & "Ellen Voss is here. Ellen Voss writes; Ellen Vos does not." & vbCr & "Jon Smith checks it." & vbCr
+    Set r = d.Range(d.Content.End - 1, d.Content.End - 1)
+    d.Tables.Add(r, 1, 2).Cell(1, 2).Range.Text = "Robert Taner"
+    d.Footnotes.Add d.Range(d.Paragraphs(1).Range.End - 1, d.Paragraphs(1).Range.End - 1), , "Mr. Tannor agreed."
+    d.Shapes.AddTextbox(1, 300, 500, 150, 40, d.Paragraphs(1).Range).TextFrame.TextRange.Text = "Lead: Robert Tannr"
+    d.Content.InsertParagraphAfter
+    d.Range(d.Content.End - 1, d.Content.End - 1).InsertBreak wdSectionBreakNextPage
+    d.Sections(2).Headers(wdHeaderFooterPrimary).LinkToPrevious = False
+    d.Sections(1).Headers(wdHeaderFooterPrimary).Range.Text = "Kestrel, Robert Tanner"
+    d.Sections(2).Headers(wdHeaderFooterPrimary).Range.Text = "Robrt Tanner, Kestrel"
+    st = d.Content.Text
+    stage = "open"
+    st = SKW_TwOpen("names")
+    Load frmSKWTechEdit
+    frmSKWTechEdit.Reload st
+    s = "data=" & (Len(dd) > 0) & " ## first: " & frmSKWTechEdit.TestState()
+    SKW_TwShow NameNum("[Robret Tanner]")
+    s = s & " ## show=" & Selection.Text
+    stage = "right"
+    s = s & " ## right=" & SKW_TwRight(NameNum("[Bob Tanner]")) & " now=" & NameStates() & " file=" & SKW_ReadUtf8(dd & "\names_right_word.json")
+    frmSKWTechEdit.Reload SKW_TwAgain()
+    s = s & " ## again=" & NameStates() & " bob=" & NameNum("[Bob Tanner]")
+    stage = "fix"
+    s = s & " ## all: " & frmSKWTechEdit.TestPress("tick")
+    SKW_TwTick NameNum("[Jon Smith]"), True
+    s = s & " ## fix: " & frmSKWTechEdit.TestPress("fix")
+    s = s & " ## revs=" & (d.Revisions.Count > 0) & " track=" & d.TrackRevisions & " comments="
+    For Each c In d.Comments
+        If Left$(c.Range.Text, 15) = "People's names:" Then i = i + 1
+    Next
+    s = s & i
+    stage = "undo"
+    d.Undo 1
+    s = s & " ## undone=" & (InStr(d.Content.Text, "Robret Tanner") > 0) & "/" & (d.Revisions.Count = 0)
+    SKW_TwAgain
+    SKW_TwTickKind "names"
+    SKW_TwFix
+    stage = "text"
+    d.AcceptAllRevisions
+    s = s & " ## text=" & Replace(Replace(Replace(Replace(d.Content.Text, vbCr, " / "), Chr$(7), ""), Chr$(2), ""), Chr$(5), "") & " note=" & d.StoryRanges(wdFootnotesStory).Text & " box=" & d.Shapes(1).TextFrame.TextRange.Text & _
+        " head=" & d.Sections(1).Headers(wdHeaderFooterPrimary).Range.Text & d.Sections(2).Headers(wdHeaderFooterPrimary).Range.Text
+    Unload frmSKWTechEdit
+    stage = "over"                                         ' D119: an effort linked and no Global Standards workbook
+    p = SKW_StandardsPath()
+    SKW_SetStandardsPath ""
+    s = s & " ## none=" & (SKW_Workbook() Is Nothing) & " over=" & SKW_EffortOver()
+    SKW_SetStandardsPath p
+    d.Close SaveChanges:=0
+    stage = "long"
+    Set d = Documents.Add(Template:=ThisDocument.FullName)
+    d.TrackRevisions = False
+    st = ""
+    For i = 1 To 3000
+        st = st & "The Kestrel crew keeps its plan for the bench, the runway and the tower, and " & i & " parts wait on the shelf until the next flight. " & _
+            IIf(i Mod 20 = 0, "Robert Tanner", "The chief engineer") & " checks each one by hand" & IIf(i Mod 300 = 0, " with Robret Tanner", "") & ". The array weighs 12 kg." & vbCr
+    Next
+    d.Content.Text = st
+    t0 = Timer
+    SKW_TwOpen "names"
+    secs = CLng(Timer - t0)
+    If secs < 0 Then secs = secs + 86400
+    s = s & " ## long=" & secs & " s found=" & NameStates()
+    GoTo Tidy
+Bad:
+    s = s & " ## ERROR at " & stage & ": " & Err.Number & " " & Err.Description
+    Resume Tidy
+Tidy:
+    On Error Resume Next
+    If stage = "over" Then SKW_SetStandardsPath p
+    Unload frmSKWTechEdit
+    d.Close SaveChanges:=0
+    Kill dd & "\names_right_word.json"
+    SKW_TeForget
+    TW_Names177 = s
+End Function
+
+' The same row beside PowerPoint. path: the deck to make.
+Public Function TW_DeckNames177(ByVal path As String) As String
+    Dim p As Object, x As Object, sl As Object, s As String, stage As String, v As Variant, dd As String, n As Long
+    SKW_Quiet = True
+    SKW_ForgetEffort
+    SKW_TeForget
+    On Error GoTo Bad
+    stage = "setup"
+    Set mPP = CreateObject("PowerPoint.Application")
+    mPPMine = (mPP.Presentations.Count = 0)
+    Set p = mPP.Presentations.Add(-1)
+    Set sl = p.Slides.AddSlide(1, p.Designs(1).SlideMaster.CustomLayouts(2))
+    sl.Shapes(1).TextFrame.TextRange.Text = "Kestrel Team"
+    sl.Shapes(2).TextFrame.TextRange.Text = "Robret Tanner leads the crew." & vbCr & "Bob Tanner signs."
+    sl.NotesPage.Shapes.Placeholders(2).TextFrame.TextRange.Text = "Thank Robert Taner."
+    p.SaveAs path
+    Set SKP_TestDeck = p
+    dd = SKW_XsDataDir(p)
+    stage = "open"
+    SKP_TwOpen
+    s = "names=" & Replace(SKP_TwItems("names"), vbLf, " ; ") & " ## notes=" & Replace(SKP_TwItems("n:names"), vbLf, " ; ")
+    stage = "right"
+    For Each v In Split(SKP_TwItems("names"), vbLf)
+        If InStr(v, "[Bob Tanner]") > 0 Then n = CLng(Split(v, "|")(0))
+    Next
+    s = s & " ## right=" & SKP_TwRight(n) & " left=" & Replace(SKP_TwItems("names"), vbLf, " ; ")
+    stage = "fix"
+    SKP_TwTickKind "names"
+    s = s & " ## fix: " & SKP_TwFix()
+    For Each x In mPP.Presentations
+        If InStr(x.Name, " - edited ") > 0 Then s = s & " ## copy=" & Replace(x.Slides(1).Shapes(2).TextFrame.TextRange.Text, vbCr, " / ") & " notes=" & x.Slides(1).NotesPage.Shapes.Placeholders(2).TextFrame.TextRange.Text: x.Saved = -1: x.Close: Exit For
+    Next
+    GoTo Tidy
+Bad:
+    s = s & " ## ERROR at " & stage & ": " & Err.Number & " " & Err.Description
+    Resume Tidy
+Tidy:
+    On Error Resume Next
+    p.Saved = -1
+    Kill dd & "\names_right_word.json"
+    Kill dd & "\tech_edit_word.json"
+    SKW_TeForget
+    TW_CloseDeck
+    TW_DeckNames177 = s
+End Function
