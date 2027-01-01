@@ -217,8 +217,8 @@ Public Function SKW_PreDeliveryLeftovers() As String
     On Error GoTo 0
     If n > 0 Then rows.Add SKW_Row("File details", n & " document variable(s) saved in the file", "Hidden", "", "")
     For Each tag In SKW_TagRows(d)                         ' 1.69.0 (HT-1)
-        rows.Add tag
         nTag = nTag + 1
+        If nTag <= 300 Then rows.Add tag                   ' 1.75.0 (D116): as the other rows
     Next
     SKW_Finish
 

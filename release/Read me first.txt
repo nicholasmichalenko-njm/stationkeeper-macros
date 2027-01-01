@@ -1,4 +1,4 @@
-STATIONKEEPER MACROS 1.74.0
+STATIONKEEPER MACROS 1.75.0
 A menu and a bookshelf for the macros in a Word template. It never edits your code.
 
 1. TRY IT ON A COPY OF YOUR TEMPLATE FIRST.
@@ -92,6 +92,12 @@ CAPTURES GO TO THE EFFORT ONLY (1.52.0)
    Technical Edit; the Lists category is gone. When you update a template,
    a Stationkeeper Tools row that still holds an older release's title or
    category takes the new one; rows an admin changed by hand stay.
+
+THE LAST SMALL FAULTS (1.75.0)
+   Goes with Stationkeeper 4.379.0. The Deck Technical Edit window opens
+   narrower when only part of the screen is free, so it no longer covers the
+   edge of PowerPoint. Pre-Delivery Leftovers lists 300 of Stationkeeper's
+   own tags at most, as it does for everything else, and counts them all.
 
 SMALL FAULTS PUT RIGHT (1.74.0)
    Goes with Stationkeeper 4.378.0. Metadata Clean Copy says when a

@@ -17,6 +17,8 @@ Private WithEvents btnAgain As MSForms.CommandButton
 Private WithEvents btnFix As MSForms.CommandButton
 Private WithEvents btnClose As MSForms.CommandButton
 Private mPlaced As Boolean
+Private Const FULL_W As Single = 560  ' the window's width, and the least it narrows to beside PowerPoint (1.75.0, D89)
+Private Const LEAST_W As Single = 430
 Private lblList As MSForms.Label
 Private lblStatus As MSForms.Label
 Private lblNotes As MSForms.Label
@@ -57,7 +59,7 @@ Private Sub UserForm_Initialize()
     mBusy = True
     mDeck = SKW_TeForDeck
     Me.Caption = IIf(mDeck, "Deck Technical Edit", "Technical Edit")
-    Me.Width = 560
+    Me.Width = FULL_W
     Me.Height = 540
     Me.BackColor = &HFFFFFF
     Set c = AddLabel("lblK", "Kind of edit", 14, 8, 300, 14): c.Font.Bold = True
@@ -89,9 +91,27 @@ End Sub
 Private Sub UserForm_Activate()
     On Error Resume Next
     frmSKWBrand.SetIcon Me
-    If mDeck And Not mPlaced Then frmSKWBrand.Beside Me, "PPTFrameClass"      ' 1.74.0 (D89): once; after that it stays where it is put
+    If mDeck And Not mPlaced Then                          ' 1.74.0 (D89): once; after that it stays where it is put
+        Narrow frmSKWBrand.FitBeside(Me, "PPTFrameClass", LEAST_W)
+        frmSKWBrand.Beside Me, "PPTFrameClass"
+    End If
     mPlaced = True
     If mDeck Then frmSKWBrand.OnTop Me
+End Sub
+
+' Makes the window w points wide: the lists and words give up the room, and what stands at the right moves with the edge.
+Private Sub Narrow(ByVal w As Single)
+    Dim d As Single, c As Object
+    d = Me.Width - w
+    If d <= 0 Or w < LEAST_W Then Exit Sub
+    Me.Width = w
+    For Each c In Me.Controls
+        Select Case c.Name
+            Case "lblF", "lblX", "lblL", "btnAgain", "btnFix", "btnClose": c.Left = c.Left - d
+            Case "lblK", "lstKinds", "lstItems", "lblList", "lblStatus", "lblNotes", "lblSKBand", "lblSKTitle", "lblSKSubtitle", "lblSKLine": c.Width = c.Width - d
+        End Select
+    Next
+    lstKinds.ColumnWidths = "0 pt;" & CLng(336 - d) & " pt;58 pt;58 pt;50 pt"
 End Sub
 
 ' ---- the work: the document's or the deck's ----
@@ -257,6 +277,23 @@ Public Function TestPress(ByVal what As String) As String
         Case "fix": btnFix_Click
     End Select
     TestPress = TestState()
+End Function
+
+' The window at w points: its width, and the names of controls that reach past its edge or over one another in a row.
+Public Function TestNarrow(ByVal w As Single) As String
+    Dim c As Object, o As Object, s As String
+    Narrow w
+    For Each c In Me.Controls
+        If c.Left < 0 Or c.Left + c.Width > Me.InsideWidth + 1 Then s = s & "[" & c.Name & " past the edge]"
+        If c.Name Like "btn*" Or c.Name = "lblF" Or c.Name = "lblX" Or c.Name = "lblL" Then
+            For Each o In Me.Controls
+                If Not o.Name Like "lblSK*" And o.Name <> c.Name And o.Name <> "lblK" Then
+                    If o.Left < c.Left + c.Width And c.Left < o.Left + o.Width And o.Top < c.Top + c.Height And c.Top < o.Top + o.Height Then s = s & "[" & c.Name & " over " & o.Name & "]"
+                End If
+            Next
+        End If
+    Next
+    TestNarrow = CLng(Me.Width) & " columns=" & Replace(lstKinds.ColumnWidths, ";", ",") & " wrong=" & s
 End Function
 
 Public Function TestBrand() As String

@@ -6700,6 +6700,51 @@ Oops:
     d.Close SaveChanges:=0
 End Function
 
+' 1.75.0 (item 312). D116: Pre-Delivery Leftovers lists 300 of a document's Stationkeeper properties and counts them all. D89: how wide the
+' deck's window opens (room at the right; only half the screen free; the left side free; too little room; room below), and the window at its
+' full width, narrowed, and at its least.
+Public Function TW_Small175() As String
+    Dim d As Object, i As Long, s As String, stage As String, t As String, w As Variant, frm As Object
+    SKW_Quiet = True
+    On Error GoTo Oops
+    stage = "properties"
+    Set d = Documents.Add(Template:=ThisDocument.FullName)
+    For i = d.CustomDocumentProperties.Count To 1 Step -1    ' what the template brought along
+        d.CustomDocumentProperties(i).Delete
+    Next
+    For i = 1 To 305
+        d.CustomDocumentProperties.Add Name:="Stationkeeper Kestrel " & i, LinkToContent:=False, Type:=4, Value:="x"
+    Next
+    s = "leftovers: " & SKW_PreDeliveryLeftovers()
+    t = ReportText()
+    s = s & " rows=" & (UBound(Split(t, "File property Stationkeeper Kestrel ")))
+    CloseReport
+    d.Close SaveChanges:=0
+    Set d = Nothing
+    stage = "fit"
+    s = s & " ## fit=" & frmSKWBrand.FitAt(0, 0, 1000, 900, 0, 0, 1920, 1040, 750, 800, 600) & ";" & frmSKWBrand.FitAt(0, 0, 1250, 1040, 0, 0, 1920, 1040, 750, 800, 600) & ";" & _
+        frmSKWBrand.FitAt(700, 0, 1920, 1040, 0, 0, 1920, 1040, 750, 800, 600) & ";" & frmSKWBrand.FitAt(-8, -8, 1928, 1048, 0, 0, 1920, 1040, 750, 800, 600) & ";" & _
+        frmSKWBrand.FitAt(0, 0, 1250, 380, 0, 0, 1920, 1200, 750, 800, 600)
+    Unload frmSKWBrand
+    stage = "window"
+    SKW_TeForDeck = True
+    For Each w In Array(560, 480, 430, 300)
+        Set frm = New frmSKWTechEdit
+        s = s & " ## at " & w & ": " & frm.TestNarrow(CSng(w))
+        Unload frm
+        Set frm = Nothing
+    Next
+    SKW_TeForDeck = False
+    TW_Small175 = s
+    Exit Function
+Oops:
+    TW_Small175 = s & " ## ERROR at " & stage & ": " & Err.Number & " " & Err.Description
+    SKW_TeForDeck = False
+    On Error Resume Next
+    CloseReport
+    If Not d Is Nothing Then d.Close SaveChanges:=0
+End Function
+
 ' 1.74.0 (D72): an allowed font only a complex script slot has is used, not only listed (an East Asian slot goes the same way). PowerPoint
 ' keeps a font in a slot only when the font has that script, and says nothing when it does not: held says whether it did.
 ' arg: the standards workbook (Fonts allowed: Arial and Times New Roman)
