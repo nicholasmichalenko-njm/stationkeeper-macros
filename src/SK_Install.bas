@@ -16,7 +16,7 @@ Attribute VB_Name = "SK_Install"
 Option Explicit
 
 Private Const KIT_ITEMS As String = "SK_Macros|frmSKMenu|frmSKAdmin|frmSKBrand"
-Private Const TOOL_ITEMS As String = "SKW_Lib|SKW_Setup|SKW_Fields|SKW_Review|SKW_Styles|SKW_Tables|SKW_Layout|SKW_Captions|SKW_Headers|SKW_Lists|SKW_Acronyms|SKW_Text|SKW_Output|SKW_Utils|SKP_Deck|SKP_Fix|SKP_Tidy|frmSKPMedia|frmSKWBrand|frmSKWProgress|frmSKWRemap|frmSKWFirstUse|SKW_HFShapes|frmSKWHFShapes|SKW_TechEdit|SKW_KeepTogether|frmSKWKeep|SKW_TeFix|frmSKWTeFix|SKW_TeLists|SKW_TeText|SKW_TeShare|SKW_TeWindow|SKP_TeDeck|SKP_TeCopy|SKP_TeFormat|SKP_TeWindow|frmSKWTechEdit|SKW_PageFit|frmSKWPageFit|SKW_Quick|SKW_Capture|SKX_Book|SKW_Workbooks|SKW_Allowed|SKW_Values|" & _
+Private Const TOOL_ITEMS As String = "SKW_Lib|SKW_Setup|SKW_Fields|SKW_Review|SKW_Styles|SKW_Tables|SKW_Layout|SKW_Captions|SKW_Headers|SKW_Lists|SKW_Acronyms|SKW_Text|SKW_Output|SKW_Utils|SKP_Deck|SKP_Fix|SKP_Tidy|frmSKPMedia|frmSKWBrand|frmSKWProgress|frmSKWRemap|frmSKWFirstUse|SKW_HFShapes|frmSKWHFShapes|SKW_TechEdit|SKW_KeepTogether|frmSKWKeep|SKW_TeFix|frmSKWTeFix|SKW_TeLists|SKW_TeText|SKW_TeShare|SKW_NameRules|SKW_TeNames|SKW_TeWindow|SKP_TeDeck|SKP_TeCopy|SKP_TeFormat|SKP_TeWindow|frmSKWTechEdit|SKW_PageFit|frmSKWPageFit|SKW_Quick|SKW_Capture|SKX_Book|SKW_Workbooks|SKW_Allowed|SKW_Values|" & _
     "SKW_FontSpace|frmSKWFontSpace|SKW_PageSet|frmSKWPageSet|SKW_FindMark|frmSKWFindMark|SKW_CleanUp|frmSKWCleanUp|SKW_Export|frmSKWExport|" & _
     "SKW_SavePart|frmSKWSavePart|SKW_Margins|SKW_ListRef|frmSKWListNum|SKW_RefRange|SKW_RefList|frmSKWRefRange|SKW_FieldNeed|frmSKWFieldNeed|SKP_Layouts|frmSKPLayouts|" & _
     "SKW_Designs|SKW_RefMemory|SKW_Sections|SKW_Numbers|frmSKWNumbers|SKW_FixTable|frmSKWFixTable|SKW_Parts|frmSKWParts"

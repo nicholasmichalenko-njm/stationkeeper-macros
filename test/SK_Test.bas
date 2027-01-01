@@ -414,6 +414,9 @@ Public Function T_SkPublish(ByVal arg As String) As String
         If a(4) = "tw" Then rules = rules & ", ""proper_nouns"": [{""word"": ""Kestrel"", ""source"": ""Acronym meaning""}], " & _
             """rules"": [{""id"": ""quotes"", ""tab"": ""Writing"", ""group"": ""Punctuation"", ""rule"": ""Quotation marks and apostrophes"", ""value"": ""Smart"", ""kind"": ""Our choice"", ""on"": ""Yes"", ""source"": ""Chicago 6.117"", ""chicago"": ""6.117"", ""kept by"": ""Word: Technical Edit""}, " & _
             "{""id"": ""data_rate"", ""tab"": ""Writing"", ""group"": ""Units"", ""rule"": ""Data rates"", ""value"": ""Mbps"", ""kind"": ""Our choice"", ""on"": ""No"", ""source"": ""Ours"", ""chicago"": """", ""kept by"": ""Word: Fix Dashes and Numbers""}]"
+        ' 1.77.0 (NC-2): "nm" publishes the people the effort names, as Stationkeeper 4.382.0 writes them. Made-up names.
+        If a(4) = "nm" Then rules = rules & ", ""proper_nouns"": [{""word"": ""Kestrel"", ""source"": ""Acronym meaning""}], " & _
+            """people"": [{""name"": ""Robert Tanner"", ""from"": ""Resumes""}, {""name"": ""John Smith"", ""from"": ""Resumes""}, {""name"": ""Joan Smith"", ""from"": ""the Response Team""}], ""names_right"": []"
         ' 1.56.0 (PL-2, PL-3): "pl" publishes the page limits, sizes and budgets as Stationkeeper 4.301.0 writes them.
         If a(4) = "pl" Then rules = rules & ", ""page_limits"": [{""heading"": ""Volume I"", ""max_pages"": 3, ""leaves_out"": ""cover, toc"", ""foldout"": 1, ""counted_from"": ""Submission Check""}], " & _
             """page_fit"": [{""item"": ""body font"", ""label"": ""Body text font"", ""unit"": ""font"", ""least"": """", ""says"": """", ""where"": """", ""tight"": """", ""to"": """"}, " & _

@@ -21,42 +21,57 @@ Private Function Found(ByVal out As Collection, ByVal src As String, ByVal rule 
 End Function
 
 ' Every place the writing rules in use find in d: each a Dictionary (src, rule, hand, st, at, raw, fix, words, tracked, note,
-' sup). missed grows by the places Word could not point to. Cross-references and Keep Together are not here: only Word has them.
-Public Function SKW_TeFind(ByVal d As Object, ByRef missed As Long) As Collection
-    Dim out As New Collection, x As Object, it As Object, ru As Object, r As Object, repl As String, note As String
+' sup; people's names have more, see SKW_TeNameEdits). only: "names" for those alone. missed grows by the places Word could not point to. Cross-references and Keep Together are not here: only Word has them.
+Public Function SKW_TeFind(ByVal d As Object, ByRef missed As Long, Optional ByVal only As String = "") As Collection
+    Dim out As New Collection, x As Object, it As Object, ru As Object, r As Object, repl As String, note As String, named As Object, i As Long
     Set SKW_TeFind = out
-    SKW_Status "Checking words and marks: 1 of 6"
+    Set named = CreateObject("Scripting.Dictionary")       ' the body's letters that are in a name to put right
+    If SKW_TeRuleOn("names") Then
+        SKW_Status "Checking people's names: 1 of 7"
+        For Each it In SKW_TeNameEdits(d)
+            Set x = Found(out, "name", "names", False, it("st"), it("at"), it("raw"), it("fix"), it("words"), True, it("note"))
+            SKW_TnCopy it, x
+            If it("st") = wdMainTextStory Then
+                For i = it("at") To it("at") + Len(it("raw")) - 1
+                    named(i) = 1
+                Next
+            End If
+        Next
+        missed = missed + SKW_TeMissed()
+    End If
+    If only = "names" Then Exit Function
+    SKW_Status "Checking words and marks: 2 of 7"
     For Each it In SKW_TtScan(d)
         Found out, "text", it("rule"), False, it("st"), it("at"), it("raw"), it("fix"), it("words"), it("tracked"), it("note")
     Next
     missed = missed + SKW_TeMissed()
-    SKW_Status "Checking dashes, numbers and units: 2 of 6"
+    SKW_Status "Checking dashes, numbers and units: 3 of 7"
     SKW_TfScan d
     For Each it In SKW_TfAll()
         Set x = Found(out, "fix", it("rule"), False, it("st"), it("at"), it("raw"), it("fix"), it("words"), False, "")
         x("sup") = it("sup")
     Next
     missed = missed + SKW_TeMissed()
-    SKW_Status "Checking capitals: 3 of 6"
+    SKW_Status "Checking capitals: 4 of 7"
     If SKW_TeRuleOn("capitals") Then
         For Each it In SKW_TeCapitals(d)
-            Found out, "caps", "capitals", False, wdMainTextStory, it("start"), it("word"), LCase$(it("word")), it("words") & "  ->  " & LCase$(it("word")), True, ""
+            If Not named.Exists(CLng(it("start"))) Then Found out, "caps", "capitals", False, wdMainTextStory, it("start"), it("word"), LCase$(it("word")), it("words") & "  ->  " & LCase$(it("word")), True, ""
         Next
         missed = missed + SKW_TeMissed()
     End If
-    SKW_Status "Checking lists: 4 of 6"
+    SKW_Status "Checking lists: 5 of 7"
     For Each it In SKW_TeListEdits(d)
         Found out, "list", it("rule"), False, wdMainTextStory, it("at"), it("raw"), it("fix"), it("words"), it("tracked"), it("note")
     Next
     missed = missed + SKW_TeMissed()
-    SKW_Status "Checking headings: 5 of 6"
+    SKW_Status "Checking headings: 6 of 7"
     For Each it In SKW_TeHeadEdits(d)
         If Len(it("words")) > 0 Then
             Found out, "head", "heading_case", False, wdMainTextStory, CLng(Split(it("head"), "|")(0)), it("body"), it("want"), it("words"), True, it("note")
         End If
     Next
     missed = missed + SKW_TeMissed()
-    SKW_Status "Checking banned phrases: 6 of 6"
+    SKW_Status "Checking banned phrases: 7 of 7"
     If SKW_TeRuleOn("banned") Then
         For Each ru In SKW_BannedPhrases()
             For Each r In SKW_BpHits(d.Content, ru)

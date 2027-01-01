@@ -88,6 +88,9 @@ Public Function SKW_TeParaText(ByVal p As Object) As String
         Mark gone, x.Range.Start - 1 - r.Start, x.Range.Start - 1 - r.Start, span, 2
         Mark gone, x.Range.End - r.Start, x.Range.End - r.Start, span, 2
     Next
+    For Each x In r.Comments                             ' so does each comment's mark, after its words (1.77.0)
+        Mark gone, x.Reference.Start - r.Start, x.Reference.End - r.Start - 1, span, 2
+    Next
     For i = 0 To span - 1
         If gone(i) = 1 Then nDel = nDel + 1
         If gone(i) = 2 Then nMark = nMark + 1

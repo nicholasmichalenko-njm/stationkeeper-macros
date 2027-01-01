@@ -1,4 +1,4 @@
-STATIONKEEPER MACROS 1.76.0
+STATIONKEEPER MACROS 1.77.0
 A menu and a bookshelf for the macros in a Word template. It never edits your code.
 
 1. TRY IT ON A COPY OF YOUR TEMPLATE FIRST.
@@ -92,6 +92,18 @@ CAPTURES GO TO THE EFFORT ONLY (1.52.0)
    Technical Edit; the Lists category is gone. When you update a template,
    a Stationkeeper Tools row that still holds an older release's title or
    category takes the new one; rows an admin changed by hand stay.
+
+PEOPLE'S NAMES (1.77.0)
+   Goes with Stationkeeper 4.382.0. Check People's Names, under Technical
+   Edit, lists each place a person's name is misspelled or a full name is
+   written another way. The right names are the effort's own: Resumes,
+   Customer contacts, Response Team and Author List. Names on none of them
+   are compared with each other. Tick and press Fix, or This is right to
+   keep a name as written for this effort. The Technical Edit windows, in
+   Word and for a deck, have the same row.
+   A report says when an effort is linked and no Global Standards workbook
+   is chosen, and that a cell left empty in the effort's workbook keeps the
+   Global value.
 
 AN EFFORT'S OWN STANDARDS, WHOLE (1.76.0)
    Goes with Stationkeeper 4.380.0. Every value an effort changed (fonts,

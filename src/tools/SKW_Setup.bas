@@ -492,9 +492,12 @@ Public Function SKW_ToolList() As String
         "Report of typing slips: double spaces, spaces before punctuation, quotation marks not as Rules says, double or spaced hyphens, three dots and spaces at paragraph ends. Changes nothing.", _
         "typography, double spaces, quotes, dashes, ellipsis, typos", "Text", "Whole document", "No, it only reports")
     s = s & "," & T("SKW_TeWindow.TechnicalEdit", "Technical Edit Window", "Technical Edit", _
-        "One window for the whole technical edit. A row for each kind of edit says how many were found, fixed and left: quotation marks, spaces, doubled words, dashes, numbers, capitals, headings, lists, units, words to keep together, banned phrases, cross-references. " & _
+        "One window for the whole technical edit. A row for each kind of edit says how many were found, fixed and left: quotation marks, spaces, doubled words, dashes, numbers, capitals, people's names, headings, lists, units, words to keep together, banned phrases, cross-references. " & _
         "A row opens to its places, each with its page and Show. Tick and press Fix: words are tracked changes with a comment, marks are plain edits. By Hand lists what no macro fixes, from the Stationkeeper app's Copy Review. One Ctrl+Z puts a fix back.", _
         "technical edit, tech edit, copy edit, quotes, smart quotes, straight quotes, spaces, doubled words, serial comma, numbers, dashes, capitals, headings, lists, by hand, chicago, stationkeeper, track", "Text, Comments and tracking, Fields", "Whole document", "Yes; one Undo puts it back")
+    s = s & "," & T("SKW_TeNames.CheckPeoplesNames", "Check People's Names", "Technical Edit", _
+        "Lists each place a person's name is misspelled or a full name is written another way, against the names on the effort's Resumes, Customer contacts, Response Team and Author List; names on none of them are compared with each other. It is the Technical Edit window with that row alone. Nothing is ticked at the start: tick and press Fix for tracked changes with a comment that says why, or press This is right to keep a name as written for this effort. One Ctrl+Z puts a fix back.", _
+        "names, people, staff, spelling, misspelled, resumes, key personnel, team, technical edit, stationkeeper, track", "Text, Comments and tracking, Headers and footers", "Whole document", "Yes; one Undo puts it back")
     s = s & "," & T("SKW_KeepTogether.KeepTogether", "Keep Together", "Technical Edit", _
         "A window that lists the places a line could break where it should not, in groups: numbers and units (10 kg), initials (E. B.), enumerators ((a) item), ellipses, numbered parts (Section L.4, Figure 3, Vol. II), acronyms with a space or slash, document names and the effort's keep-together words. Each group opens to its places with Show. Nothing is ticked at the start; tick and press Join: the spaces become non-breaking, as plain edits. One Ctrl+Z puts them back.", _
         "non-breaking space, keep together, line break, units, initials, section, figure, volume, chicago, technical edit", "Text", "Whole document", "Yes; one Undo puts it back")
@@ -770,7 +773,7 @@ Private Function SkKind(ByVal run As String) As String
         "DeckSmallText|DeckTemplateCheck|DeckSlideNumberCheck|DeckMarkingCheck|DeckLanguageCheck|DeckTableStyleCheck|DeckColorCheck|" & _
         "DeckDeliveryCheck|BookCheck|TableRolesCheck|ApplyTableRolesHere|AssignTableRole|ShowTableRoles|" & _
         "QuickTableFormatHere|QuickTableFormatAll|QuickCaptionFormatHere|QuickCaptionFormatAll|CaptionNumberingCheck|FixCaptionNumberHere|PageNumberChapters|PageNumberRestart|" & _
-        "KeepTogether|TechnicalEdit|FixCapitals|MakeLowerCaseHere|AddAsProperNoun|TechnicalEditLists|RulesInUse|MarkWrongForms|ShowChoicesOnPurpose|TakeOutStationkeeperComments|FixDashesAndNumbers|FixListPunctuation|FixHeadingCase|ApplyCrossReferenceFixes|AddCrossReference|AddFieldCode|ChangeFontsAndSpacing|PageSetupTool|FindAndHighlight|"
+        "KeepTogether|TechnicalEdit|CheckPeoplesNames|FixCapitals|MakeLowerCaseHere|AddAsProperNoun|TechnicalEditLists|RulesInUse|MarkWrongForms|ShowChoicesOnPurpose|TakeOutStationkeeperComments|FixDashesAndNumbers|FixListPunctuation|FixHeadingCase|ApplyCrossReferenceFixes|AddCrossReference|AddFieldCode|ChangeFontsAndSpacing|PageSetupTool|FindAndHighlight|"
     If InStr(1, BUILT, "|" & Mid$(run, InStr(run, ".") + 1) & "|", vbTextCompare) > 0 Then
         SkKind = "Built for Stationkeeper"
     Else

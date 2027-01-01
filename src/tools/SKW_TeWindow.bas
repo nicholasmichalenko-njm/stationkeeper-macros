@@ -21,7 +21,7 @@ Private Const SHOWN As Long = 300
 Public Const SKW_TE_KINDS As String = "doubled=Doubled words|spaces=Extra spaces|space_punct=Spaces before punctuation|" & _
     "quotes=Quotation marks and apostrophes|feet_inches=Feet and inches|quote_punct=Periods and commas with quotation marks|eg_comma=e.g. and i.e.|us_form=US or U.S.|" & _
     "dash_break=Dashes in a sentence|range_from=Ranges with from or between|range_dash=Number ranges|numbers_small=Numbers one to nine|" & _
-    "numbers_large=Numbers 10 and up|serial_comma=Serial commas|capitals=Capitals mid-sentence|heading_case=Heading case|" & _
+    "numbers_large=Numbers 10 and up|serial_comma=Serial commas|capitals=Capitals mid-sentence|names=People's names|heading_case=Heading case|" & _
     "list_lead=Lead-ins to lists|list_caps=First letters of list items|list_punct=End marks of list items|prefix_closed=Prefixes|" & _
     "ly_hyphen=Words ending in -ly|compound_mod=Compounds|unit_symbol=Unit symbols|unit_numeral=Numbers before units|unit_space=Numbers touching their unit|data_rate=Data rates|" & _
     "unit_power=Unit powers|keep_together=Words to keep on one line|banned=Banned phrases|" & _
@@ -35,7 +35,7 @@ Private mSeen As Object             ' kind -> the most places seen of it, for th
 Private mNames As Object            ' kind -> its name (a by-hand kind: "rule#")
 Private mOrder As Collection        ' the kinds, in the order the window lists them
 Private mLeft As Object             ' kind -> places left
-Private mText As Object             ' story type -> the text the list was made from
+Private mText As Object             ' part of the document -> the text the list was made from
 Private mEntry As Object            ' the app's entry for this draft, or Nothing
 Private mDraftId As String          ' the draft's id the counts are for
 Private mReported As Boolean        ' this document has an entry in Word's report
@@ -45,6 +45,7 @@ Private mXrLost As Long             ' cross-reference fixes Word stopped on whil
 Private mWhere() As Long            ' the body's paragraphs, for By Hand: where each starts
 Private mNorm() As String           ' and its words, compared loosely
 Private mParas As Long
+Private mOnly As String             ' "names": the window checks people's names alone (Check People's Names, 1.77.0)
 
 ' ---------------------------------------------------------------------
 ' Making the list
@@ -81,40 +82,34 @@ Private Function AddItem(ByVal src As String, ByVal rule As String, ByVal hand A
     Set AddItem = x
 End Function
 
-' A story of the document by its type.
+' A part of the document by its code (SKW_TnStories).
 Private Function StoryOf(ByVal st As Long) As Object
-    Dim r As Object
-    For Each r In SKW_Stories(mDoc)
-        If r.StoryType = st Then Set StoryOf = r.Duplicate: Exit Function
-    Next
+    Set StoryOf = SKW_TnStory(mDoc, st)
 End Function
 
 Private Sub KeepText()
-    Dim st As Object
+    Dim st As Variant
     Set mText = CreateObject("Scripting.Dictionary")
-    For Each st In SKW_TeStories(mDoc)
-        If Not mText.Exists(st.StoryType) Then mText(st.StoryType) = st.Text
+    For Each st In SKW_TnStories(mDoc)
+        mText(st(0)) = st(1).Text
     Next
 End Sub
 
 Private Function TextSame() As Boolean
-    Dim st As Object, n As Long, seen As Object
-    Set seen = CreateObject("Scripting.Dictionary")
-    For Each st In SKW_TeStories(mDoc)
-        If Not seen.Exists(st.StoryType) Then
-            seen(st.StoryType) = 1
-            If Not mText.Exists(st.StoryType) Then Exit Function
-            If mText(st.StoryType) <> st.Text Then Exit Function
-            n = n + 1
-        End If
+    Dim st As Variant, n As Long
+    For Each st In SKW_TnStories(mDoc)
+        If Not mText.Exists(st(0)) Then Exit Function
+        If mText(st(0)) <> st(1).Text Then Exit Function
+        n = n + 1
     Next
     TextSame = (n = mText.Count)
 End Function
 
 ' Opens the list for the active document. Returns a line for the window, or why it could not.
-Public Function SKW_TwOpen() As String
+Public Function SKW_TwOpen(Optional ByVal only As String = "") As String
     If Documents.Count = 0 Then SKW_TwOpen = "Open a document first.": Exit Function
     Set mDoc = ActiveDocument
+    mOnly = only
     Set mSeen = CreateObject("Scripting.Dictionary")
     mData = SKW_XsDataDir(mDoc)
     Set mEntry = Nothing
@@ -140,13 +135,19 @@ Private Function Scan() As String
     KeepText
     For Each v In Split(SKW_TE_KINDS, "|")
         If Left$(v, 5) <> "xref_" Then
-            If SKW_TeRuleOn(Split(v, "=")(0)) Then AddKind Split(v, "=")(0), Split(v, "=")(1)
+            If Len(mOnly) > 0 And Split(v, "=")(0) <> mOnly Then
+            ElseIf SKW_TeRuleOn(Split(v, "=")(0)) Then
+                AddKind Split(v, "=")(0), Split(v, "=")(1)
+            End If
         End If
     Next
-    For Each it In SKW_TeFind(mDoc, mMissedN)
+    For Each it In SKW_TeFind(mDoc, mMissedN, mOnly)
         If it("hand") Then AddKind it("rule") & "#", "Banned phrases to reword"
         Set x = AddItem(it("src"), it("rule"), it("hand"), it("st"), it("at"), it("raw"), it("fix"), it("words"), it("tracked"), it("note"))
         If it("src") = "fix" Then x("sup") = it("sup")
+        If it("src") = "name" Then
+            If SKW_TnCopy(it, x) = 0 Then mLeft(x("kind")) = mLeft(x("kind")) - 1     ' another spelling for the place before
+        End If
     Next
     If mNames.Exists("keep_together") Then
         SKW_KtScan
@@ -156,6 +157,7 @@ Private Function Scan() As String
         Next
         mMissedN = mMissedN + SKW_TeMissed()
     End If
+    If Len(mOnly) > 0 Then GoTo Ends
     For Each it In SKW_XrFixes(mDoc)
         v = Split(SKW_XrGet(it, "key") & "|", "|")(0)
         If Left$(v, 5) = "xref_" Then
@@ -170,6 +172,7 @@ Private Function Scan() As String
         End If
     Next
     ByHand
+Ends:
     SKW_Finish
     For Each k In mOrder
         If mLeft(k) > mSeen(k) Then mSeen(k) = mLeft(k)
@@ -335,6 +338,7 @@ End Function
 ' What this window found, fixed and left, for the app. No words of the document. Other drafts' entries are kept.
 Private Sub WriteReport()
     Dim k As Variant, f1 As Long, l1 As Long, kinds1 As String
+    If Len(mOnly) > 0 Then Exit Sub                        ' the report has every kind: the whole window writes it
     For Each k In mOrder
         f1 = mSeen(k): l1 = mLeft(k)
         kinds1 = kinds1 & IIf(Len(kinds1) > 0, ", ", "") & "{""rule"": " & SKW_TeQ(Replace(k, "#", "")) & ", ""found"": " & f1 & ", ""fixed"": " & (f1 - l1) & _
@@ -398,11 +402,15 @@ Public Function SKW_TwHead(ByVal kind As String) As String
     If mNames Is Nothing Then Exit Function
     If Not mNames.Exists(kind) Then Exit Function
     For Each x In mItems
-        If x("kind") = kind And Not x("gone") Then n = n + 1
+        If x("kind") = kind And Not x("gone") Then
+            n = n + 1
+            If SKW_TnPick(x) > 0 Then If x("more") Then n = n - 1
+        End If
     Next
     SKW_TwHead = mNames(kind) & ": " & IIf(n = 0, "none left", n & IIf(n = 1, " place", " places"))
     If n > SHOWN Then SKW_TwHead = SKW_TwHead & ", the first " & SHOWN & " shown" & IIf(Right$(kind, 1) = "#", "", "; Tick All ticks every one")
     If Right$(kind, 1) = "#" And n > 0 Then SKW_TwHead = SKW_TwHead & ", to change by hand"
+    SKW_TwHead = SKW_TwHead & SKW_TnHead(mItems, kind)
 End Function
 
 Public Sub SKW_TwTick(ByVal num As Long, ByVal onOff As Boolean)
@@ -417,10 +425,10 @@ Public Sub SKW_TwTickKind(ByVal kind As String)
     If mItems Is Nothing Then Exit Sub
     allOn = True
     For Each x In mItems
-        If x("kind") = kind And Not x("hand") And Not x("ticked") Then allOn = False
+        If x("kind") = kind And Not x("hand") And Not x("ticked") And SKW_TnPick(x) = 0 Then allOn = False
     Next
     For Each x In mItems
-        If x("kind") = kind And Not x("hand") Then x("ticked") = Not allOn
+        If x("kind") = kind And Not x("hand") And SKW_TnPick(x) = 0 Then x("ticked") = Not allOn
     Next
 End Sub
 
@@ -455,7 +463,9 @@ End Function
 Public Function SKW_TwNotes() As String
     Dim r As Object, off As Long, s As String, v As Variant, n As Long, some As Boolean
     If mDoc Is Nothing Then Exit Function
-    If Len(mData) = 0 Then
+    If Len(mOnly) > 0 Then
+        s = "Only people's names are checked here. Technical Edit Window checks the rest."
+    ElseIf Len(mData) = 0 Then
         s = "No effort is linked, so passive voice, long sentences, voice and claims were not checked."
     ElseIf mEntry Is Nothing Then
         s = "The Stationkeeper app's Copy Review has not read this document, so passive voice, long sentences, voice and claims were not checked."
@@ -473,7 +483,9 @@ Public Function SKW_TwNotes() As String
             If Not SKW_TeRuleOn(Split(v, "=")(0)) Then off = off + 1
         Next
     End If
+    If Len(mOnly) > 0 Then off = 0
     If off > 0 Then s = s & " " & off & IIf(off = 1, " writing rule is", " writing rules are") & " off on Rules and not checked."
+    If mNames.Exists("names") Then s = s & SKW_TnNote()
     n = mMissedN
     If n > 0 Then s = s & " Word could not point to " & n & IIf(n = 1, " place", " places") & " (a field or a tracked deletion runs through)."
     SKW_TwNotes = s & SKW_XrLostWords(mXrLost)
@@ -563,9 +575,11 @@ End Function
 
 Public Function SKW_TwFix() As String
     Dim x As Object, arr() As String, n As Long, i As Long, msg As String, track As Boolean, hidden As Boolean, showing As Boolean, done As Long, was As Long
-    Dim marks As Long, words As Long, line1 As String, later As Collection
+    Dim marks As Long, words As Long, line1 As String, later As Collection, clash As String
     If mItems Is Nothing Or mDoc Is Nothing Then SKW_TwFix = "Nothing is listed yet.": Exit Function
+    clash = SKW_TnClashWords(SKW_TnClash(mItems))
     was = SKW_TwTicked()
+    If was = 0 And Len(clash) > 0 Then SKW_TwFix = clash: Exit Function
     If was = 0 Then SKW_TwFix = "Tick what to fix first.": Exit Function
     If Not DocOpen() Then SKW_TwFix = "The document this list was made for is closed. Close this window and open it again.": Exit Function
     mDoc.Activate
@@ -584,7 +598,7 @@ Public Function SKW_TwFix() As String
                 later.Add x                                ' last: each holds its own place while the words around it change
             Else
                 n = n + 1
-                arr(n) = Format$(x("st"), "000") & Format$(x("at"), "0000000000") & "|" & i
+                arr(n) = Format$(x("st"), "0000000") & Format$(x("at"), "0000000000") & "|" & i
             End If
         End If
     Next
@@ -619,6 +633,7 @@ Public Function SKW_TwFix() As String
     SKW_Finish
     line1 = "Fixed " & done & " of " & was & ": " & words & " tracked, " & marks & " plain. One Ctrl+Z puts them back."
     If done < was Then line1 = line1 & " The rest stand too close to another fix, or changed; press Fix on them next."
+    If Len(clash) > 0 Then line1 = line1 & " " & clash
     SKW_TwAgain
     SKW_TwFix = line1
     Exit Function
@@ -632,15 +647,50 @@ Fail:
     SKW_TwFix = "Word stopped the fix (" & msg & "). One Ctrl+Z puts back what was done."
 End Function
 
+' This Is Right (1.77.0): the name at place num is kept as written, for this effort only, and its places leave the list.
+Public Function SKW_TwRight(ByVal num As Long) As String
+    Dim x As Object, ok As Boolean, goes As Object, keep As Collection, i As Long
+    If mItems Is Nothing Then Exit Function
+    If num < 1 Or num > mItems.Count Then SKW_TwRight = "Pick a place first.": Exit Function
+    Set x = mItems(num)
+    If Not x.Exists("nkey") Then SKW_TwRight = "This Is Right is for people's names.": Exit Function
+    If Not DocOpen() Then SKW_TwRight = "The document this list was made for is closed. Close this window and open it again.": Exit Function
+    SKW_TwRight = SKW_TnKeep(mDoc, x("raw"), ok)
+    If Not ok Then Exit Function
+    Set goes = SKW_TnGoes(mItems, x("nkey"))
+    Set keep = New Collection
+    For Each x In mItems
+        i = i + 1
+        If Not goes.Exists(i) Then
+            keep.Add x
+        ElseIf Not x("more") Then                          ' right as it was: neither left nor fixed
+            mLeft("names") = mLeft("names") - 1
+            mSeen("names") = mSeen("names") - 1
+        End If
+    Next
+    Set mItems = keep
+    If mReported Then WriteReport
+End Function
+
 ' ---------------------------------------------------------------------
 ' The tool
 ' ---------------------------------------------------------------------
 
 ' One window for the whole technical edit: a row for each kind of edit with how many were found, fixed and left (quotation marks, spaces, dashes, numbers, capitals, lists, headings, units, words to keep together, banned phrases, cross-references), each opening to its places with Show, and a By Hand part for what no macro fixes. Tick and press Fix: words are tracked changes with a comment, marks are plain edits, and one Ctrl+Z puts them all back.
 Public Sub TechnicalEdit()
+    OpenOn ""
+End Sub
+
+' The window with one kind alone (Check People's Names).
+Public Sub SKW_TwOnly(ByVal only As String)
+    If Not SKW_TeRuleOn(only) Then SKW_Say KindName(only) & " is off on Rules, so it was not checked.": Exit Sub
+    OpenOn only
+End Sub
+
+Private Sub OpenOn(ByVal only As String)
     Dim msg As String
     If Documents.Count = 0 Then SKW_Say "Open a document first.": Exit Sub
-    msg = SKW_TwOpen()
+    msg = SKW_TwOpen(only)
     If Len(SKW_TwKinds()) = 0 Then SKW_Say msg: Exit Sub      ' protected, or no rule is on
     If SKW_IsQuiet() Then Exit Sub
     frmSKWTechEdit.Reload msg
