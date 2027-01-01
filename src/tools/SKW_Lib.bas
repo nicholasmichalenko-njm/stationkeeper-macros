@@ -9,7 +9,7 @@ Option Explicit
 Option Private Module
 
 Public Const SKW_APP As String = "Stationkeeper Tools"
-Public Const SKW_VERSION As String = "1.75.0"
+Public Const SKW_VERSION As String = "1.76.0"
 
 Public SKW_StdError As String            ' why the standards workbook could not be read, last time
 Public SKW_TestRoots As String           ' tests: sync folders to look in, in place of this PC's
@@ -51,6 +51,7 @@ Private mStdKind As String
 Private mStdOwner As String
 Private mEffKind As String
 Private mEffOwner As String
+Private mEffLaid As Boolean            ' the effort's workbook was read and is laid over the Global Standards (1.76.0)
 Private mEffFound As Boolean           ' the effort's workbook in use was found by the document's folder, not pointed to
 Private mFindDoc As String             ' the document the last folder search was for
 Private mFindAt As Single
@@ -1103,6 +1104,7 @@ Public Function SKW_Workbook() As Object
     mEffPath = ep
     mEffStamp = estamp
     mEffNote = ""
+    mEffLaid = False
     mSetPath = ""
     mSetStamp = 0
     mSetNote = ""
@@ -1121,6 +1123,7 @@ Public Function SKW_Workbook() As Object
                 mEffNote = "the effort's workbook could not be read, so the Global Standards stand alone"
             Else
                 mEffNote = SKW_Overlay(mStd, eff)
+                mEffLaid = True
                 If mEffKind = "Program Standards" Then mEffNote = Replace(mEffNote, "by the effort", "by the program")
                 If Len(mSetNote) > 0 Then mEffNote = mSetNote & "; " & mEffNote
             End If
@@ -1181,10 +1184,11 @@ End Sub
 ' the Settings sheet, Label and Part on Captions; since 1.24.0 Phrase, Word, Heading, Text or From on the lists
 ' whose rows have no Name, Name with Used for on Fonts allowed, and since 1.32.0 Name with Set on Styles). A cell the effort fills wins; a blank cell keeps the Global
 ' value; a row only the effort has is added. Rows set for one volume are not used: a document does not say
-' which volume it is. Returns what happened, in words.
+' which volume it is. Since 1.76.0 (D70) a row the effort marks Retired takes the Global row out, as the app's own set
+' does; a Retired row with no Global row is left out. Returns what happened, in words.
 Private Function SKW_Overlay(ByVal glob As Object, ByVal eff As Object) As String
     Dim k As Variant, rows As Collection, out As Collection, r As Object, e As Object, d As Object, f As Variant, idx As Object
-    Dim key As String, nCells As Long, nRows As Long, nVol As Long, used As Object, v As String
+    Dim key As String, nCells As Long, nRows As Long, nVol As Long, used As Object, v As String, nOut As Long
     For Each k In eff.Keys
         If k <> "about" And k <> "columns" And k <> "read me" Then
             Set idx = CreateObject("Scripting.Dictionary")
@@ -1205,7 +1209,10 @@ Private Function SKW_Overlay(ByVal glob As Object, ByVal eff As Object) As Strin
                 If glob.Exists(k) Then Set rows = glob(k)
                 For Each r In rows
                     key = SKW_RowKey(r, CStr(k))
-                    If Len(key) > 0 And idx.Exists(key) Then
+                    If RowRetired(idx, key) Then
+                        nOut = nOut + 1
+                        used(key) = True
+                    ElseIf Len(key) > 0 And idx.Exists(key) Then
                         Set e = idx(key)
                         Set d = CreateObject("Scripting.Dictionary")
                         For Each f In r.Keys
@@ -1221,7 +1228,10 @@ Private Function SKW_Overlay(ByVal glob As Object, ByVal eff As Object) As Strin
                                         ' 1.29.0 (G15): an effort's type that names another look for a kind keeps the
                                         ' Global type's look under it, as the app's deep merge does.
                                         d("*own") = d("*own") & "|" & LCase$(CStr(f)) & "|"
-                                        If LCase$(CStr(k)) = "table types" And Right$(LCase$(CStr(f)), 5) = " look" And Len(Trim$(CStr(d(f)))) > 0 Then d("under " & f) = d(f)
+                                        If LCase$(CStr(k)) = "table types" And Right$(LCase$(CStr(f)), 5) = " look" And Len(Trim$(CStr(d(f)))) > 0 Then
+                                            ' 1.76.0 (D70): the kind's own word names the kind's own look, so the Global type's goes.
+                                            If LCase$(Trim$(CStr(e(f)))) <> OwnLook(CStr(f)) Then d("under " & f) = d(f)
+                                        End If
                                         d(f) = e(f): nCells = nCells + 1
                                     End If
                                 End If
@@ -1235,7 +1245,7 @@ Private Function SKW_Overlay(ByVal glob As Object, ByVal eff As Object) As Strin
                     End If
                 Next
                 For Each f In idx.Keys
-                    If Not used.Exists(f) Then
+                    If Not used.Exists(f) And Not RowRetired(idx, CStr(f)) Then
                         Set d = idx(f)
                         d("from") = "effort"
                         out.Add d
@@ -1247,7 +1257,24 @@ Private Function SKW_Overlay(ByVal glob As Object, ByVal eff As Object) As Strin
         End If
     Next
     SKW_Overlay = nCells & " value(s) changed and " & nRows & " row(s) added by the effort" & _
-        IIf(nVol > 0, "; " & nVol & " row(s) set for one volume were not used", "")
+        IIf(nVol > 0, "; " & nVol & " row(s) set for one volume were not used", "") & IIf(nOut > 0, "; " & nOut & " row(s) taken out by the effort", "")
+End Function
+
+' Whether the effort's row under this key is marked Retired.
+Private Function RowRetired(ByVal idx As Object, ByVal key As String) As Boolean
+    If Len(key) = 0 Then Exit Function
+    If Not idx.Exists(key) Then Exit Function
+    If idx(key).Exists("status") Then RowRetired = (LCase$(Trim$(idx(key)("status"))) = "retired")
+End Function
+
+' The name of a kind of row's own look, from a Table types column: "header look" gives header.
+Private Function OwnLook(ByVal col As String) As String
+    col = LCase$(Trim$(col))
+    Select Case col
+        Case "second header look": OwnLook = "header2"
+        Case "notes look": OwnLook = "note"
+        Case Else: OwnLook = Left$(col, Len(col) - 5)
+    End Select
 End Function
 
 ' The column that tells a row apart on a tab whose rows have no Name (1.24.0), or "".
@@ -1615,6 +1642,16 @@ Public Function SKW_Json(ByVal s As String) As Object
     On Error Resume Next
     Set SKW_Json = SKW_JParse(s)
     If Err.Number <> 0 Then Set SKW_Json = Nothing
+End Function
+
+' A sentence for a report that names the Global Standards: the effort's own workbook is laid over them, or an effort is
+' linked and its workbook was not found (1.76.0); "" when there is no effort. It starts with no space and ends with none.
+Public Function SKW_EffortOver() As String
+    If Not (SKW_Workbook() Is Nothing) And mEffLaid Then
+        SKW_EffortOver = "The " & IIf(mEffKind = "Program Standards", "program's", "effort's") & " own standards, " & Mid$(mEffPath, InStrRev(mEffPath, "\") + 1) & ", are laid over them."
+    ElseIf SKW_Effort()("ok") Then
+        SKW_EffortOver = "An effort is linked (" & SKW_Effort()("effort") & "): its own standards workbook was not found beside the document or pointed to, so these are the Global Standards and the effort may differ."
+    End If
 End Function
 
 ' When the standards workbook was last changed, for a report's first lines. "" with no workbook.

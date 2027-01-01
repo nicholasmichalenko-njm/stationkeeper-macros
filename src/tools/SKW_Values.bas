@@ -16,6 +16,13 @@ Private Function F(ByVal r As Object, ByVal k As String) As String
     If r.Exists(k) Then F = Trim$(CStr(r(k)))
 End Function
 
+' Only Approved rows are used in documents; a blank Status counts as Approved (1.76.0: a Draft or Retired row gave its value).
+Private Function InUse(ByVal r As Object) As Boolean
+    Dim s As String
+    s = LCase$(F(r, "status"))
+    InUse = (Len(s) = 0 Or s = "approved")
+End Function
+
 ' A number as it is written in a box: always with a period, whatever the PC's settings.
 Public Function SKW_ValNum(ByVal v As Double) As String
     Dim s As String
@@ -182,6 +189,9 @@ Public Function SKW_ValFor(ByVal what As String, Optional ByVal styleName As Str
             If styleName <> SKW_BODY And styleName <> SKW_TABLE Then
                 If Documents.Count > 0 Then Set r = SKW_StyleRowFor(SKW_Rows("Styles"), styleName, SKW_StyleSetInUse(ActiveDocument))
                 If Not r Is Nothing Then
+                    If Not InUse(r) Then Set r = Nothing
+                End If
+                If Not r Is Nothing Then
                     Select Case what
                         Case "font": v = FromCell(r, "font", "Styles")
                         Case "size"
@@ -226,7 +236,7 @@ End Function
 Private Function PageCell(ByVal col As String) As String
     Dim r As Object
     For Each r In SKW_Rows("Page setups")
-        If LCase$(Left$(F(r, "orientation"), 4)) <> "land" Then
+        If InUse(r) And LCase$(Left$(F(r, "orientation"), 4)) <> "land" Then
             PageCell = FromCell(r, col, "Page setups")
             If Len(PageCell) > 0 Then Exit Function
         End If

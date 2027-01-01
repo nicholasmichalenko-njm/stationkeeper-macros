@@ -1058,6 +1058,10 @@ Public Function SKW_RemapStyleNames(ByVal usedOnly As Boolean, Optional ByVal al
         For Each r In SKW_WbRows("List numbering")
             nm = ""
             If r.Exists("style") Then nm = Trim$(r("style"))
+            ' 1.76.0: only Approved rows are offered, as RmListStyle reads them.
+            If r.Exists("status") Then
+                If Len(Trim$(r("status"))) > 0 And LCase$(Trim$(r("status"))) <> "approved" Then nm = ""
+            End If
             If Len(nm) > 0 Then
                 If Not SKW_GetStyle(d, nm) Is Nothing Then RmSorted c, nm
             End If

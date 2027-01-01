@@ -14,9 +14,9 @@ Option Explicit
 Private Const TABS_NAME As String = "|styles|table looks|table types|heading numbering|list numbering|page setups|captions|fonts allowed|fields|page numbering|templates|" & _
     "quick parts|pages|stationkeeper admins|authors|piece types|document types|theme|"
 ' Tabs whose rows are known by another column: tab=column.
-Private Const TABS_OTHER As String = "|phrases=Phrase|compliance words=Word|suggestion rules=Phrase|page limits=Heading|placeholders=Text|ignore=Text|style map=From|"
+Private Const TABS_OTHER As String = "|phrases=Phrase|compliance words=Word|suggestion rules=Phrase|page limits=Heading|placeholders=Text|ignore=Text|style map=From|rules=ID|"
 ' Tabs that are not lists of rows.
-Private Const TABS_PLAIN As String = "|read me|about|columns|history|"
+Private Const TABS_PLAIN As String = "|read me|about|columns|history|allowed values|"
 ' Tabs only the macros' own older workbook has, and where the one layout keeps that list.
 Private Const TABS_OLD As String = "|allowed styles=the Styles tab|fonts=the Fonts allowed tab|banned phrases=the Phrases tab|acronyms=an acronym workbook of its own|" & _
     "dictionaries=the dictionary files beside the workbook|"
@@ -28,12 +28,7 @@ Private Const ORG12 As String = "ID|Name|Category|Status|Changed|Used on|Set|Men
 Private Const FOLDED As String = "|Category|Changed|Used on|Menu group|Show in menu|Tags|Owner|"
 ' The Styles columns left open.
 Private Const STYLES_OPEN As String = "|Name|Volume|Status|Set|Notes|Font|Size (pt)|Bold|Italic|Color (hex)|Alignment|Space before (pt)|Space after (pt)|Other Word settings|"
-' Columns that hold TRUE, FALSE or nothing.
-Private Const SWITCHES As String = "|Show in menu|Required|Bold|Italic|All caps|Small caps|Hidden text|Strikethrough|Double strikethrough|Do not check spelling|" & _
-    "Keep with next|Keep lines together|Page break before|Widow control|No hyphenation|No space between paragraphs of the same style|Automatically update|Locked|" & _
-    "Show in the Styles gallery|Semi-hidden|Unhide when used|Repeat as header row|One cell across the table|Rows may break across pages|Has caption row|Has header row|" & _
-    "Has second header row|Has subhead rows|Has subtotal rows|Has total row|Has notes row|Rows may be left as they are|Page numbers restart|" & _
-    "Header and footer continue from the section before|Continues from the part before|Include chapter number|Also in the Quick Parts gallery|"
+Private Const MOST_CELLS As Long = 200     ' cells of one tab named one by one in the report
 
 Private mFound As Collection      ' where Found adds its rows
 Private mProblems As Long
@@ -133,17 +128,93 @@ Private Sub CheckList(ByVal tabName As String, ByVal v As Variant, ByVal firstRo
     If nDup > 0 Then Found tabName, "Problem", nDup & " " & keyName & "(s) are there more than once" & also & ": " & dups & IIf(nDup > 8, " and more", "") & ".", _
         IIf(Len(also) > 0, "On this tab a row is told apart by its " & keyName & IIf(uc > 0, " and its " & ucName, "") & IIf(vc > 0, " and its Volume", "") & " together. Change or remove the second row; only one of them is used.", _
         "A " & keyName & " is used once on a tab. Rename or remove the second row; only one of them is used.")
-    If nBad > 0 Then Found tabName, "Problem", nBad & " row(s) have a Status that is not Approved, Draft or Retired: " & badStatus & IIf(nBad > 8, " and more", "") & ".", _
+    ' 1.76.0 (B29): on a tab the app reads too, CheckCells names each Status, in the app's words.
+    If nBad > 0 And Not SKW_KnownTab(tabName) Then Found tabName, "Problem", nBad & " row(s) have a Status that is not Approved, Draft or Retired: " & badStatus & IIf(nBad > 8, " and more", "") & ".", _
         "Use Approved, Draft or Retired. Only Approved rows are used in documents and templates."
     If nBlank = 0 And nDup = 0 And nBad = 0 Then Found tabName, "Fine", nRows & " row(s), each with its " & keyName & IIf(sc > 0, " and a Status the tools know", "") & ".", ""
 End Sub
 
+' 1.76.0 (B29): each cell the tools cannot use, in the app's own words: the tab, the row, the column, what was typed and what
+' the column accepts (bookguard.check). A row with no name is not read, so its cells are not named here. settings: the
+' names on the Settings tab, as SettingNames gives them. The cell is never changed.
+Private Sub CheckCells(ByVal tabName As String, ByVal v As Variant, ByVal f As Variant, ByVal settings As String)
+    Dim c As Long, r As Long, kc As Long, r1 As Long, typed As String, col As String, kind As String, n As Long, toDo As String, bad As String, cols() As Long, nCols As Long
+    If Not SKW_KnownTab(tabName) Then Exit Sub
+    kc = ColOf(v, SKW_AllowedKey(tabName))
+    If kc = 0 Then Exit Sub
+    r1 = LBound(v, 1)
+    ReDim cols(1 To UBound(v, 2))
+    For c = LBound(v, 2) To UBound(v, 2)
+        If Len(SKW_AllowedKind(tabName, CellText(v(r1, c)))) > 0 Then nCols = nCols + 1: cols(nCols) = c
+    Next
+    For r = r1 + 1 To UBound(v, 1)
+        If Len(CellText(v(r, kc))) > 0 Then
+            For c = 1 To nCols
+                typed = SKW_TypedText(v(r, cols(c)), f(r, cols(c)))
+                If Len(typed) > 0 Then
+                    col = CellText(v(r1, cols(c)))
+                    If Not SKW_Understood(tabName, col, typed, settings) Then
+                        n = n + 1
+                        If n <= MOST_CELLS Then
+                            kind = SKW_AllowedKind(tabName, col)
+                            Select Case kind
+                                Case "form"
+                                    bad = ""
+                                    If col = "Tab stops" Then Call SKW_TabStopsRead(typed, bad) Else Call SKW_BorderRead(typed, bad)
+                                    toDo = HowTo(tabName, col) & IIf(Len(bad) > 0, " What is wrong: " & bad & ".", "")
+                                Case "number": toDo = "Type a number inside those limits with no unit, or = and the name of a row on the Settings tab. Or leave the cell blank."
+                                Case Else: toDo = "Pick one of them. Letter case does not matter. Or leave the cell blank." & _
+                                    IIf(LCase$(col) = "status", " Only Approved rows are used in documents and templates.", "")
+                            End Select
+                            Found tabName, "Problem", SKW_AllowedLine(tabName, r, CellText(v(r, kc)), col, typed), toDo
+                        End If
+                    End If
+                End If
+            Next
+        End If
+    Next
+    If n > MOST_CELLS Then Found tabName, "Problem", (n - MOST_CELLS) & " more cell(s) on this tab could not be used.", "Put the ones above right, then run the check again."
+End Sub
+
+' The names on the workbook's Settings tab, as |a|b|, for = and a name in a number column; "" when there is no such tab or no row.
+Private Function SettingNames(ByVal wb As Object) As String
+    Dim ws As Object, v As Variant, c As Long, r As Long, s As String
+    For Each ws In wb.Worksheets
+        If LCase$(Trim$(ws.Name)) = "settings" Then
+            v = ws.UsedRange.Value
+            If IsArray(v) Then
+                c = ColOf(v, "Name")
+                If c = 0 Then c = ColOf(v, "Setting")
+                If c > 0 Then
+                    For r = LBound(v, 1) + 1 To UBound(v, 1)
+                        If Len(CellText(v(r, c))) > 0 Then s = s & "|" & CellText(v(r, c))
+                    Next
+                End If
+            End If
+        End If
+    Next
+    If Len(s) > 0 Then SettingNames = s & "|"
+End Function
+
+' How to write a tab stops, border or choice cell.
+Private Function HowTo(ByVal tabName As String, ByVal col As String) As String
+    If LCase$(col) = "tab stops" Then
+        HowTo = "Write each stop as its position in inches, then the kind, then the leader, stops separated by semicolons: 0.5; 3.25 Center; 6.5 Right Dots. A stop the style clears from its base: Clear 0.5."
+    ElseIf LCase$(Left$(col, 7)) = "border " Then
+        HowTo = "Write the width in points, the color, then the line and the distance from the text if you need them, separated by commas: 0.5, 1F3864 or 0.5, 1F3864, Double, 4. None takes the line away."
+    Else
+        HowTo = "Use one of: " & SKW_ChoiceWordsOf(tabName, col) & ". Letter case does not matter."
+    End If
+End Function
+
 ' 1.30.0: the cells in the forms agreed 2026-12-03 (shared shapes point 4): Tab stops, the four borders and the choice
 ' columns. Each one that cannot be read is named with its row and why; a part not understood is never guessed at.
 ' The older forms are read as well, so a workbook the app or the macros wrote before is not a problem.
+' 1.76.0: a cell CheckCells names, or would not read, is left out here. What is left is on the tabs and under the older
+' column names only the macros read, and a border width a Word file can hold and Word's own menus cannot.
 Private Sub CheckForms(ByVal tabName As String, ByVal v As Variant, ByVal firstRow As Long)
     Dim cols As String, col As Variant, c As Long, r As Long, cell As String, bad As String, why As String, said As String
-    Dim n As Long, rowNo As Long, toDo As String, kindOf As String
+    Dim n As Long, rowNo As Long, kindOf As String, kc As Long, alsoApp As Boolean
     Select Case LCase$(tabName)
         Case "styles": cols = "Tab stops|Border above|Border below|Border left|Border right|Type|Outline level|Superscript or subscript|Theme font"
         Case "table looks": cols = "Tab stops|Vertical alignment|Valign"
@@ -156,6 +227,8 @@ Private Sub CheckForms(ByVal tabName As String, ByVal v As Variant, ByVal firstR
     For Each col In Split(cols, "|")
         c = ColOf(v, CStr(col))
         If c > 0 Then
+            alsoApp = (Len(SKW_AllowedKind(tabName, CellText(v(LBound(v, 1), c)))) > 0)
+            kc = ColOf(v, SKW_AllowedKey(tabName))
             n = 0: said = ""
             If LCase$(col) = "tab stops" Then
                 kindOf = "tabs"
@@ -166,6 +239,13 @@ Private Sub CheckForms(ByVal tabName As String, ByVal v As Variant, ByVal firstR
             End If
             For r = LBound(v, 1) + 1 To UBound(v, 1)
                 cell = CellText(v(r, c))
+                If alsoApp And Len(cell) > 0 Then
+                    If kc = 0 Then
+                        cell = ""
+                    ElseIf Len(CellText(v(r, kc))) = 0 Or Not SKW_Understood(tabName, CStr(col), cell) Then
+                        cell = ""
+                    End If
+                End If
                 If Len(cell) > 0 Then
                     why = ""
                     Select Case kindOf
@@ -186,12 +266,7 @@ Private Sub CheckForms(ByVal tabName As String, ByVal v As Variant, ByVal firstR
                 End If
             Next
             If n > 0 Then
-                Select Case kindOf
-                    Case "tabs": toDo = "Write each stop as its position in inches, then the kind, then the leader, stops separated by semicolons: 0.5; 3.25 Center; 6.5 Right Dots. A stop the style clears from its base: Clear 0.5."
-                    Case "border": toDo = "Write the width in points, the color, then the line and the distance from the text if you need them, separated by commas: 0.5, 1F3864 or 0.5, 1F3864, Double, 4. None takes the line away."
-                    Case Else: toDo = "Use one of: " & SKW_ChoiceWordsOf(tabName, CStr(col)) & ". Letter case does not matter."
-                End Select
-                Found tabName, "Problem", n & " cell(s) in " & col & " cannot be read: " & said & IIf(n > 6, " and more", "") & ".", toDo
+                Found tabName, "Problem", n & " cell(s) in " & col & " cannot be read: " & said & IIf(n > 6, " and more", "") & ".", HowTo(tabName, CStr(col))
             End If
         End If
     Next
@@ -215,7 +290,7 @@ End Function
 Public Function SKW_CheckWorkbook(ByVal path As String) As String
     Dim xl As Object, wb As Object, ws As Object, v As Variant, nm As String, low As String, kind As String, owner As String, hasReadMe As Boolean, hasAbout As Boolean
     Dim readMeFirst As Boolean, nOwn As Long, nOld As Long, fromName As String, merged As Variant, f As String, folder As String, nBeside As Long, msg As String, ed As String
-    Dim firstRow As Long, one As Variant, i As Long, sayKind As String, tabRows As Collection, topRows As Collection, r As Variant
+    Dim firstRow As Long, one As Variant, i As Long, sayKind As String, tabRows As Collection, topRows As Collection, r As Variant, settings As String
     Set SKW_LastReport = Nothing
     path = SKW_LocalPath(path)
     If LCase$(Left$(path, 4)) = "http" Then
@@ -235,6 +310,7 @@ Public Function SKW_CheckWorkbook(ByVal path As String) As String
     xl.Visible = False
     xl.DisplayAlerts = False
     Set wb = xl.Workbooks.Open(FileName:=path, UpdateLinks:=0, ReadOnly:=True, AddToMru:=False)
+    settings = SettingNames(wb)
     i = 0
     For Each ws In wb.Worksheets
         i = i + 1
@@ -278,6 +354,7 @@ Public Function SKW_CheckWorkbook(ByVal path As String) As String
                 Else
                     CheckList nm, v, firstRow, "Name", ""
                 End If
+                CheckCells nm, v, ws.UsedRange.Formula, settings
                 CheckForms nm, v, firstRow
             End If
         Else
@@ -447,33 +524,6 @@ Public Function SKW_BookColumns(ByVal tabName As String, ByVal kind As String) A
     SKW_BookColumns = s
 End Function
 
-' The choices a column offers in its drop-down, as a,b,c; "" for none. Only words both tools read are offered.
-Private Function ChoicesFor(ByVal tabName As String, ByVal col As String) As String
-    If InStr(1, SWITCHES, "|" & col & "|", vbTextCompare) > 0 Then ChoicesFor = "TRUE,FALSE": Exit Function
-    ' 1.31.0: the choice columns agreed 2026-12-03, by their tab (the words of the column lists page, "Agreed 2026-12-03").
-    Select Case LCase$(tabName) & "|" & LCase$(col)
-        Case "styles|type": ChoicesFor = "Paragraph,Character,Table,List": Exit Function
-        Case "styles|outline level": ChoicesFor = "Body Text,Level 1,Level 2,Level 3,Level 4,Level 5,Level 6,Level 7,Level 8,Level 9": Exit Function
-        Case "styles|superscript or subscript": ChoicesFor = "Superscript,Subscript": Exit Function
-        Case "styles|theme font": ChoicesFor = "Body,Headings": Exit Function
-        Case "table looks|vertical alignment": ChoicesFor = "Top,Center,Bottom": Exit Function
-        Case "table types|caption position": ChoicesFor = "Above,Below": Exit Function
-        Case "captions|separator", "page numbering|separator": ChoicesFor = "Hyphen,Period,Colon,Em dash,En dash": Exit Function
-        Case "phrases|level": ChoicesFor = "Banned,Avoid": Exit Function
-    End Select
-    Select Case LCase$(col)
-        Case "status": ChoicesFor = "Approved,Draft,Retired"
-        Case "alignment"
-            Select Case LCase$(tabName)
-                Case "table types": ChoicesFor = "Left,Centered,Right"
-                Case Else: ChoicesFor = "Left,Centered,Right,Justified"
-            End Select
-        Case "line rule": ChoicesFor = "Multiple,Exactly,At least"
-        Case "orientation": ChoicesFor = "Portrait,Landscape"
-        Case "used for": ChoicesFor = "body,heading,table,caption,header and footer,footnote,graphic,any"
-    End Select
-End Function
-
 ' The Read me tab: the two lines in the agreed cells, then the text both tools use word for word.
 Private Sub WriteReadMe(ByVal ws As Object, ByVal kind As String, ByVal owner As String, ByVal withText As Boolean)
     Dim r As Long, v As Variant
@@ -512,9 +562,46 @@ Private Sub WriteReadMe(ByVal ws As Object, ByVal kind As String, ByVal owner As
     On Error GoTo 0
 End Sub
 
+' The Allowed values tab (1.76.0, B29), as the app writes it: a row for each column that accepts only some values, its words one
+' a cell. refs gets, for a column with words, the range they are in, for its drop-down.
+Private Sub WriteAllowed(ByVal xl As Object, ByVal ws As Object, ByVal kind As String, ByVal refs As Object)
+    Dim t As Variant, col As Variant, a() As String, n As Long, i As Long, most As Long, line As String
+    ws.Cells.NumberFormat = "@"
+    n = 1
+    For Each t In Split(SKW_BookTabs(kind), "|")
+        For Each col In Split(SKW_BookColumns(CStr(t), kind), "|")
+            line = SKW_AllowedRow(CStr(t), CStr(col))
+            If Len(line) > 0 Then
+                n = n + 1
+                a = Split(line, vbTab)
+                For i = 0 To UBound(a)
+                    ws.Cells(n, i + 1).Value = a(i)
+                Next
+                If UBound(a) - 2 > most Then most = UBound(a) - 2
+                If UBound(a) > 2 Then refs(t & "|" & col) = "='" & SKW_ALLOWED_TAB & "'!" & ws.Range(ws.Cells(n, 4), ws.Cells(n, UBound(a) + 1)).Address
+            End If
+        Next
+    Next
+    ws.Cells(1, 1).Value = "Tab"
+    ws.Cells(1, 2).Value = "Column"
+    ws.Cells(1, 3).Value = "What it accepts"
+    For i = 1 To most
+        ws.Cells(1, 3 + i).Value = "Word " & i
+    Next
+    ws.Cells(n + 2, 1).Value = SKW_ALLOWED_ABOUT
+    ws.Range(ws.Cells(1, 1), ws.Cells(1, 3 + most)).Font.Bold = True
+    ws.Columns(1).ColumnWidth = 20
+    ws.Columns(2).ColumnWidth = 34
+    ws.Columns(3).ColumnWidth = 44
+    ws.Activate
+    xl.ActiveWindow.SplitRow = 1
+    xl.ActiveWindow.FreezePanes = True
+End Sub
+
 ' One list tab of a new workbook: its column names, the ID out of sight, the less used columns folded, drop-downs.
-Private Sub WriteListTab(ByVal xl As Object, ByVal ws As Object, ByVal tabName As String, ByVal kind As String)
-    Dim cols() As String, i As Long, n As Long, a As Long, fold As Boolean, ch As String, isStyles As Boolean
+' refs: where each choice column's words are on the Allowed values tab (WriteAllowed).
+Private Sub WriteListTab(ByVal xl As Object, ByVal ws As Object, ByVal tabName As String, ByVal kind As String, ByVal refs As Object)
+    Dim cols() As String, i As Long, n As Long, a As Long, fold As Boolean, k As String, src As String, isStyles As Boolean
     cols = Split(SKW_BookColumns(tabName, kind), "|")
     n = UBound(cols) + 1
     ws.Range(ws.Cells(1, 1), ws.Cells(1, n)).NumberFormat = "@"
@@ -527,16 +614,31 @@ Private Sub WriteListTab(ByVal xl As Object, ByVal ws As Object, ByVal tabName A
     For i = 1 To n
         ' Number text holds %1 and the like, which Excel would turn into a number: the column is a text column.
         If cols(i - 1) = "Number text" Then ws.Columns(i).NumberFormat = "@"
-        ch = ChoicesFor(tabName, cols(i - 1))
-        If Len(ch) > 0 Then
-            With ws.Range(ws.Cells(2, i), ws.Cells(2000, i)).Validation
-                .Delete
-                .Add 3, 1, 1, ch
-                .IgnoreBlank = True
-                .ShowError = False
+    Next
+    ' 1.76.0 (B29): each column that accepts only some values refuses the rest, with a message that says what it accepts,
+    ' as the app writes it (bookguard.dress). A rule with a cell's name in it is read from the cell that is selected.
+    ws.Activate
+    For i = 1 To n
+        k = SKW_AllowedKind(tabName, cols(i - 1), True)
+        If k = "choice" Or k = "switch" Or k = "number" Then
+            With ws.Range(ws.Cells(2, i), ws.Cells(5000, i))
+                .Select
+                .Validation.Delete
+                If k = "number" Then
+                    .Validation.Add 7, 1, 1, SKW_AllowedFormula(tabName, cols(i - 1), ws.Cells(2, i).Address(False, False))
+                Else
+                    src = SKW_Choices(tabName, cols(i - 1))
+                    If k = "choice" And refs.Exists(tabName & "|" & cols(i - 1)) Then src = refs(tabName & "|" & cols(i - 1))
+                    .Validation.Add 3, 1, 1, src
+                End If
+                .Validation.IgnoreBlank = True
+                .Validation.ErrorTitle = Left$(tabName, 32)
+                .Validation.ErrorMessage = SKW_AllowedMessage(tabName, cols(i - 1), True)
+                .Validation.ShowError = True
             End With
         End If
     Next
+    ws.Cells(2, 1).Select
     ' Fold the runs of less used columns.
     isStyles = (LCase$(tabName) = "styles")
     a = 0
@@ -568,7 +670,7 @@ End Sub
 
 ' Makes a new, blank standards workbook of a kind at path. Never writes over a file. Returns what happened, in words.
 Public Function SKW_NewWorkbook(ByVal path As String, ByVal kind As String, ByVal owner As String) As String
-    Dim xl As Object, wb As Object, ws As Object, t As Variant, ed As String, nTabs As Long, folder As String, i As Long
+    Dim xl As Object, wb As Object, ws As Object, t As Variant, ed As String, nTabs As Long, folder As String, alw As Object, refs As Object
     kind = SKW_KindWords(kind)
     owner = Trim$(owner)
     If Len(kind) = 0 Then SKW_NewWorkbook = "Say which kind: Global Standards, Effort Standards or Program Standards. Nothing was made.": Exit Function
@@ -598,10 +700,14 @@ Public Function SKW_NewWorkbook(ByVal path As String, ByVal kind As String, ByVa
     Loop
     wb.Worksheets(1).Name = "Read me"
     WriteReadMe wb.Worksheets(1), kind, owner, True
+    Set refs = CreateObject("Scripting.Dictionary")
+    Set alw = wb.Worksheets.Add(After:=wb.Worksheets(1))
+    alw.Name = SKW_ALLOWED_TAB
+    WriteAllowed xl, alw, kind, refs
     For Each t In Split(SKW_BookTabs(kind), "|")
-        Set ws = wb.Worksheets.Add(After:=wb.Worksheets(wb.Worksheets.Count))
+        Set ws = wb.Worksheets.Add(Before:=alw)
         ws.Name = CStr(t)
-        WriteListTab xl, ws, CStr(t), kind
+        WriteListTab xl, ws, CStr(t), kind, refs
         nTabs = nTabs + 1
     Next
     wb.Worksheets(1).Activate
@@ -613,6 +719,7 @@ Public Function SKW_NewWorkbook(ByVal path As String, ByVal kind As String, ByVa
     SKW_ProgressDone
     SKW_NewWorkbook = "Made " & Mid$(path, InStrRev(path, "\") + 1) & ": " & IIf(kind = "Effort Standards", "an ", "a ") & kind & " workbook" & IIf(Len(owner) > 0, " for " & owner, "") & _
         ", with a Read me tab and " & nTabs & " tabs, each with all its columns and no rows." & vbCr & _
+        "A cell that accepts only some values refuses the rest and says what it accepts. The Allowed values tab lists them all." & vbCr & _
         "To use it, choose it on the menu's standards line. Check This Workbook reads it back." & vbCr & _
         "It uses the plain column names. Stationkeeper 4.57.0 or later reads them; an older Stationkeeper misreads them, so update the app on a PC before it opens this workbook."
     Exit Function

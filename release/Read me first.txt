@@ -1,4 +1,4 @@
-STATIONKEEPER MACROS 1.75.0
+STATIONKEEPER MACROS 1.76.0
 A menu and a bookshelf for the macros in a Word template. It never edits your code.
 
 1. TRY IT ON A COPY OF YOUR TEMPLATE FIRST.
@@ -92,6 +92,14 @@ CAPTURES GO TO THE EFFORT ONLY (1.52.0)
    Technical Edit; the Lists category is gone. When you update a template,
    a Stationkeeper Tools row that still holds an older release's title or
    category takes the new one; rows an admin changed by hand stay.
+
+AN EFFORT'S OWN STANDARDS, WHOLE (1.76.0)
+   Goes with Stationkeeper 4.380.0. Every value an effort changed (fonts,
+   settings, captions, table looks, page setups, numbering) now reaches the
+   macros through the effort's standards workbook, and a row the effort took
+   out is no longer used. New Workbook refuses a value a column does not
+   accept and says what it accepts. Check This Workbook names each cell that
+   cannot be used in the same words as the app.
 
 THE LAST SMALL FAULTS (1.75.0)
    Goes with Stationkeeper 4.379.0. The Deck Technical Edit window opens

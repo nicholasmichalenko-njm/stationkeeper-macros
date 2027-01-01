@@ -109,8 +109,7 @@ End Function
 ' Where the values come from, for a report's first lines.
 Private Function SourceLine() As String
     SourceLine = "Every value comes from the Global Standards" & IIf(Len(SKW_StdChanged()) > 0, " (" & SKW_StdChanged() & "). ", ". ")
-    If SKW_Effort()("ok") Then SourceLine = SourceLine & "An effort is linked (" & SKW_Effort()("effort") & _
-        "): its own standards cannot be read yet, so these are the Global Standards and the effort may differ. "
+    If Len(SKW_EffortOver()) > 0 Then SourceLine = SourceLine & SKW_EffortOver() & " "
 End Function
 
 ' The Captions sheet's Approved rows: label, part, level (0: no heading number), sep, id, after, style, action.

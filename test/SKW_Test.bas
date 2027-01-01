@@ -2893,6 +2893,8 @@ Private Function BookShape(ByVal p As String, ByVal kind As String) As String
     For Each ws In wb.Worksheets
         If LCase$(ws.Name) = "read me" Then
             s = s & " readme=[" & ws.Range("A1").Value & "|" & ws.Range("B1").Value & "|" & ws.Range("A2").Value & "|" & ws.Range("B2").Value & "|" & ws.Range("A4").Value & "]"
+        ElseIf ws.Name = SKW_ALLOWED_TAB Then
+            s = s & " allowed=" & ws.Index             ' 1.76.0: read closely by TW_Refuses176
         ElseIf Len(kind) > 0 Then
             lastC = LastHeader(ws)
             got = ""
@@ -2937,6 +2939,7 @@ Private Function TabDetail(ByVal p As String, ByVal tabName As String, ByVal col
             f = ""
             On Error Resume Next
             f = ws.Cells(2, c).Validation.Formula1
+            If Left$(f, 1) = "=" Then f = WordsAt(wb, f)     ' 1.76.0: a choice's words are on the Allowed values tab
             On Error GoTo Bad
             s = s & " " & CStr(ws.Cells(1, c).Value) & "=[" & f & "]" & IIf(ws.Columns(c).Hidden, "folded", "open")
         End If
@@ -2951,6 +2954,15 @@ Bad:
     On Error Resume Next
     If Not wb Is Nothing Then wb.Close False
     If Not xl Is Nothing Then xl.Quit
+End Function
+
+' The words in the range a drop-down reads, as a,b,c.
+Private Function WordsAt(ByVal wb As Object, ByVal f As String) As String
+    Dim c As Object, p As Long
+    p = InStr(f, "!")
+    For Each c In wb.Worksheets(Replace(Mid$(f, 2, p - 2), "'", "")).Range(Mid$(f, p + 1)).Cells
+        WordsAt = WordsAt & IIf(Len(WordsAt) > 0, ",", "") & CStr(c.Value)
+    Next
 End Function
 
 ' The last column with a name in row 1. End(xlToLeft) passes over folded columns, so the cells are read.
@@ -6743,6 +6755,244 @@ Oops:
     On Error Resume Next
     CloseReport
     If Not d Is Nothing Then d.Close SaveChanges:=0
+End Function
+
+' 1.76.0 (B29): each line of a text file the Stationkeeper app's own code wrote (tools/macro_fixtures.py there).
+Private Function FileLines(ByVal p As String) As Variant
+    Dim st As Object, s As String
+    Set st = CreateObject("ADODB.Stream")
+    st.Type = 2: st.Charset = "utf-8": st.Open
+    st.LoadFromFile p
+    s = Replace(st.ReadText, vbCrLf, vbLf)
+    st.Close
+    If Right$(s, 1) = vbLf Then s = Left$(s, Len(s) - 1)
+    FileLines = Split(s, vbLf)
+End Function
+
+' 1.76.0 (B29): one workbook with cells that cannot be used, read by Check This Workbook: the app's line for each, word for
+' word, and no others. arg: the folder with Wrong cells.xlsx and Wrong cells.txt
+Public Function TW_WrongCells176(ByVal folder As String) As String
+    Dim s As String, v As Variant, t As String, p As String, stamp As Date, n As Long, miss As String
+    SKW_Quiet = True
+    On Error GoTo Oops
+    p = folder & "\Wrong cells.xlsx"
+    stamp = FileDateTime(p)
+    s = "check: " & SKW_CheckWorkbook(p) & " same=" & (FileDateTime(p) = stamp)
+    t = ReportText()
+    CloseReport
+    For Each v In FileLines(folder & "\Wrong cells.txt")
+        n = n + 1
+        If InStr(1, t, "| " & v & " |", vbBinaryCompare) = 0 Then miss = miss & "{" & v & "}"
+    Next
+    TW_WrongCells176 = s & " ## app=" & n & " macros=" & UBound(Split(t, " was typed. It accepts ")) & " missing=" & miss & " ## " & t
+    Exit Function
+Oops:
+    TW_WrongCells176 = s & " ## ERROR: " & Err.Number & " " & Err.Description
+    On Error Resume Next
+    CloseReport
+End Function
+
+' 1.76.0 (B29): a new workbook refuses what the app's refuses, with the same words. Each column of each tab is compared with the
+' app's text; then values are put in a few cells and Excel is asked whether they keep the rule.
+' arg: a folder with Allowed values.txt, where a new workbook of each kind is made
+Public Function TW_Refuses176(ByVal folder As String) As String
+    Dim s As String, stage As String, want As Object, v As Variant, a() As String, kind As Variant, p As String, xl As Object, wb As Object, ws As Object
+    Dim c As Long, col As String, k As String, dv As Object, off As String, n As Long, nRows As Long, r As Long, got As String, i As Long, f As String, t As Variant
+    SKW_Quiet = True
+    On Error GoTo Oops
+    Set want = CreateObject("Scripting.Dictionary")
+    For Each v In FileLines(folder & "\Allowed values.txt")
+        a = Split(v, vbTab)
+        want(a(0) & "|" & a(1)) = v
+    Next
+    Set xl = CreateObject("Excel.Application")
+    xl.Visible = False
+    xl.DisplayAlerts = False
+    For Each kind In Array("Global Standards", "Effort Standards")
+        stage = "make " & kind
+        p = folder & "\Refuses " & kind & ".xlsx"
+        Call SKW_NewWorkbook(p, CStr(kind), "Kestrel")
+        Set wb = xl.Workbooks.Open(FileName:=p, UpdateLinks:=0, ReadOnly:=True, AddToMru:=False)
+        n = 0: nRows = 0: off = ""
+        ' The tab: each row is the app's row for that column.
+        stage = "tab " & kind
+        Set ws = wb.Worksheets(SKW_ALLOWED_TAB)
+        r = 2
+        Do While Len(CStr(ws.Cells(r, 1).Value)) > 0
+            a = Split(want(ws.Cells(r, 1).Value & "|" & ws.Cells(r, 2).Value) & String$(5, vbTab), vbTab)
+            got = ""
+            For i = 4 To ws.UsedRange.Columns.Count
+                If Len(CStr(ws.Cells(r, i).Value)) > 0 Then got = got & vbTab & CStr(ws.Cells(r, i).Value)
+            Next
+            k = ""
+            For i = 5 To UBound(a)
+                If Len(a(i)) > 0 Then k = k & vbTab & a(i)
+            Next
+            If CStr(ws.Cells(r, 3).Value) <> a(3) Or got <> k Or Len(a(3)) = 0 Then off = off & "{tab " & ws.Cells(r, 1).Value & "|" & ws.Cells(r, 2).Value & "}"
+            nRows = nRows + 1
+            r = r + 1
+        Loop
+        s = s & " ## " & kind & ": head=" & ws.Range("A1").Value & "|" & ws.Range("B1").Value & "|" & ws.Range("C1").Value & "|" & ws.Range("D1").Value & " about=" & (ws.Cells(r + 1, 1).Value = SKW_ALLOWED_ABOUT)
+        ' The columns: the rule, its message and that it stops.
+        stage = "columns " & kind
+        For Each ws In wb.Worksheets
+            If ws.Name <> "Read me" And ws.Name <> SKW_ALLOWED_TAB Then
+                ws.Activate
+                For c = 1 To LastHeader(ws)
+                    col = CStr(ws.Cells(1, c).Value)
+                    k = ""
+                    If want.Exists(ws.Name & "|" & col) Then
+                        a = Split(want(ws.Name & "|" & col), vbTab)
+                        k = a(2)
+                    End If
+                    ws.Cells(2, c).Select
+                    Set dv = ws.Cells(2, c).Validation
+                    i = 0: f = ""
+                    On Error Resume Next
+                    i = dv.Type
+                    f = dv.Formula1
+                    On Error GoTo Oops
+                    If k = "choice" Or k = "switch" Or k = "number" Then
+                        n = n + 1
+                        If i <> IIf(k = "number", 7, 3) Then
+                            off = off & "{type " & ws.Name & "|" & col & "=" & i & "}"
+                        ElseIf dv.ErrorMessage <> a(4) Or dv.ErrorTitle <> ws.Name Or dv.AlertStyle <> 1 Or Not dv.ShowError Or Not dv.IgnoreBlank Then
+                            off = off & "{message " & ws.Name & "|" & col & "}"
+                        ElseIf k = "number" And f <> SKW_AllowedFormula(ws.Name, col, ws.Cells(2, c).Address(False, False)) Then
+                            off = off & "{rule " & ws.Name & "|" & col & "=" & f & "}"
+                        ElseIf k <> "number" Then
+                            If Left$(f, 1) = "=" Then f = WordsAt(wb, f)
+                            If f <> SKW_Choices(ws.Name, col) Then off = off & "{words " & ws.Name & "|" & col & "=" & f & "}"
+                        End If
+                    ElseIf k = "form" Or SKW_KnownTab(ws.Name) Then
+                        If i <> 0 Then off = off & "{not asked " & ws.Name & "|" & col & "}"
+                    End If
+                Next
+            End If
+        Next
+        s = s & " rows=" & nRows & " columns=" & n & " off=" & off
+        ' What Excel says of a value: kept is True, refused is False.
+        stage = "values " & kind
+        Set ws = wb.Worksheets("Styles")
+        For c = 1 To LastHeader(ws)
+            col = CStr(ws.Cells(1, c).Value)
+            If col = "Size (pt)" Or col = "Alignment" Or col = "Bold" Then
+                s = s & " " & col & ":"
+                For Each t In IIf(col = "Size (pt)", Array(11, 0, "eleven", "=table_size"), IIf(col = "Bold", Array(True, "maybe"), Array("Justified", "Middle")))
+                    ws.Cells(40, c).NumberFormat = IIf(VarType(t) = vbString, "@", "General")
+                    ws.Cells(40, c).Value = t
+                    s = s & IIf(ws.Cells(40, c).Validation.Value, "yes,", "no,")
+                Next
+            End If
+        Next
+        wb.Close False
+        Set wb = Nothing
+    Next
+    xl.Quit
+    TW_Refuses176 = s
+    Exit Function
+Oops:
+    TW_Refuses176 = s & " ## ERROR at " & stage & ": " & Err.Number & " " & Err.Description
+    On Error Resume Next
+    If Not wb Is Nothing Then wb.Close False
+    If Not xl Is Nothing Then xl.Quit
+End Function
+
+' 1.76.0 (D70): what the tools use from the standards in force, one line a row, A to Z: every Approved row of the standards
+' tabs, and each table type with its looks worked out. Cells that are only labels are left out.
+Private Function InForce() As Collection
+    Dim c As New Collection, t As Variant, r As Object, k As Variant, line As String, one As String, st As String, v As Variant, skip As String
+    skip = "|id|from|*own|status|changed|volume|notes|category|used on|menu group|show in menu|tags|owner|"
+    For Each t In Array("Styles", "Page setups", "Captions", "Fonts allowed", "Heading numbering", "List numbering", "Settings")
+        For Each r In SKW_WbRows(CStr(t))
+            st = ""
+            If r.Exists("status") Then st = LCase$(Trim$(r("status")))
+            If st = "" Or st = "approved" Then
+                line = ""
+                For Each k In r.Keys
+                    If InStr(skip, "|" & k & "|") = 0 And Len(Trim$(CStr(r(k)))) > 0 And LCase$(CStr(r(k))) <> "none" Then PutIn line, k & "=" & CStr(r(k))
+                Next
+                AddSorted c, t & ": " & line
+            End If
+        Next
+    Next
+    For Each v In Split(Replace(DumpStd(), "}", "}" & vbLf), vbLf)
+        one = Trim$(v)
+        If Left$(one, 1) = "{" Then AddSorted c, one
+    Next
+    Set InForce = c
+End Function
+
+' Adds a cell to a row's line in A to Z order, so the order of the columns does not matter.
+Private Sub PutIn(ByRef line As String, ByVal one As String)
+    Dim a As Variant, i As Long, s As String, done As Boolean
+    If Len(line) = 0 Then line = one: Exit Sub
+    a = Split(line, "; ")
+    For i = LBound(a) To UBound(a)
+        If Not done And StrComp(one, a(i), vbTextCompare) < 0 Then s = s & "; " & one: done = True
+        s = s & "; " & a(i)
+    Next
+    If Not done Then s = s & "; " & one
+    line = Mid$(s, 3)
+End Sub
+
+Private Sub AddSorted(ByVal c As Collection, ByVal s As String)
+    Dim i As Long
+    For i = 1 To c.Count
+        If StrComp(s, c(i), vbTextCompare) < 0 Then c.Add s, , i: Exit Sub
+    Next
+    c.Add s
+End Sub
+
+' 1.76.0 (D70): an effort's own set that differs in every kind of value (made by the app). Its workbook laid over the Global one
+' must give the tools what the effort's whole set gives. arg: the folder with the three Kestrel set workbooks
+Public Function TW_EffortSet176(ByVal folder As String) As String
+    Dim s As String, prev As String, prevE As String, a As Collection, b As Collection, g As Collection, i As Long, j As Long, off As String, n As Long, stage As String, d As Object
+    SKW_Quiet = True
+    prev = SKW_StandardsPath(): prevE = SKW_EffortStdPath()
+    On Error GoTo Oops
+    stage = "whole"
+    SKW_SetEffortStdPath ""
+    SKW_SetStandardsPath folder & "\Kestrel set (whole).xlsx"
+    Set a = InForce()
+    stage = "global"
+    SKW_SetStandardsPath folder & "\Kestrel set (Global).xlsx"
+    Set g = InForce()
+    s = "over none=[" & SKW_EffortOver() & "]"
+    stage = "laid"
+    SKW_SetEffortStdPath folder & "\Kestrel set (effort).xlsx"
+    Set b = InForce()
+    i = 1: j = 1
+    Do While i <= a.Count Or j <= b.Count
+        If i > a.Count Then
+            off = off & "{only laid: " & b(j) & "}": j = j + 1
+        ElseIf j > b.Count Then
+            off = off & "{only whole: " & a(i) & "}": i = i + 1
+        ElseIf a(i) = b(j) Then
+            n = n + 1: i = i + 1: j = j + 1
+        ElseIf StrComp(a(i), b(j), vbTextCompare) < 0 Then
+            off = off & "{only whole: " & a(i) & "}": i = i + 1
+        Else
+            off = off & "{only laid: " & b(j) & "}": j = j + 1
+        End If
+    Loop
+    s = s & " ## rows=" & n & " of " & a.Count & " global=" & g.Count & " ## off=" & off & " ## std=" & SKW_StdNote() & " ## over=" & SKW_EffortOver() & " ## looks=" & SKW_TableRolesSource()
+    stage = "values"
+    Set d = Documents.Add
+    d.Activate
+    s = s & " ## body font=" & SKW_ValFor("font") & " size=" & SKW_ValFor("size") & " old=[" & SKW_ValFor("font", "KS Old") & "]"
+    d.Close SaveChanges:=0
+    Set d = Nothing
+    SKW_SetStandardsPath prev
+    SKW_SetEffortStdPath prevE
+    TW_EffortSet176 = s
+    Exit Function
+Oops:
+    TW_EffortSet176 = s & " ## ERROR at " & stage & ": " & Err.Number & " " & Err.Description
+    On Error Resume Next
+    If Not d Is Nothing Then d.Close SaveChanges:=0
+    SKW_SetStandardsPath prev
+    SKW_SetEffortStdPath prevE
 End Function
 
 ' 1.74.0 (D72): an allowed font only a complex script slot has is used, not only listed (an East Asian slot goes the same way). PowerPoint
