@@ -59,7 +59,7 @@ End Function
 ' in the document then comes from SKW_TeAt and SKW_TeSpan, for the paragraph read last.
 Public Function SKW_TeParaText(ByVal p As Object) As String
     Dim r As Object, rr As Object, x As Object, t As String, raw As String, out As String, c As String, st As String
-    Dim span As Long, i As Long, k As Long, n As Long, nDel As Long, nMark As Long, gone() As Byte, skipDel As Boolean
+    Dim span As Long, i As Long, k As Long, n As Long, nDel As Long, nMark As Long, gone() As Byte, skipDel As Boolean, tracked As Boolean
     mMapOn = False
     Set r = p.Range
     t = r.Text
@@ -67,8 +67,10 @@ Public Function SKW_TeParaText(ByVal p As Object) As String
     span = r.End - r.Start
     k = Len(t)
     If Right$(t, 1) = Chr$(7) Then k = k - 1             ' a table cell's end is two letters in one place
+    tracked = mTracked
+    If Not tracked Then tracked = (r.StoryType > 3)       ' the document does not count the changes in a header's text box (1.78.0)
     If k = span Then
-        If Not mTracked Then Exit Function
+        If Not tracked Then Exit Function
         If r.Revisions.Count = 0 Then Exit Function
     End If
     If span < 1 Then Exit Function
@@ -79,22 +81,20 @@ Public Function SKW_TeParaText(ByVal p As Object) As String
     raw = rr.Text
     If Right$(raw, 1) = Chr$(7) Then raw = Left$(raw, Len(raw) - 1)
     ReDim gone(0 To span)
-    If mTracked Then
+    If tracked Then
         For Each x In r.Revisions
             If x.Type = wdRevisionDelete Or x.Type = wdRevisionMovedFrom Then Mark gone, x.Range.Start - r.Start, x.Range.End - r.Start - 1, span, 1
         Next
     End If
-    For Each x In r.ContentControls                      ' its two ends take a place each and are in no text
-        Mark gone, x.Range.Start - 1 - r.Start, x.Range.Start - 1 - r.Start, span, 2
-        Mark gone, x.Range.End - r.Start, x.Range.End - r.Start, span, 2
-    Next
-    For Each x In r.Comments                             ' so does each comment's mark, after its words (1.77.0)
-        Mark gone, x.Reference.Start - r.Start, x.Reference.End - r.Start - 1, span, 2
-    Next
-    For i = 0 To span - 1
-        If gone(i) = 1 Then nDel = nDel + 1
-        If gone(i) = 2 Then nMark = nMark + 1
-    Next
+    MarkOwn r, gone, span
+    Tally gone, span, nDel, nMark
+    i = span - nMark - Len(raw)                          ' places with no letter that nothing above explains
+    If i <> 0 Then
+        If i <> nDel Or Floats(r) > 0 Then
+            NoLetter rr, gone, span
+            Tally gone, span, nDel, nMark
+        End If
+    End If
     If Len(raw) = span - nMark Then
         skipDel = False
     ElseIf Len(raw) = span - nMark - nDel Then
@@ -132,6 +132,56 @@ Plain:
     mMapOn = False
     SKW_TeParaText = t
 End Function
+
+' The places of content controls' ends and comments' marks. A text box in a header has neither, and Word may refuse to say so or
+' give the document's own: only what is in r counts, and a refusal leaves the rest of the reading as it is (1.78.0).
+Private Sub MarkOwn(ByVal r As Object, gone() As Byte, ByVal span As Long)
+    Dim x As Object, here As Boolean
+    On Error Resume Next
+    For Each x In r.ContentControls                      ' its two ends take a place each and are in no text
+        If x.Range.StoryType = r.StoryType Then
+            Mark gone, x.Range.Start - 1 - r.Start, x.Range.Start - 1 - r.Start, span, 2
+            Mark gone, x.Range.End - r.Start, x.Range.End - r.Start, span, 2
+        End If
+    Next
+    For Each x In r.Comments                             ' so does each comment's mark, after its words (1.77.0)
+        here = False
+        here = x.Reference.InRange(r)
+        If here Then Mark gone, x.Reference.Start - r.Start, x.Reference.End - r.Start - 1, span, 2
+    Next
+End Sub
+
+Private Sub Tally(gone() As Byte, ByVal span As Long, ByRef nDel As Long, ByRef nMark As Long)
+    Dim i As Long
+    nDel = 0: nMark = 0
+    For i = 0 To span - 1
+        If gone(i) = 1 Then nDel = nDel + 1
+        If gone(i) = 2 Then nMark = nMark + 1
+    Next
+End Sub
+
+Private Function Floats(ByVal r As Object) As Long
+    On Error Resume Next
+    Floats = r.ShapeRange.Count
+End Function
+
+' The places in r that are in no text. A floating picture or text box takes one where it is anchored, and Word's own count of
+' letters leaves it out, so every letter after it was looked for one place too early (1.78.0).
+Private Sub NoLetter(ByVal r As Object, gone() As Byte, ByVal span As Long)
+    Dim q As Object, i As Long, c As String
+    On Error Resume Next
+    For i = 0 To span - 1
+        If gone(i) <> 2 Then
+            Set q = r.Duplicate
+            q.SetRange r.Start + i, r.Start + i + 1
+            q.TextRetrievalMode.IncludeFieldCodes = True
+            q.TextRetrievalMode.IncludeHiddenText = True
+            c = "?"
+            If q.End - q.Start = 1 Then c = q.Text       ' wider when Word takes in a whole field: not one place
+            If Len(c) = 0 Then gone(i) = 2
+        End If
+    Next
+End Sub
 
 Private Sub Mark(gone() As Byte, ByVal a As Long, ByVal b As Long, ByVal span As Long, ByVal how As Byte)
     Dim i As Long
