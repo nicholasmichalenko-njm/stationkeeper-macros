@@ -9,7 +9,7 @@ Option Explicit
 Option Private Module
 
 Public Const SKW_APP As String = "Stationkeeper Tools"
-Public Const SKW_VERSION As String = "1.77.0"
+Public Const SKW_VERSION As String = "1.78.0"
 
 Public SKW_StdError As String            ' why the standards workbook could not be read, last time
 Public SKW_TestRoots As String           ' tests: sync folders to look in, in place of this PC's
@@ -1234,7 +1234,7 @@ Private Function VolumeOfRows(ByVal eff As Object) As String
             For Each e In eff(k)
                 v = ""
                 If e.Exists("volume") Then v = Trim$(e("volume"))
-                If Len(v) > 0 Then
+                If Len(Trim$(VolWords(v))) > 0 Then
                     If InStr(nm, VolWords(v)) > 0 And StrComp(v, VolumeOfRows, vbTextCompare) <> 0 Then
                         If Len(VolumeOfRows) > 0 Then VolumeOfRows = "": Exit Function
                         VolumeOfRows = v

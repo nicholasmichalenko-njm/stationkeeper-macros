@@ -2297,6 +2297,7 @@ Public Function TW_EffortVolume(ByVal arg As String) As String
     SKW_Quiet = True
     a = Split(arg, "|")
     prev = SKW_StandardsPath(): prevE = SKW_EffortStdPath()
+    On Error GoTo Bad
     SKW_SetStandardsPath a(0)
     SKW_SetEffortStdPath a(1)
     said = Array("", "StationkeeperSetupKind=Technical", "StationkeeperSetupPart=Volume I Technical", "StationkeeperSetupPart=Volume II Management")
@@ -2308,12 +2309,18 @@ Public Function TW_EffortVolume(ByVal arg As String) As String
         d(i).Activate
         s = s & i & ": figure=" & SKW_WbRows("Captions")(3)("separator") & " table=" & SKW_WbRows("Captions")(1)("separator") & " [" & SKW_EffortStdNote() & "] ## "
     Next
+Tidy:
+    On Error Resume Next
     For i = 1 To 4
-        d(i).Close 0
+        If Not d(i) Is Nothing Then d(i).Close 0
     Next
     SKW_SetStandardsPath prev
     SKW_SetEffortStdPath prevE
     TW_EffortVolume = s
+    Exit Function
+Bad:
+    s = s & " ## ERROR: " & Err.Number & " " & Err.Description
+    Resume Tidy
 End Function
 
 ' ---------------------------------------------------------------------
