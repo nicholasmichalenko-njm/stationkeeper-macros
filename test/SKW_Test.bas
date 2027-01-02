@@ -7170,6 +7170,7 @@ Public Function TW_Names177() As String
     d.Sections(2).Headers(wdHeaderFooterPrimary).LinkToPrevious = False
     d.Sections(1).Headers(wdHeaderFooterPrimary).Range.Text = "Kestrel, Robert Tanner"
     d.Sections(2).Headers(wdHeaderFooterPrimary).Range.Text = "Robrt Tanner, Kestrel"
+    d.Sections(2).Headers(wdHeaderFooterPrimary).Shapes.AddTextbox(1, 300, 20, 150, 30, d.Sections(2).Headers(wdHeaderFooterPrimary).Range).TextFrame.TextRange.Text = "Signed: Robert Tanmer"   ' D121
     st = d.Content.Text
     stage = "open"
     st = SKW_TwOpen("names")
@@ -7201,7 +7202,8 @@ Public Function TW_Names177() As String
     stage = "text"
     d.AcceptAllRevisions
     s = s & " ## text=" & Replace(Replace(Replace(Replace(d.Content.Text, vbCr, " / "), Chr$(7), ""), Chr$(2), ""), Chr$(5), "") & " note=" & d.StoryRanges(wdFootnotesStory).Text & " box=" & d.Shapes(1).TextFrame.TextRange.Text & _
-        " head=" & d.Sections(1).Headers(wdHeaderFooterPrimary).Range.Text & d.Sections(2).Headers(wdHeaderFooterPrimary).Range.Text
+        " head=" & d.Sections(1).Headers(wdHeaderFooterPrimary).Range.Text & d.Sections(2).Headers(wdHeaderFooterPrimary).Range.Text & _
+        " headbox=" & d.Sections(2).Headers(wdHeaderFooterPrimary).Range.ShapeRange(1).TextFrame.TextRange.Text
     Unload frmSKWTechEdit
     stage = "over"                                         ' D119: an effort linked and no Global Standards workbook
     p = SKW_StandardsPath()

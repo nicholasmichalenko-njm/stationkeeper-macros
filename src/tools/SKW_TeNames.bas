@@ -14,6 +14,7 @@ Attribute VB_Name = "SKW_TeNames"
 Option Explicit
 
 Private Const RIGHT_FILE As String = "names_right_word.json"
+Private Const BOX As Long = 1000000   ' a text box in a header or footer: its code is its header's and this times its number
 Private mKept As Object              ' document and name -> kept as right, when there is no effort to keep it in
 Private mPeople As Long              ' how many people the lists named, the last time
 
@@ -31,9 +32,10 @@ Private Function HfOf(ByVal d As Object, ByVal sec As Long, ByVal kind As Long) 
     End Select
 End Function
 
-' Each part once: Array(code, range). The code is the story's type, and 100 more for each text box or section after the first.
+' Each part once: Array(code, range). The code is the story's type, and 100 more for each text box or section after the first;
+' a text box in a header or footer has that one's code and BOX more for each box there (1.78.0, D121).
 Public Function SKW_TnStories(ByVal d As Object) As Collection
-    Dim out As New Collection, r As Object, k As Long, v As Variant, i As Long, hf As Object, has As Object, one As Boolean
+    Dim out As New Collection, r As Object, k As Long, v As Variant, i As Long, hf As Object, has As Object, one As Boolean, b As Object
     Set SKW_TnStories = out
     Set has = CreateObject("Scripting.Dictionary")
     For Each r In SKW_Stories(d)
@@ -53,10 +55,41 @@ Public Function SKW_TnStories(ByVal d As Object) As Collection
                 one = hf.Exists
                 If one And i > 1 Then one = Not hf.LinkToPrevious    ' the section before has it
             End If
-            If one Then out.Add Array(CLng(v) + 100 * (i - 1), hf.Range)
+            If one Then
+                out.Add Array(CLng(v) + 100 * (i - 1), hf.Range)
+                k = 0
+                For Each b In HfBoxes(hf)
+                    k = k + 1
+                    out.Add Array(CLng(v) + 100 * (i - 1) + BOX * k, b)
+                Next
+            End If
         Next
     Next
 End Function
+
+' The text of each text box anchored in this header or footer, one in a group of shapes too. Word's own list of a document's
+' parts has the text boxes of its text, not these.
+Private Function HfBoxes(ByVal hf As Object) As Collection
+    Dim out As New Collection, sh As Object, g As Object
+    Set HfBoxes = out
+    On Error Resume Next
+    For Each sh In SKW_HfFloats(hf)
+        If sh.Type = 6 Then                                     ' msoGroup
+            For Each g In sh.GroupItems
+                AddBox out, g
+            Next
+        Else
+            AddBox out, sh
+        End If
+    Next
+End Function
+
+Private Sub AddBox(ByVal out As Collection, ByVal sh As Object)
+    Dim has As Boolean
+    On Error Resume Next
+    has = sh.TextFrame.HasText
+    If has Then out.Add sh.TextFrame.TextRange
+End Sub
 
 ' A part of the document by its code.
 Public Function SKW_TnStory(ByVal d As Object, ByVal code As Long) As Object
@@ -70,7 +103,11 @@ Public Function SKW_TnStory(ByVal d As Object, ByVal code As Long) As Object
                 End If
             Next
         Case Else
-            Set SKW_TnStory = HfOf(d, code \ 100 + 1, code Mod 100).Range.Duplicate
+            If code < BOX Then
+                Set SKW_TnStory = HfOf(d, code \ 100 + 1, code Mod 100).Range.Duplicate
+            Else
+                Set SKW_TnStory = HfBoxes(HfOf(d, (code Mod BOX) \ 100 + 1, code Mod 100))(code \ BOX).Duplicate
+            End If
     End Select
 End Function
 

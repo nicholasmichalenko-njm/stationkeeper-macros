@@ -1,4 +1,4 @@
-STATIONKEEPER MACROS 1.77.0
+STATIONKEEPER MACROS 1.78.0
 A menu and a bookshelf for the macros in a Word template. It never edits your code.
 
 1. TRY IT ON A COPY OF YOUR TEMPLATE FIRST.
@@ -92,6 +92,13 @@ CAPTURES GO TO THE EFFORT ONLY (1.52.0)
    Technical Edit; the Lists category is gone. When you update a template,
    a Stationkeeper Tools row that still holds an older release's title or
    category takes the new one; rows an admin changed by hand stay.
+
+STANDARDS FOR ONE VOLUME (1.78.0)
+   Goes with Stationkeeper 4.383.0. What an effort sets for one volume alone
+   is now used in Word, in a document that says it is that volume. A
+   Response Setup made by the app says so; in any other document the values
+   for every volume are used, and the report says how many were not.
+   Check People's Names also reads text boxes inside headers and footers.
 
 PEOPLE'S NAMES (1.77.0)
    Goes with Stationkeeper 4.382.0. Check People's Names, under Technical
