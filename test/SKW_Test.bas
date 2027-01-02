@@ -7171,7 +7171,7 @@ Public Function TW_Names177() As String
     Set r = d.Range(d.Content.End - 1, d.Content.End - 1)
     d.Tables.Add(r, 1, 2).Cell(1, 2).Range.Text = "Robert Taner"
     d.Footnotes.Add d.Range(d.Paragraphs(1).Range.End - 1, d.Paragraphs(1).Range.End - 1), , "Mr. Tannor agreed."
-    d.Shapes.AddTextbox(1, 300, 500, 150, 40, d.Paragraphs(1).Range).TextFrame.TextRange.Text = "Lead: Robert Tannr"
+    d.Shapes.AddTextbox(1, 300, 500, 150, 40, d.Paragraphs(2).Range).TextFrame.TextRange.Text = "Lead: Robert Tannr"   ' its anchor takes a place before the misspelled name (1.78.0)
     d.Content.InsertParagraphAfter
     d.Range(d.Content.End - 1, d.Content.End - 1).InsertBreak wdSectionBreakNextPage
     d.Sections(2).Headers(wdHeaderFooterPrimary).LinkToPrevious = False
