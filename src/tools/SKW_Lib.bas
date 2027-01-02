@@ -51,6 +51,8 @@ Private mStdKind As String
 Private mStdOwner As String
 Private mEffKind As String
 Private mEffOwner As String
+Private mEffVol As String              ' what the document said of its volume when that was done (1.78.0, D119)
+Private mEffVols As Boolean            ' the effort's workbook holds rows for one volume, so another volume's document reads it again
 Private mEffLaid As Boolean            ' the effort's workbook was read and is laid over the Global Standards (1.76.0)
 Private mEffFound As Boolean           ' the effort's workbook in use was found by the document's folder, not pointed to
 Private mFindDoc As String             ' the document the last folder search was for
@@ -1092,7 +1094,7 @@ Public Function SKW_Workbook() As Object
     End If
     On Error GoTo 0
     If mStdRead And p = mStdPath And stamp = mStdStamp And ep = mEffPath And estamp = mEffStamp Then
-        If mSetStamp = SKW_FileStamp(mSetPath) Then Set SKW_Workbook = mStd: Exit Function
+        If mSetStamp = SKW_FileStamp(mSetPath) And (Not mEffVols Or mEffVol = DocVolume()) Then Set SKW_Workbook = mStd: Exit Function
     End If
     Set mStd = SKW_ReadWorkbook(p)
     mStdKind = mReadKind
@@ -1105,6 +1107,8 @@ Public Function SKW_Workbook() As Object
     mEffStamp = estamp
     mEffNote = ""
     mEffLaid = False
+    mEffVols = False
+    mEffVol = DocVolume()
     mSetPath = ""
     mSetStamp = 0
     mSetNote = ""
@@ -1149,7 +1153,7 @@ Public Function SKW_StdKey() As String
 End Function
 
 Private Function StdStamps() As String
-    StdStamps = mStdPath & "|" & CDbl(mStdStamp) & "|" & mSetPath & "|" & CDbl(mSetStamp) & "|" & mEffPath & "|" & CDbl(mEffStamp)
+    StdStamps = mStdPath & "|" & CDbl(mStdStamp) & "|" & mSetPath & "|" & CDbl(mSetStamp) & "|" & mEffPath & "|" & CDbl(mEffStamp) & IIf(mEffVols, "|" & mEffVol, "")
 End Function
 
 ' 1.58.0 (M-TS, app 4.332.0): there are several Global template sets. The first is the Global Standards workbook itself;
@@ -1183,21 +1187,102 @@ End Sub
 ' Lays an effort's workbook over the Global Standards, sheet by sheet. A row is matched by its Name (Setting on
 ' the Settings sheet, Label and Part on Captions; since 1.24.0 Phrase, Word, Heading, Text or From on the lists
 ' whose rows have no Name, Name with Used for on Fonts allowed, and since 1.32.0 Name with Set on Styles). A cell the effort fills wins; a blank cell keeps the Global
-' value; a row only the effort has is added. Rows set for one volume are not used: a document does not say
-' which volume it is. Since 1.76.0 (D70) a row the effort marks Retired takes the Global row out, as the app's own set
+' value; a row only the effort has is added. Rows set for one volume go over those, in a document that says it is
+' that volume (1.78.0, D119: see VolumeOfRows); in any other they are not used. Since 1.76.0 (D70) a row the effort marks Retired takes the Global row out, as the app's own set
 ' does; a Retired row with no Global row is left out. Returns what happened, in words.
 Private Function SKW_Overlay(ByVal glob As Object, ByVal eff As Object) As String
+    Dim nCells As Long, nRows As Long, nOut As Long, nVol As Long, nAll As Long, which As String
+    nAll = VolumeRows(eff, "")
+    mEffVols = (nAll > 0)
+    If mEffVols Then which = VolumeOfRows(eff)
+    LayRows glob, eff, "", nCells, nRows, nOut
+    If Len(which) > 0 Then
+        nVol = VolumeRows(eff, which)
+        LayRows glob, eff, which, nCells, nRows, nOut
+    End If
+    SKW_Overlay = nCells & " value(s) changed and " & nRows & " row(s) added by the effort" & _
+        IIf(nVol > 0, "; " & nVol & " row(s) set for " & which & " alone were used", "") & _
+        IIf(nAll > nVol, "; " & (nAll - nVol) & " row(s) set for one volume were not used" & IIf(nVol = 0, "", " (they are for another)"), "") & _
+        IIf(nOut > 0, "; " & nOut & " row(s) taken out by the effort", "")
+End Function
+
+' How many rows are set for this volume alone, or (which "") for any one volume.
+Private Function VolumeRows(ByVal eff As Object, ByVal which As String) As Long
+    Dim k As Variant, e As Object, v As String
+    For Each k In eff.Keys
+        If k <> "about" And k <> "columns" And k <> "read me" Then
+            For Each e In eff(k)
+                v = ""
+                If e.Exists("volume") Then v = Trim$(e("volume"))
+                If Len(v) > 0 And (Len(which) = 0 Or StrComp(v, which, vbTextCompare) = 0) Then VolumeRows = VolumeRows + 1
+            Next
+        End If
+    Next
+End Function
+
+' The volume kind, as the workbook's Volume column has it, that the active document is, or "". The app's Response Setup
+' keeps it in the document (StationkeeperSetupKind, app 4.383.0). An older one keeps only its volume's name
+' (StationkeeperSetupPart): the one kind whose words stand in that name. Two that do are a guess, so none is used.
+Private Function VolumeOfRows(ByVal eff As Object) As String
+    Dim kind As String, nm As String, k As Variant, e As Object, v As String
+    kind = DocSays("StationkeeperSetupKind")
+    nm = VolWords(DocSays("StationkeeperSetupPart"))
+    If Len(kind) > 0 Then VolumeOfRows = kind: Exit Function
+    If Len(Trim$(nm)) = 0 Then Exit Function
+    For Each k In eff.Keys
+        If k <> "about" And k <> "columns" And k <> "read me" Then
+            For Each e In eff(k)
+                v = ""
+                If e.Exists("volume") Then v = Trim$(e("volume"))
+                If Len(v) > 0 Then
+                    If InStr(nm, VolWords(v)) > 0 And StrComp(v, VolumeOfRows, vbTextCompare) <> 0 Then
+                        If Len(VolumeOfRows) > 0 Then VolumeOfRows = "": Exit Function
+                        VolumeOfRows = v
+                    End If
+                End If
+            Next
+        End If
+    Next
+End Function
+
+' A name's words in small letters, one space between and around them.
+Private Function VolWords(ByVal s As String) As String
+    Dim i As Long, c As String
+    VolWords = " "
+    For i = 1 To Len(s)
+        c = LCase$(Mid$(s, i, 1))
+        If UCase$(c) <> c Or (c >= "0" And c <= "9") Then
+            VolWords = VolWords & c
+        ElseIf Right$(VolWords, 1) <> " " Then
+            VolWords = VolWords & " "
+        End If
+    Next
+    If Right$(VolWords, 1) <> " " Then VolWords = VolWords & " "
+End Function
+
+' A property the app wrote in the active document, or "".
+Private Function DocSays(ByVal nm As String) As String
+    On Error Resume Next
+    DocSays = Trim$(CStr(ActiveDocument.CustomDocumentProperties(nm).Value))
+    If Err.Number <> 0 Then DocSays = ""
+    Err.Clear
+End Function
+
+Private Function DocVolume() As String
+    DocVolume = DocSays("StationkeeperSetupKind") & "|" & DocSays("StationkeeperSetupPart")
+End Function
+
+' One pass of the overlay: the rows for every volume (which ""), or those for that one.
+Private Sub LayRows(ByVal glob As Object, ByVal eff As Object, ByVal which As String, ByRef nCells As Long, ByRef nRows As Long, ByRef nOut As Long)
     Dim k As Variant, rows As Collection, out As Collection, r As Object, e As Object, d As Object, f As Variant, idx As Object
-    Dim key As String, nCells As Long, nRows As Long, nVol As Long, used As Object, v As String, nOut As Long
+    Dim key As String, used As Object, v As String
     For Each k In eff.Keys
         If k <> "about" And k <> "columns" And k <> "read me" Then
             Set idx = CreateObject("Scripting.Dictionary")
             For Each e In eff(k)
                 v = ""
                 If e.Exists("volume") Then v = Trim$(e("volume"))
-                If Len(v) > 0 Then
-                    nVol = nVol + 1
-                Else
+                If StrComp(v, which, vbTextCompare) = 0 Then
                     key = SKW_RowKey(e, CStr(k))
                     If Len(key) > 0 Then Set idx(key) = e
                 End If
@@ -1256,9 +1341,7 @@ Private Function SKW_Overlay(ByVal glob As Object, ByVal eff As Object) As Strin
             End If
         End If
     Next
-    SKW_Overlay = nCells & " value(s) changed and " & nRows & " row(s) added by the effort" & _
-        IIf(nVol > 0, "; " & nVol & " row(s) set for one volume were not used", "") & IIf(nOut > 0, "; " & nOut & " row(s) taken out by the effort", "")
-End Function
+End Sub
 
 ' Whether the effort's row under this key is marked Retired.
 Private Function RowRetired(ByVal idx As Object, ByVal key As String) As Boolean

@@ -781,6 +781,10 @@ try {
         Check '1.16.0: every report names both workbooks' ($es -match '## std: Standards: Global Standards \(quick\)\.xlsx, with the effort''s Fictional Effort Formatting\.xlsx over it \(2 value\(s\) changed') $es
         Check '1.16.0: the Global workbook itself and a missing file are refused, and the effort already chosen stays' (($es -match '## same: That is the Global Standards workbook itself\. Nothing was changed\.') -and ($es -match '## missing: Not found: [^#]* kept=True')) $es
         Check '1.16.0: clearing the effort puts the Global Standards back alone' (($es -match '## clear: No effort''s workbook is pointed to now') -and ($es -match '## back=1\|- lists=6 path=\[\]$')) $es
+        $ev = RunW $word 'SKW_Test.TW_EffortVolume' "$quickStd|$effStd"
+        Write-Output "EFFORTVOLUME: $ev"
+        Check '1.78.0 (D119): a row set for one volume is used in a document that says it is that volume, by its kind or its name' (($ev -match '## 2: figure=: table=\. \[[^\]]*1 row\(s\) set for Technical alone were used\] ##') -and ($ev -match '## 3: figure=: table=\. \[[^\]]*1 row\(s\) set for Technical alone were used\] ##')) $ev
+        Check '1.78.0 (D119): in any other document it is not used, and going from one to the other reads it again' (($ev -match '^1: figure=- table=\. \[[^\]]*1 row\(s\) set for one volume were not used\] ##') -and ($ev -match '## 4: figure=- table=\. ') -and ($ev -match '## 1: figure=- table=\. [^#]*## $')) $ev
         # 12i. 1.17.0: capture; 1.52.0 (MC1): to the effort only, in its Stationkeeper Data folder; the workbook is never written.
         [string]$capData = Join-Path $work 'Capture effort\Stationkeeper Data'
         Remove-Item (Join-Path $work 'Capture effort') -Recurse -Force -ErrorAction SilentlyContinue

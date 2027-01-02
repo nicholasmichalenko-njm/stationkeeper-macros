@@ -2290,6 +2290,32 @@ Public Function TW_EffortStd(ByVal arg As String) As String
     TW_EffortStd = s
 End Function
 
+' 1.78.0 (D119): the effort's rows for one volume, in a document that says it is that volume. arg: Global | effort's (its
+' Figure caption's separator is a colon for Technical alone). Four documents, looked at in turn and back again.
+Public Function TW_EffortVolume(ByVal arg As String) As String
+    Dim a() As String, s As String, prev As String, prevE As String, d(1 To 4) As Document, i As Variant, said As Variant
+    SKW_Quiet = True
+    a = Split(arg, "|")
+    prev = SKW_StandardsPath(): prevE = SKW_EffortStdPath()
+    SKW_SetStandardsPath a(0)
+    SKW_SetEffortStdPath a(1)
+    said = Array("", "StationkeeperSetupKind=Technical", "StationkeeperSetupPart=Volume I Technical", "StationkeeperSetupPart=Volume II Management")
+    For i = 1 To 4
+        Set d(i) = Documents.Add
+        If i > 1 Then d(i).CustomDocumentProperties.Add Name:=Split(said(i - 1), "=")(0), LinkToContent:=False, Type:=4, Value:=Split(said(i - 1), "=")(1)
+    Next
+    For Each i In Array(1, 2, 4, 3, 1)
+        d(i).Activate
+        s = s & i & ": figure=" & SKW_WbRows("Captions")(3)("separator") & " table=" & SKW_WbRows("Captions")(1)("separator") & " [" & SKW_EffortStdNote() & "] ## "
+    Next
+    For i = 1 To 4
+        d(i).Close 0
+    Next
+    SKW_SetStandardsPath prev
+    SKW_SetEffortStdPath prevE
+    TW_EffortVolume = s
+End Function
+
 ' ---------------------------------------------------------------------
 ' 1.17.0: capture into the Global Standards workbook. arg: a workbook with a Phrases sheet | one without.
 ' The workbooks are copies in the work folder, made fresh for each run.
